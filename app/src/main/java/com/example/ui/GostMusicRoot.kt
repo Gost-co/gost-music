@@ -1,0 +1,713 @@
+package com.example.ui
+
+import android.content.Intent
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.LibraryMusic
+import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.LibraryMusic
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.NavigationRailItemDefaults
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.R
+import com.example.data.model.NavTab
+import com.example.data.model.Playlist
+import com.example.data.model.Track
+import com.example.ui.components.FloatingMiniPlayer
+import com.example.ui.components.LiquidAmbientBackdrop
+import com.example.ui.components.LiquidGlassBottomDock
+import com.example.ui.components.LiquidGlassSurface
+import com.example.ui.screens.AddToPlaylistDialog
+import com.example.ui.screens.CreatePlaylistDialog
+import com.example.ui.screens.EditPlaylistDialog
+import com.example.ui.screens.HomeScreen
+import com.example.ui.screens.ImportPlaylistSheet
+import com.example.ui.screens.LibraryScreen
+import com.example.ui.screens.ListeningInsightsSheet
+import com.example.ui.screens.NowPlayingSheet
+import com.example.ui.screens.ProfileScreen
+import com.example.ui.screens.SearchScreen
+import com.example.ui.screens.SettingsPluginsSheet
+import com.example.ui.screens.SourceSwitcherDialog
+import com.example.ui.screens.TrackInspectorDialog
+import com.example.ui.theme.AshRose
+import com.example.ui.theme.BloodContainer
+import com.example.ui.theme.BloodDeep
+import com.example.ui.theme.BloodGlow
+import com.example.ui.theme.BoneWhite
+import com.example.ui.theme.EmberSurface
+import com.example.ui.theme.ObsidianVoid
+import kotlinx.coroutines.launch
+
+@Composable
+fun GostMusicRoot(
+    viewModel: GostViewModel,
+    incomingSharedUrl: String? = null,
+    onConsumedSharedUrl: () -> Unit = {},
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    val activeTab by viewModel.activeTab.collectAsStateWithLifecycle()
+    val libraryFilter by viewModel.libraryFilter.collectAsStateWithLifecycle()
+    val librarySort by viewModel.librarySort.collectAsStateWithLifecycle()
+    val homeState by viewModel.homeState.collectAsStateWithLifecycle()
+    val forYouTracks by viewModel.forYouTracks.collectAsStateWithLifecycle()
+    val isLoadingForYou by viewModel.isLoadingForYou.collectAsStateWithLifecycle()
+    val searchState by viewModel.searchState.collectAsStateWithLifecycle()
+    // NOTE: positionMs is intentionally NOT collected here so high-frequency ticks never recompose the app shell!
+    val playback by viewModel.playback.collectAsStateWithLifecycle()
+    val settings by viewModel.settings.collectAsStateWithLifecycle()
+    val userProfile by viewModel.userProfile.collectAsStateWithLifecycle()
+    val lyricsState by viewModel.lyricsState.collectAsStateWithLifecycle()
+    val likedTracks by viewModel.likedTracks.collectAsStateWithLifecycle()
+    val likedIds by viewModel.likedIds.collectAsStateWithLifecycle()
+    val offlineTracks by viewModel.offlineTracks.collectAsStateWithLifecycle()
+    val playlists by viewModel.playlists.collectAsStateWithLifecycle()
+    val libraryAlbums by viewModel.libraryAlbums.collectAsStateWithLifecycle()
+    val libraryArtists by viewModel.libraryArtists.collectAsStateWithLifecycle()
+    val history by viewModel.history.collectAsStateWithLifecycle()
+    val listeningStats by viewModel.listeningStats.collectAsStateWithLifecycle()
+    val listeningInsights by viewModel.listeningInsights.collectAsStateWithLifecycle()
+    val showInsights by viewModel.showInsights.collectAsStateWithLifecycle()
+    val isPlayerExpanded by viewModel.isPlayerExpanded.collectAsStateWithLifecycle()
+    val playerPanel by viewModel.playerPanel.collectAsStateWithLifecycle()
+    val showImporter by viewModel.showImporter.collectAsStateWithLifecycle()
+    val prefillImportUrl by viewModel.prefillImportUrl.collectAsStateWithLifecycle()
+    val showSettings by viewModel.showSettings.collectAsStateWithLifecycle()
+    val importStatus by viewModel.importStatus.collectAsStateWithLifecycle()
+    val selectedPlaylist by viewModel.selectedPlaylist.collectAsStateWithLifecycle()
+    val selectedPlaylistTracks by viewModel.selectedPlaylistTracks.collectAsStateWithLifecycle()
+    val selectedAlbum by viewModel.selectedAlbum.collectAsStateWithLifecycle()
+    val selectedArtist by viewModel.selectedArtist.collectAsStateWithLifecycle()
+    val artistOnlineTracks by viewModel.artistOnlineTracks.collectAsStateWithLifecycle()
+    val isLoadingArtistOnline by viewModel.isLoadingArtistOnline.collectAsStateWithLifecycle()
+    val downloadingIds by viewModel.downloadingIds.collectAsStateWithLifecycle()
+    val batchDownloadLabel by viewModel.batchDownloadLabel.collectAsStateWithLifecycle()
+    val isSyncingPlaylist by viewModel.isSyncingPlaylist.collectAsStateWithLifecycle()
+    val cacheSizeMb by viewModel.cacheSizeMb.collectAsStateWithLifecycle()
+    val sourceHealthMap by viewModel.sourceHealthMap.collectAsStateWithLifecycle()
+    val resonanceHealth by viewModel.resonanceHealth.collectAsStateWithLifecycle()
+    val lastFmTestStatus by viewModel.lastFmTestStatus.collectAsStateWithLifecycle()
+    val sourceSwitcher by viewModel.sourceSwitcher.collectAsStateWithLifecycle()
+    val inspectorTrack by viewModel.inspectorTrack.collectAsStateWithLifecycle()
+
+    var showCreatePlaylist by remember { mutableStateOf(false) }
+    var editingPlaylist by remember { mutableStateOf<Playlist?>(null) }
+    var addToPlaylistTrack by remember { mutableStateOf<Track?>(null) }
+    var pendingImportPlaylistName by remember { mutableStateOf("") }
+    var pendingExportText by remember { mutableStateOf<String?>(null) }
+
+    val sortedLiked = remember(likedTracks, librarySort) { viewModel.sortTracks(likedTracks, librarySort) }
+    val sortedOffline = remember(offlineTracks, librarySort) { viewModel.sortTracks(offlineTracks, librarySort) }
+    val sortedPlaylistTracks = remember(selectedPlaylistTracks, librarySort) { viewModel.sortTracks(selectedPlaylistTracks, librarySort) }
+
+    val localAudioPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenMultipleDocuments()
+    ) { uris -> viewModel.importLocalFiles(uris) }
+
+    val playlistFilePicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                val content = runCatching {
+                    context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+                }.getOrNull().orEmpty()
+                viewModel.importFromRawText(content, uri.lastPathSegment.orEmpty(), pendingImportPlaylistName)
+            }
+        }
+    }
+
+    val exportFileLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("text/plain")
+    ) { uri ->
+        val payload = pendingExportText
+        if (uri != null && payload != null) {
+            runCatching {
+                context.contentResolver.openOutputStream(uri)?.bufferedWriter()?.use { it.write(payload) }
+            }.onSuccess { viewModel.emitMessage("Playlist exported") }
+                .onFailure { viewModel.emitMessage("Export failed") }
+        }
+        pendingExportText = null
+    }
+
+    val avatarPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        if (uri != null) {
+            runCatching {
+                context.contentResolver.takePersistableUriPermission(
+                    uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION,
+                )
+            }
+            viewModel.updateProfileAvatar(uri.toString())
+        }
+    }
+
+    LaunchedEffect(incomingSharedUrl) {
+        if (!incomingSharedUrl.isNullOrBlank()) {
+            viewModel.openImporter(incomingSharedUrl)
+            onConsumedSharedUrl()
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        viewModel.messages.collect { msg -> snackbarHostState.showSnackbar(msg) }
+    }
+
+    BackHandler(enabled = activeTab != NavTab.HOME && !isPlayerExpanded && selectedPlaylist == null && selectedAlbum == null && selectedArtist == null) {
+        viewModel.selectTab(NavTab.HOME)
+    }
+
+    fun shareTrack(track: Track) {
+        val text = buildString {
+            append("${track.title} — ${track.artist}")
+            if (track.externalUrl.isNotBlank()) append("\n${track.externalUrl}")
+            append("\nvia Gost Music")
+        }
+        context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, text)
+        }, "Share track"))
+    }
+
+    fun sharePlaylist(playlist: Playlist) {
+        scope.launch {
+            val m3u = viewModel.exportPlaylist(playlist, asM3u = true)
+            context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(Intent.EXTRA_SUBJECT, playlist.name)
+                putExtra(Intent.EXTRA_TEXT, m3u)
+            }, "Share playlist"))
+        }
+    }
+
+    fun shareTasteCard() {
+        val text = viewModel.formatTasteCard()
+        context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_SUBJECT, "My Gost Music Taste Card")
+            putExtra(Intent.EXTRA_TEXT, text)
+        }, "Share Taste Card"))
+    }
+
+    fun shareInsightsCard() {
+        val text = viewModel.formatInsightsCard()
+        context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_SUBJECT, "My Gost Music Listening Insights")
+            putExtra(Intent.EXTRA_TEXT, text)
+        }, "Share Listening Insights"))
+    }
+
+    val primaryAccent = remember(settings.themePreset) { Color(settings.themePreset.primaryHex) }
+    val secondaryAccent = remember(settings.themePreset) { Color(settings.themePreset.secondaryHex) }
+    val glowAccent = remember(settings.themePreset) { Color(settings.themePreset.glowHex) }
+
+    com.example.ui.theme.GostMusicTheme(themePreset = settings.themePreset) {
+    BoxWithConstraints(modifier = Modifier.fillMaxSize().background(ObsidianVoid)) {
+        // GPU draw-phase ambient liquid orbs floating behind translucent glass Chrome
+        LiquidAmbientBackdrop(
+            primaryColor = primaryAccent,
+            secondaryColor = secondaryAccent,
+            animate = playback.isPlaying || isPlayerExpanded,
+        )
+
+        val isWideScreen = maxWidth >= 600.dp
+        val miniPlayerSpace = if (playback.currentTrack != null) 76.dp else 0.dp
+        val dockSpace = if (isWideScreen) 0.dp else 84.dp
+        val bottomOverlaySpace = miniPlayerSpace + dockSpace
+
+        Scaffold(
+            containerColor = Color.Transparent,
+            snackbarHost = {
+                SnackbarHost(
+                    hostState = snackbarHostState,
+                    modifier = Modifier
+                        .windowInsetsPadding(WindowInsets.navigationBars)
+                        .padding(bottom = bottomOverlaySpace + 12.dp),
+                )
+            },
+        ) { innerPadding ->
+            Row(modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
+                if (isWideScreen) {
+                    GostNavigationRail(
+                        activeTab = activeTab,
+                        onSelectTab = viewModel::selectTab,
+                        accentPrimary = primaryAccent,
+                        accentGlow = glowAccent,
+                        modifier = Modifier
+                            .fillMaxHeight()
+                            .windowInsetsPadding(WindowInsets.navigationBars)
+                            .padding(start = 10.dp, top = 12.dp, bottom = 12.dp),
+                    )
+                }
+
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .padding(top = innerPadding.calculateTopPadding().coerceAtLeast(0.dp)),
+                ) {
+                    // Content scrolls seamlessly behind the translucent floating glass capsules
+                    val contentBottom = bottomOverlaySpace + 26.dp
+                    Box(modifier = Modifier.fillMaxSize().widthIn(max = 840.dp).align(Alignment.TopCenter)) {
+                        when (activeTab) {
+                            NavTab.HOME -> HomeScreen(
+                                homeState = homeState,
+                                forYouTracks = forYouTracks,
+                                forYouBadge = userProfile.tasteSummaryBadge,
+                                isLoadingForYou = isLoadingForYou,
+                                history = history,
+                                playback = playback,
+                                likedIds = likedIds,
+                                downloadingIds = downloadingIds,
+                                bottomPadding = contentBottom,
+                                onRetry = viewModel::refreshHome,
+                                onOpenSettings = viewModel::openSettings,
+                                onOpenProfile = { viewModel.selectTab(NavTab.PROFILE) },
+                                onPlayFromList = viewModel::playFromList,
+                                onToggleLike = viewModel::toggleLike,
+                                onPlayNext = viewModel::playNext,
+                                onAddToPlaylist = { addToPlaylistTrack = it },
+                                onToggleDownload = viewModel::toggleDownload,
+                                onShare = ::shareTrack,
+                                onSwitchSource = viewModel::openSourceSwitcher,
+                                onInspectTrack = viewModel::openInspector,
+                            )
+
+                            NavTab.SEARCH -> SearchScreen(
+                                searchState = searchState,
+                                genres = viewModel.browseGenres,
+                                playback = playback,
+                                likedIds = likedIds,
+                                downloadingIds = downloadingIds,
+                                bottomPadding = contentBottom,
+                                onQueryChange = viewModel::onSearchQueryChange,
+                                onSubmitSearch = viewModel::executeSearch,
+                                onFilterChange = viewModel::onSearchFilterChange,
+                                onGenreClick = viewModel::searchGenre,
+                                onOpenSettings = viewModel::openSettings,
+                                onPlayFromList = viewModel::playFromList,
+                                onToggleLike = viewModel::toggleLike,
+                                onPlayNext = viewModel::playNext,
+                                onAddToPlaylist = { addToPlaylistTrack = it },
+                                onToggleDownload = viewModel::toggleDownload,
+                                onShare = ::shareTrack,
+                                onSwitchSource = viewModel::openSourceSwitcher,
+                                onInspectTrack = viewModel::openInspector,
+                            )
+
+                            NavTab.LIBRARY -> LibraryScreen(
+                                activeFilter = libraryFilter,
+                                librarySort = librarySort,
+                                playlists = playlists,
+                                albums = libraryAlbums,
+                                artists = libraryArtists,
+                                likedTracks = sortedLiked,
+                                offlineTracks = sortedOffline,
+                                history = history,
+                                selectedPlaylist = selectedPlaylist,
+                                selectedPlaylistTracks = sortedPlaylistTracks,
+                                selectedAlbum = selectedAlbum,
+                                selectedArtist = selectedArtist,
+                                artistOnlineTracks = artistOnlineTracks,
+                                isLoadingArtistOnline = isLoadingArtistOnline,
+                                playback = playback,
+                                likedIds = likedIds,
+                                downloadingIds = downloadingIds,
+                                batchDownloadLabel = batchDownloadLabel,
+                                isSyncingPlaylist = isSyncingPlaylist,
+                                bottomPadding = contentBottom,
+                                onFilterChange = viewModel::selectLibraryFilter,
+                                onSortChange = viewModel::setLibrarySort,
+                                onNewPlaylist = { showCreatePlaylist = true },
+                                onPickLocalAudio = { localAudioPicker.launch(arrayOf("audio/*")) },
+                                onOpenSettings = viewModel::openSettings,
+                                onOpenPlaylist = viewModel::openPlaylist,
+                                onClosePlaylist = viewModel::closePlaylistDetail,
+                                onEditPlaylist = { editingPlaylist = it },
+                                onDuplicatePlaylist = viewModel::duplicatePlaylist,
+                                onDeletePlaylist = viewModel::deletePlaylist,
+                                onResyncPlaylist = viewModel::resyncSpotifyPlaylist,
+                                onOpenAlbum = viewModel::openAlbum,
+                                onCloseAlbum = viewModel::closeAlbumDetail,
+                                onOpenArtist = viewModel::openArtist,
+                                onOpenArtistByName = viewModel::openArtistByName,
+                                onCloseArtist = viewModel::closeArtistDetail,
+                                onClearHistory = viewModel::clearHistory,
+                                onStartRadio = viewModel::startRadioFromSeed,
+                                onDownloadPlaylistOffline = viewModel::downloadPlaylistOffline,
+                                onExportPlaylist = { pl, asM3u ->
+                                    scope.launch {
+                                        pendingExportText = viewModel.exportPlaylist(pl, asM3u)
+                                        val ext = if (asM3u) "m3u" else "json"
+                                        exportFileLauncher.launch("${pl.name.replace(Regex("[^A-Za-z0-9_-]"), "_")}.$ext")
+                                    }
+                                },
+                                onBackupLibrary = {
+                                    scope.launch {
+                                        pendingExportText = viewModel.exportLibraryBackup()
+                                        exportFileLauncher.launch("gost_music_backup.json")
+                                    }
+                                },
+                                onSharePlaylist = ::sharePlaylist,
+                                onRemoveFromPlaylist = viewModel::removeTrackFromPlaylist,
+                                onPlayFromList = viewModel::playFromList,
+                                onShuffleList = { list -> viewModel.playFromList(list.shuffled(), 0) },
+                                onToggleLike = viewModel::toggleLike,
+                                onPlayNext = viewModel::playNext,
+                                onAddToPlaylist = { addToPlaylistTrack = it },
+                                onToggleDownload = viewModel::toggleDownload,
+                                onShareTrack = ::shareTrack,
+                                onSwitchSource = viewModel::openSourceSwitcher,
+                                onInspectTrack = viewModel::openInspector,
+                            )
+
+                            NavTab.PROFILE -> ProfileScreen(
+                                profile = userProfile,
+                                stats = listeningStats,
+                                isLoadingForYou = isLoadingForYou,
+                                bottomPadding = contentBottom,
+                                onOpenImporter = { viewModel.openImporter() },
+                                onOpenSettings = viewModel::openSettings,
+                                onOpenInsights = viewModel::openInsights,
+                                onPickAvatar = {
+                                    avatarPicker.launch(
+                                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                                    )
+                                },
+                                onClearAvatar = { viewModel.updateProfileAvatar("") },
+                                onSaveMeta = viewModel::saveProfileMeta,
+                                onSelectBadge = viewModel::updateProfileBadge,
+                                onToggleCategory = viewModel::toggleProfileCategory,
+                                onAddCategory = viewModel::addCustomCategory,
+                                onToggleSinger = viewModel::toggleProfileSinger,
+                                onAddSinger = viewModel::addCustomSinger,
+                                onToggleLanguage = viewModel::toggleProfileLanguage,
+                                onAddLanguage = viewModel::addCustomLanguage,
+                                onToggleAutoTune = viewModel::updateProfileAutoTune,
+                                onToggleExplicit = viewModel::updateProfileExplicit,
+                                onTogglePreferFullLength = viewModel::updateProfilePreferFullLength,
+                                onPlayTasteMix = viewModel::playMyTasteMix,
+                                onApplyTasteToHome = viewModel::applyTasteToHome,
+                                onShareTasteCard = ::shareTasteCard,
+                                onResetProfile = viewModel::resetProfile,
+                            )
+                        }
+                    }
+
+                    if (!isWideScreen) {
+                        // Subtle bottom vignette + floating BitChord Liquid Glass Mini-Player & Pill Nav Dock
+                        Column(
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .fillMaxWidth()
+                                .background(
+                                    Brush.verticalGradient(
+                                        colors = listOf(Color.Transparent, ObsidianVoid.copy(alpha = 0.55f), ObsidianVoid.copy(alpha = 0.85f))
+                                    )
+                                )
+                                .windowInsetsPadding(WindowInsets.navigationBars)
+                                .padding(bottom = 4.dp),
+                        ) {
+                            FloatingMiniPlayer(
+                                playback = playback,
+                                positionMsFlow = viewModel.positionMs,
+                                isLiked = playback.currentTrack?.let { it.id in likedIds || it.isLiked } ?: false,
+                                onExpand = { viewModel.openPlayer() },
+                                onTogglePlayPause = viewModel.player::togglePlayPause,
+                                onNext = { viewModel.player.skipNext() },
+                                onPrevious = { viewModel.player.skipPrevious() },
+                                onToggleLike = { playback.currentTrack?.let(viewModel::toggleLike) },
+                            )
+                            LiquidGlassBottomDock(
+                                activeTab = activeTab,
+                                onSelectTab = viewModel::selectTab,
+                                accentPrimary = primaryAccent,
+                                accentGlow = glowAccent,
+                            )
+                        }
+                    } else {
+                        FloatingMiniPlayer(
+                            playback = playback,
+                            positionMsFlow = viewModel.positionMs,
+                            isLiked = playback.currentTrack?.let { it.id in likedIds || it.isLiked } ?: false,
+                            onExpand = { viewModel.openPlayer() },
+                            onTogglePlayPause = viewModel.player::togglePlayPause,
+                            onNext = { viewModel.player.skipNext() },
+                            onPrevious = { viewModel.player.skipPrevious() },
+                            onToggleLike = { playback.currentTrack?.let(viewModel::toggleLike) },
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .widthIn(max = 720.dp)
+                                .windowInsetsPadding(WindowInsets.navigationBars)
+                                .padding(bottom = 12.dp),
+                        )
+                    }
+                }
+            }
+        }
+
+        AnimatedVisibility(
+            visible = isPlayerExpanded && playback.currentTrack != null,
+            enter = slideInVertically(initialOffsetY = { it }),
+            exit = slideOutVertically(targetOffsetY = { it }),
+        ) {
+            NowPlayingSheet(
+                playback = playback,
+                positionMsFlow = viewModel.positionMs,
+                settings = settings,
+                lyricsState = lyricsState,
+                activePanel = playerPanel,
+                isLiked = playback.currentTrack?.let { it.id in likedIds || it.isLiked } ?: false,
+                isDownloading = playback.currentTrack?.id in downloadingIds,
+                onDismiss = viewModel::closePlayer,
+                onSelectPanel = viewModel::selectPlayerPanel,
+                onTogglePlayPause = viewModel.player::togglePlayPause,
+                onSeek = viewModel.player::seekTo,
+                onNext = { viewModel.player.skipNext() },
+                onPrevious = { viewModel.player.skipPrevious() },
+                onToggleShuffle = viewModel.player::toggleShuffle,
+                onCycleRepeat = viewModel.player::cycleRepeatMode,
+                onToggleLike = { playback.currentTrack?.let(viewModel::toggleLike) },
+                onToggleDownload = { playback.currentTrack?.let(viewModel::toggleDownload) },
+                onAddToPlaylist = { addToPlaylistTrack = it },
+                onSwitchSource = viewModel::openSourceSwitcher,
+                onInspectTrack = viewModel::openInspector,
+                onRefreshLyrics = { t -> viewModel.loadLyricsFor(t, forceRefresh = true) },
+                onCopyFeedback = viewModel::emitMessage,
+                onShare = ::shareTrack,
+                onPlayQueueIndex = { idx -> viewModel.playFromList(playback.queue, idx) },
+                onRemoveQueueIndex = viewModel.player::removeFromQueue,
+                onToggleEndlessRadio = viewModel::updateEndlessRadio,
+                onSelectEqPreset = viewModel::selectEqPreset,
+                onUpdateEqBand = viewModel::updateEqBand,
+                onUpdateBassBoost = viewModel::updateBassBoost,
+                onUpdateSpeed = viewModel::updateSpeed,
+                onUpdateCrossfade = viewModel::updateCrossfade,
+                onToggleGapless = viewModel::updateGapless,
+                onToggleAutomix = viewModel::updateAutomix,
+                onToggleKaraoke = viewModel::toggleKaraokeMode,
+                onToggleNormalization = viewModel::toggleNormalization,
+                onTogglePrefetchNext = viewModel::togglePrefetchNext,
+                onSetSleepTimer = viewModel::setSleepTimer,
+                onNudgeLyricsOffset = viewModel::nudgeLyricsOffset,
+                onResetLyricsOffset = viewModel::resetLyricsOffset,
+                onUpdateLyricsScale = viewModel::updateLyricsFontScale,
+            )
+        }
+    }
+    }
+
+    if (showImporter) {
+        ImportPlaylistSheet(
+            prefillUrl = prefillImportUrl,
+            importStatus = importStatus,
+            onDismiss = viewModel::closeImporter,
+            onImportSpotifyUrl = viewModel::importFromSpotifyUrl,
+            onImportYouTubeUrl = viewModel::importFromYouTubeUrl,
+            onImportDeezerUrl = viewModel::importFromDeezerUrl,
+            onPickPlaylistFile = { name ->
+                pendingImportPlaylistName = name
+                playlistFilePicker.launch(arrayOf("text/*", "application/json", "*/*"))
+            },
+            onImportLines = { lines, name -> viewModel.importFromRawText(lines, "tracks.txt", name) },
+        )
+    }
+
+    if (showSettings) {
+        SettingsPluginsSheet(
+            settings = settings,
+            plugins = viewModel.getPluginList(settings),
+            healthMap = sourceHealthMap,
+            resonanceHealth = resonanceHealth,
+            lastFmTestStatus = lastFmTestStatus,
+            stats = listeningStats,
+            cacheSizeMb = cacheSizeMb,
+            richPresenceText = viewModel.formatRichPresence(),
+            onDismiss = viewModel::closeSettings,
+            onPingSources = viewModel::pingAllSources,
+            onTogglePlugin = viewModel::toggleSourcePlugin,
+            onSelectSourcePriority = viewModel::selectSourcePriority,
+            onSelectThemePreset = viewModel::selectThemePreset,
+            onSaveListenBrainz = viewModel::saveListenBrainz,
+            onSyncPendingScrobbles = viewModel::syncPendingScrobbles,
+            onSaveLastFm = viewModel::saveLastFm,
+            onTestLastFm = viewModel::testLastFmConnection,
+            onSaveResonance = viewModel::saveResonance,
+            onPingResonance = viewModel::pingResonanceServer,
+            onBackupLibrary = {
+                scope.launch {
+                    pendingExportText = viewModel.exportLibraryBackup()
+                    exportFileLauncher.launch("gost_music_backup.json")
+                }
+            },
+            onClearCache = viewModel::clearOfflineCache,
+            onToggleEndlessRadio = viewModel::updateEndlessRadio,
+            onToggleSkipSilence = viewModel::updateSkipSilence,
+            onToggleNormalization = viewModel::toggleNormalization,
+            onTogglePrefetchNext = viewModel::togglePrefetchNext,
+            onOpenImporter = {
+                viewModel.closeSettings()
+                viewModel.openImporter()
+            },
+            onCopyFeedback = viewModel::emitMessage,
+        )
+    }
+
+    if (showInsights) {
+        com.example.ui.theme.GostMusicTheme(themePreset = settings.themePreset) {
+            ListeningInsightsSheet(
+                insights = listeningInsights,
+                likedIds = likedIds,
+                onDismiss = viewModel::closeInsights,
+                onPlayTrack = { track -> viewModel.playFromList(listOf(track), 0) },
+                onPlayFromList = viewModel::playFromList,
+                onToggleLike = viewModel::toggleLike,
+                onShareInsights = ::shareInsightsCard,
+                onExploreHome = {
+                    viewModel.closeInsights()
+                    viewModel.selectTab(NavTab.HOME)
+                },
+            )
+        }
+    }
+
+    if (sourceSwitcher.targetTrack != null) {
+        SourceSwitcherDialog(
+            state = sourceSwitcher,
+            onDismiss = viewModel::closeSourceSwitcher,
+            onSelect = viewModel::applyAlternateSource,
+        )
+    }
+
+    inspectorTrack?.let { t ->
+        TrackInspectorDialog(
+            track = t,
+            onDismiss = viewModel::closeInspector,
+            onSwitchSource = { viewModel.openSourceSwitcher(t) },
+            onExploreArtist = viewModel::openArtistByName,
+        )
+    }
+
+    if (showCreatePlaylist) {
+        CreatePlaylistDialog(onDismiss = { showCreatePlaylist = false }, onCreate = viewModel::createPlaylist)
+    }
+
+    editingPlaylist?.let { pl ->
+        EditPlaylistDialog(
+            playlist = pl,
+            onDismiss = { editingPlaylist = null },
+            onSave = { name, desc -> viewModel.renamePlaylist(pl, name, desc) },
+        )
+    }
+
+    addToPlaylistTrack?.let { track ->
+        AddToPlaylistDialog(
+            track = track,
+            playlists = playlists,
+            onDismiss = { addToPlaylistTrack = null },
+            onSelectPlaylist = { pl -> viewModel.addTrackToPlaylist(pl, track) },
+            onCreateNew = { showCreatePlaylist = true },
+        )
+    }
+}
+
+@Composable
+private fun GostNavigationRail(
+    activeTab: NavTab,
+    onSelectTab: (NavTab) -> Unit,
+    accentPrimary: Color = BloodDeep,
+    accentGlow: Color = BloodGlow,
+    modifier: Modifier = Modifier,
+) {
+    LiquidGlassSurface(
+        modifier = modifier,
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(28.dp),
+        tintColor = Color(0xC9140D0F),
+        accentGlow = accentPrimary,
+        elevation = 14.dp,
+    ) {
+        NavigationRail(containerColor = Color.Transparent, contentColor = BoneWhite) {
+            Spacer(Modifier.height(14.dp))
+            NavTab.entries.forEach { tab ->
+                val selected = activeTab == tab
+                val (label, icon) = when (tab) {
+                    NavTab.HOME -> stringResource(R.string.nav_home) to if (selected) Icons.Rounded.Home else Icons.Outlined.Home
+                    NavTab.SEARCH -> stringResource(R.string.nav_search) to if (selected) Icons.Rounded.Search else Icons.Outlined.Search
+                    NavTab.LIBRARY -> stringResource(R.string.nav_library) to if (selected) Icons.Rounded.LibraryMusic else Icons.Outlined.LibraryMusic
+                    NavTab.PROFILE -> stringResource(R.string.nav_profile) to if (selected) Icons.Rounded.Person else Icons.Outlined.Person
+                }
+                NavigationRailItem(
+                    selected = selected,
+                    onClick = { onSelectTab(tab) },
+                    icon = { Icon(icon, contentDescription = label) },
+                    label = { Text(label) },
+                    colors = NavigationRailItemDefaults.colors(
+                        selectedIconColor = accentGlow,
+                        selectedTextColor = BoneWhite,
+                        indicatorColor = accentPrimary.copy(alpha = 0.35f),
+                        unselectedIconColor = AshRose,
+                        unselectedTextColor = AshRose,
+                    ),
+                )
+            }
+        }
+    }
+}

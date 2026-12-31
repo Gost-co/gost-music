@@ -1,0 +1,98 @@
+<resources>
+    <string name="app_name">Gost Music</string>
+    <string name="app_tagline">Blood &amp; Rust Audio Engine</string>
+    <string name="audio_only_badge">AUDIO ONLY</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">Home</string>
+    <string name="nav_search">Search</string>
+    <string name="nav_library">Library</string>
+    <string name="nav_profile">Profile</string>
+
+    <!-- Content descriptions -->
+    <string name="cd_app_logo">Gost Music logo</string>
+    <string name="cd_import_playlist">Import playlist</string>
+    <string name="cd_settings">Settings and plugins</string>
+    <string name="cd_play">Play</string>
+    <string name="cd_pause">Pause</string>
+    <string name="cd_next">Next track</string>
+    <string name="cd_previous">Previous track</string>
+    <string name="cd_shuffle">Toggle shuffle</string>
+    <string name="cd_repeat">Toggle repeat</string>
+    <string name="cd_favorite">Toggle favorite</string>
+    <string name="cd_lyrics">Synced lyrics</string>
+    <string name="cd_equalizer">Audio engine and equalizer</string>
+    <string name="cd_queue">Up next queue</string>
+    <string name="cd_download">Save offline</string>
+    <string name="cd_close">Close</string>
+    <string name="cd_back">Back</string>
+    <string name="cd_more">More options</string>
+    <string name="cd_clear_search">Clear search</string>
+    <string name="cd_album_art">Album artwork</string>
+
+    <!-- Home -->
+    <string name="home_quick_picks">Quick Picks</string>
+    <string name="home_open_streams">Full-Length Open Streams</string>
+    <string name="home_trending_audio">Trending Audio</string>
+    <string name="home_recently_played">Recently Played</string>
+    <string name="home_import_banner_title">Import from Spotify, CSV, M3U or JSON</string>
+    <string name="home_import_banner_subtitle">Metadata matched automatically to open audio sources. Zero video, zero ads.</string>
+    <string name="action_import">Import</string>
+    <string name="action_retry">Retry</string>
+    <string name="action_play_all">Play all</string>
+    <string name="action_shuffle_all">Shuffle</string>
+
+    <!-- Search -->
+    <string name="search_placeholder">Search songs, artists, albums...</string>
+    <string name="search_browse_moods">Browse by Sound</string>
+    <string name="search_no_results">No tracks matched your query.</string>
+
+    <!-- Library -->
+    <string name="library_tab_playlists">Playlists</string>
+    <string name="library_tab_liked">Liked</string>
+    <string name="library_tab_downloads">Offline</string>
+    <string name="library_tab_history">History</string>
+    <string name="library_new_playlist">New Playlist</string>
+    <string name="library_import_playlist">Import Playlist</string>
+    <string name="library_add_local">Local Audio</string>
+    <string name="library_liked_songs">Liked Songs</string>
+    <string name="library_offline_vault">Offline Vault</string>
+    <string name="library_empty_liked">Tap the heart on any track to keep it in your Liked Songs.</string>
+    <string name="library_empty_downloads">Download tracks to play them offline from your device cache.</string>
+    <string name="library_empty_history">Tracks you listen to will appear here with scrobble counts.</string>
+    <string name="library_empty_playlists">Create a playlist or import one from Spotify, CSV, M3U, or JSON.</string>
+
+    <!-- Player & Sheets -->
+    <string name="player_now_playing">Now Playing</string>
+    <string name="player_lyrics_title">Synced Lyrics</string>
+    <string name="player_lyrics_offset">Sync Offset</string>
+    <string name="player_lyrics_loading">Fetching synced lyrics from LRCLIB...</string>
+    <string name="player_lyrics_empty">No lyrics found for this track yet.</string>
+    <string name="player_queue_title">Up Next</string>
+    <string name="player_queue_radio">Endless Autoplay Radio</string>
+    <string name="player_eq_title">Audio Engine</string>
+    <string name="player_eq_bass_boost">Bass Boost</string>
+    <string name="player_eq_speed">Playback Speed</string>
+    <string name="player_eq_crossfade">Crossfade</string>
+    <string name="player_eq_sleep_timer">Sleep Timer</string>
+    <string name="player_eq_gapless">Gapless Playback</string>
+    <string name="player_eq_automix">Automix DJ Transition</string>
+
+    <!-- Importer -->
+    <string name="importer_title">Import Playlist</string>
+    <string name="importer_subtitle">Bring playlists from Spotify links, Exportify CSV, Nuclear JSON, M3U, or plain track lists.</string>
+    <string name="importer_url_label">Spotify or playlist link</string>
+    <string name="importer_url_hint">https://open.spotify.com/playlist/...</string>
+    <string name="importer_text_label">Or paste tracks (Artist - Title)</string>
+    <string name="importer_playlist_name_label">Playlist name (optional)</string>
+    <string name="importer_action_url">Fetch &amp; Match</string>
+    <string name="importer_action_file">Pick File (CSV / M3U / JSON)</string>
+    <string name="importer_action_text">Import Lines</string>
+
+    <!-- Settings & Plugins -->
+    <string name="settings_title">Plugins &amp; Settings</string>
+    <string name="settings_sources">Multi-Source Providers</string>
+    <string name="settings_scrobbling">Scrobbling &amp; History</string>
+    <string name="settings_storage">Offline Vault &amp; Data</string>
+    <string name="settings_about">About Gost Music</string>
+</resources>

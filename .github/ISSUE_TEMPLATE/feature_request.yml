@@ -1,0 +1,39 @@
+name: Feature request
+description: Propose a new audio-only feature, open-audio source, or UI improvement.
+title: "[Feat]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Gost Music is strictly **audio-only**, **privacy-first**, and **zero required API keys**. Proposals aligned with those goals are prioritized!
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or use case
+      description: What problem does this solve or what experience would it improve?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: Describe how the feature should look or behave.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered (optional)
+      description: Any existing workarounds or alternative designs you considered.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Alignment check
+      options:
+        - label: This feature stays strictly audio-only (no video feeds or video players).
+          required: false
+        - label: This feature works without mandatory sign-in, ads, or broad storage permissions.
+          required: false
+        - label: I would be interested in opening a PR for this feature.
+          required: false

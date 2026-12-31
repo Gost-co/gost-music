@@ -1,0 +1,625 @@
+package com.example.ui.components
+
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Download
+import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.PlaylistAdd
+import androidx.compose.material.icons.outlined.QueueMusic
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.outlined.SwapHoriz
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.DownloadDone
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.LibraryAdd
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.SkipNext
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil.compose.AsyncImage
+import coil.request.ImageRequest
+import coil.size.Precision
+import com.example.R
+import com.example.data.model.AudioSource
+import com.example.data.model.Track
+import com.example.player.PlaybackState
+import com.example.ui.theme.BloodContainer
+import com.example.ui.theme.BloodCrimson
+import com.example.ui.theme.BloodGlow
+import com.example.ui.theme.BoneWhite
+import com.example.ui.theme.EmberContainerHigh
+import com.example.ui.theme.EmberGlassSurface
+import com.example.ui.theme.OxidizedRust
+import com.example.ui.theme.RustContainer
+import com.example.ui.theme.RustGlow
+import com.example.ui.theme.RustHairline
+import kotlinx.coroutines.flow.StateFlow
+import kotlin.math.abs
+import kotlin.math.sin
+
+fun formatTime(ms: Long): String {
+    val totalSec = (ms.coerceAtLeast(0L) / 1000L)
+    val mins = totalSec / 60L
+    val secs = totalSec % 60L
+    return "%d:%02d".format(mins, secs)
+}
+
+@Composable
+fun GostBrandTopBar(
+    subtitle: String? = null,
+    onImportClick: (() -> Unit)? = null,
+    showImportAction: Boolean = false,
+    onSettingsClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Image(
+            painter = painterResource(R.drawable.gost_music_logo),
+            contentDescription = stringResource(R.string.cd_app_logo),
+            modifier = Modifier
+                .size(40.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .border(1.dp, RustHairline, RoundedCornerShape(12.dp)),
+            contentScale = ContentScale.Crop,
+        )
+        Spacer(Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = "Gost Music",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    maxLines = 1,
+                )
+                Spacer(Modifier.width(8.dp))
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(BloodContainer.copy(alpha = 0.72f))
+                        .border(0.75.dp, Color.White.copy(alpha = 0.2f), RoundedCornerShape(8.dp))
+                        .padding(horizontal = 7.dp, vertical = 2.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.audio_only_badge),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = BloodGlow,
+                    )
+                }
+            }
+            if (!subtitle.isNullOrBlank()) {
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        if (showImportAction && onImportClick != null) {
+            LiquidGlassIconButton(
+                onClick = onImportClick,
+                accentGlow = OxidizedRust,
+                modifier = Modifier.testTag("top_import_button"),
+            ) {
+                Icon(
+                    Icons.Rounded.LibraryAdd,
+                    stringResource(R.string.cd_import_playlist),
+                    tint = RustGlow,
+                    modifier = Modifier.size(19.dp),
+                )
+            }
+        }
+        LiquidGlassIconButton(
+            onClick = onSettingsClick,
+            accentGlow = BloodCrimson,
+            modifier = Modifier.testTag("top_settings_button"),
+        ) {
+            Icon(
+                Icons.Outlined.Settings,
+                stringResource(R.string.cd_settings),
+                tint = BoneWhite,
+                modifier = Modifier.size(20.dp),
+            )
+        }
+    }
+}
+
+@Composable
+fun TrackArtwork(
+    artworkUrl: String,
+    title: String,
+    size: Dp,
+    cornerRadius: Dp = 12.dp,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    val density = LocalDensity.current
+    val sizePx = remember(size, density) { with(density) { size.roundToPx().coerceAtLeast(32) } }
+    val shape = remember(cornerRadius) { RoundedCornerShape(cornerRadius) }
+    val fallbackBrush = remember {
+        Brush.linearGradient(colors = listOf(BloodContainer, EmberContainerHigh, RustContainer))
+    }
+    val borderColor = remember { RustHairline.copy(alpha = 0.7f) }
+    val imageRequest = remember(artworkUrl, sizePx, context) {
+        if (artworkUrl.isNotBlank()) {
+            ImageRequest.Builder(context)
+                .data(artworkUrl)
+                .size(sizePx, sizePx)
+                .precision(Precision.INEXACT)
+                .crossfade(false)
+                .allowHardware(true)
+                .build()
+        } else null
+    }
+    val artDescription = "${stringResource(R.string.cd_album_art)}: $title"
+
+    Box(
+        modifier = modifier
+            .size(size)
+            .clip(shape)
+            .background(fallbackBrush)
+            .border(0.5.dp, borderColor, shape),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (imageRequest != null) {
+            AsyncImage(
+                model = imageRequest,
+                contentDescription = artDescription,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop,
+                error = painterResource(R.drawable.gost_music_logo),
+                placeholder = painterResource(R.drawable.gost_music_logo),
+            )
+        } else {
+            Image(
+                painter = painterResource(R.drawable.gost_music_logo),
+                contentDescription = artDescription,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop,
+                alpha = 0.9f,
+            )
+        }
+    }
+}
+
+@Composable
+fun SourceBadge(track: Track) {
+    val (bg, fg, label) = when {
+        track.localPath != null && track.source != AudioSource.LOCAL -> Triple(RustContainer, RustGlow, "OFFLINE")
+        track.source == AudioSource.LOCAL -> Triple(RustContainer, RustGlow, track.codec.ifBlank { "LOCAL" })
+        track.source == AudioSource.RADIO -> Triple(BloodCrimson.copy(alpha = 0.28f), BloodGlow, "LIVE")
+        track.source == AudioSource.ARCHIVE -> Triple(RustContainer.copy(alpha = 0.9f), RustGlow, "OPEN")
+        track.source == AudioSource.AUDIUS -> Triple(BloodContainer, BloodGlow, "FULL")
+        track.source == AudioSource.DEEZER -> Triple(BloodContainer.copy(alpha = 0.85f), RustGlow, "DZR")
+        track.source == AudioSource.IMPORTED -> Triple(EmberContainerHigh, MaterialTheme.colorScheme.onSurfaceVariant, "SYNC")
+        else -> Triple(EmberContainerHigh, OxidizedRust, "AAC")
+    }
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(5.dp))
+            .background(bg)
+            .padding(horizontal = 5.dp, vertical = 1.5.dp),
+    ) {
+        Text(text = label, style = MaterialTheme.typography.labelSmall, color = fg, maxLines = 1)
+    }
+}
+
+@Composable
+fun AudioWaveBars(
+    isPlaying: Boolean,
+    modifier: Modifier = Modifier,
+    barCount: Int = 5,
+) {
+    val brush = remember { Brush.verticalGradient(listOf(BloodGlow, BloodCrimson, OxidizedRust)) }
+    if (!isPlaying) {
+        Canvas(modifier = modifier) {
+            val gap = 4.dp.toPx()
+            val barWidth = ((size.width - gap * (barCount - 1)) / barCount).coerceAtLeast(2f)
+            val h = size.height * 0.22f
+            val y = (size.height - h) / 2f
+            for (i in 0 until barCount) {
+                drawRoundRect(
+                    brush = brush,
+                    topLeft = Offset(i * (barWidth + gap), y),
+                    size = Size(barWidth, h),
+                    cornerRadius = CornerRadius(barWidth / 2f, barWidth / 2f),
+                )
+            }
+        }
+        return
+    }
+
+    val transition = rememberInfiniteTransition(label = "audio_wave")
+    val phase = transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 6.28318f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1050, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart,
+        ),
+        label = "wave_phase",
+    )
+    // Reading phase.value strictly inside Canvas draw lambda runs at 120fps without recomposing!
+    Canvas(modifier = modifier) {
+        val p = phase.value
+        val gap = 4.dp.toPx()
+        val barWidth = ((size.width - gap * (barCount - 1)) / barCount).coerceAtLeast(2f)
+        for (i in 0 until barCount) {
+            val wave = 0.24f + 0.72f * abs(sin(p + i * 0.85f))
+            val h = size.height * wave
+            val x = i * (barWidth + gap)
+            val y = (size.height - h) / 2f
+            drawRoundRect(
+                brush = brush,
+                topLeft = Offset(x, y),
+                size = Size(barWidth, h),
+                cornerRadius = CornerRadius(barWidth / 2f, barWidth / 2f),
+            )
+        }
+    }
+}
+
+@Composable
+fun TrackRow(
+    track: Track,
+    isCurrent: Boolean,
+    isPlaying: Boolean,
+    isLiked: Boolean,
+    isDownloading: Boolean,
+    onClick: () -> Unit,
+    onToggleLike: () -> Unit,
+    onPlayNext: () -> Unit,
+    onAddToPlaylist: () -> Unit,
+    onToggleDownload: () -> Unit,
+    onShare: () -> Unit,
+    onSwitchSource: (() -> Unit)? = null,
+    onInspect: (() -> Unit)? = null,
+    extraRemoveAction: (() -> Unit)? = null,
+    modifier: Modifier = Modifier,
+) {
+    var menuExpanded by remember { mutableStateOf(false) }
+    val rowOverlayShape = remember { RoundedCornerShape(10.dp) }
+    val activeCardShape = remember { RoundedCornerShape(16.dp) }
+    val currentRowBg = remember { BloodContainer.copy(alpha = 0.34f) }
+    val currentBorderBrush = remember {
+        Brush.linearGradient(listOf(Color.White.copy(alpha = 0.22f), BloodCrimson.copy(alpha = 0.45f)))
+    }
+
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .then(
+                if (isCurrent) {
+                    Modifier
+                        .padding(horizontal = 10.dp, vertical = 2.dp)
+                        .clip(activeCardShape)
+                        .background(currentRowBg)
+                        .border(0.75.dp, currentBorderBrush, activeCardShape)
+                        .clickable(onClick = onClick)
+                        .padding(horizontal = 10.dp, vertical = 8.dp)
+                } else {
+                    Modifier
+                        .clickable(onClick = onClick)
+                        .padding(horizontal = 16.dp, vertical = 9.dp)
+                }
+            )
+            .testTag("track_row_${track.id}"),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            TrackArtwork(artworkUrl = track.artworkUrl, title = track.title, size = 50.dp, cornerRadius = 10.dp)
+            if (isCurrent) {
+                Box(
+                    modifier = Modifier
+                        .size(50.dp)
+                        .clip(rowOverlayShape)
+                        .background(MaterialTheme.colorScheme.background.copy(alpha = 0.58f)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (isPlaying) {
+                        AudioWaveBars(isPlaying = true, modifier = Modifier.size(22.dp, 18.dp), barCount = 3)
+                    } else {
+                        Icon(Icons.Rounded.GraphicEq, null, tint = BloodGlow, modifier = Modifier.size(22.dp))
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = track.title,
+                style = MaterialTheme.typography.titleSmall.copy(
+                    fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.SemiBold
+                ),
+                color = if (isCurrent) BloodGlow else BoneWhite,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(Modifier.height(3.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                SourceBadge(track)
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    text = track.artist,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        if (isDownloading) {
+            Box(modifier = Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = OxidizedRust)
+            }
+        } else {
+            IconButton(onClick = onToggleLike) {
+                Icon(
+                    imageVector = if (isLiked) Icons.Rounded.Favorite else Icons.Outlined.FavoriteBorder,
+                    contentDescription = stringResource(R.string.cd_favorite),
+                    tint = if (isLiked) BloodCrimson else MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+        }
+        Box {
+            IconButton(onClick = { menuExpanded = true }) {
+                Icon(Icons.Rounded.MoreVert, stringResource(R.string.cd_more), tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
+            }
+            if (menuExpanded) {
+                DropdownMenu(
+                    expanded = true,
+                    onDismissRequest = { menuExpanded = false },
+                    containerColor = EmberContainerHigh,
+                ) {
+                    DropdownMenuItem(
+                        text = { Text("Play Next") },
+                        leadingIcon = { Icon(Icons.Outlined.QueueMusic, null, tint = OxidizedRust) },
+                        onClick = { menuExpanded = false; onPlayNext() },
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Add to Playlist") },
+                        leadingIcon = { Icon(Icons.Outlined.PlaylistAdd, null, tint = OxidizedRust) },
+                        onClick = { menuExpanded = false; onAddToPlaylist() },
+                    )
+                    if (onSwitchSource != null) {
+                        DropdownMenuItem(
+                            text = { Text("Switch Audio Source") },
+                            leadingIcon = { Icon(Icons.Outlined.SwapHoriz, null, tint = BloodGlow) },
+                            onClick = { menuExpanded = false; onSwitchSource() },
+                        )
+                    }
+                    if (onInspect != null) {
+                        DropdownMenuItem(
+                            text = { Text("Track Details") },
+                            leadingIcon = { Icon(Icons.Outlined.Info, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
+                            onClick = { menuExpanded = false; onInspect() },
+                        )
+                    }
+                    DropdownMenuItem(
+                        text = { Text(if (track.isOfflineAvailable) "Remove Offline Copy" else "Save Offline") },
+                        leadingIcon = {
+                            Icon(
+                                if (track.isOfflineAvailable) Icons.Rounded.DownloadDone else Icons.Outlined.Download,
+                                null,
+                                tint = if (track.isOfflineAvailable) BloodGlow else OxidizedRust,
+                            )
+                        },
+                        onClick = { menuExpanded = false; onToggleDownload() },
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Share Track") },
+                        leadingIcon = { Icon(Icons.Outlined.Share, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
+                        onClick = { menuExpanded = false; onShare() },
+                    )
+                    if (extraRemoveAction != null) {
+                        DropdownMenuItem(
+                            text = { Text("Remove from Playlist", color = MaterialTheme.colorScheme.error) },
+                            leadingIcon = { Icon(Icons.Rounded.Close, null, tint = MaterialTheme.colorScheme.error) },
+                            onClick = { menuExpanded = false; extraRemoveAction() },
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun FloatingMiniPlayer(
+    playback: PlaybackState,
+    positionMsFlow: StateFlow<Long>,
+    isLiked: Boolean,
+    onExpand: () -> Unit,
+    onTogglePlayPause: () -> Unit,
+    onNext: () -> Unit,
+    onPrevious: () -> Unit,
+    onToggleLike: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val track = playback.currentTrack ?: return
+    // BitChord / Apple Music-style Liquid Glass floating mini-player with swipe skip
+    var dragOffsetX by remember { mutableFloatStateOf(0f) }
+    val miniShape = remember { RoundedCornerShape(24.dp) }
+    val playChipShape = remember { androidx.compose.foundation.shape.CircleShape }
+    val playChipBg = remember {
+        Brush.linearGradient(listOf(BloodGlow.copy(alpha = 0.90f), BloodCrimson.copy(alpha = 0.92f)))
+    }
+
+    LiquidGlassSurface(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 4.dp)
+            .graphicsLayer { translationX = dragOffsetX * 0.35f }
+            .pointerInput(track.id) {
+                detectHorizontalDragGestures(
+                    onDragEnd = {
+                        if (dragOffsetX < -90f) onNext()
+                        else if (dragOffsetX > 90f) onPrevious()
+                        dragOffsetX = 0f
+                    },
+                    onDragCancel = { dragOffsetX = 0f },
+                    onHorizontalDrag = { _, dragAmount ->
+                        dragOffsetX = (dragOffsetX + dragAmount).coerceIn(-160f, 160f)
+                    },
+                )
+            }
+            .clickable(onClick = onExpand)
+            .testTag("mini_player"),
+        shape = miniShape,
+        tintColor = Color(0xC9170F12),
+        accentGlow = BloodCrimson,
+        secondaryGlow = OxidizedRust,
+        elevation = 16.dp,
+    ) {
+        Column {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 10.dp, end = 6.dp, top = 8.dp, bottom = 7.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                TrackArtwork(artworkUrl = track.artworkUrl, title = track.title, size = 44.dp, cornerRadius = 12.dp)
+                Spacer(Modifier.width(11.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = track.title,
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                        color = BoneWhite,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = "${track.artist} • ${track.source.badge}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                IconButton(onClick = onToggleLike, modifier = Modifier.testTag("mini_like_button")) {
+                    Icon(
+                        imageVector = if (isLiked) Icons.Rounded.Favorite else Icons.Outlined.FavoriteBorder,
+                        contentDescription = stringResource(R.string.cd_favorite),
+                        tint = if (isLiked) BloodGlow else MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+                IconButton(onClick = onTogglePlayPause, modifier = Modifier.testTag("mini_play_pause_button")) {
+                    Box(
+                        modifier = Modifier
+                            .size(36.dp)
+                            .clip(playChipShape)
+                            .background(playChipBg)
+                            .border(0.75.dp, Color.White.copy(alpha = 0.28f), playChipShape),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (playback.isBuffering) {
+                            CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = BoneWhite)
+                        } else {
+                            Icon(
+                                imageVector = if (playback.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                                contentDescription = stringResource(if (playback.isPlaying) R.string.cd_pause else R.string.cd_play),
+                                tint = BoneWhite,
+                                modifier = Modifier.size(22.dp),
+                            )
+                        }
+                    }
+                }
+                IconButton(onClick = onNext, modifier = Modifier.testTag("mini_next_button")) {
+                    Icon(Icons.Rounded.SkipNext, stringResource(R.string.cd_next), tint = BoneWhite, modifier = Modifier.size(23.dp))
+                }
+            }
+            // Isolated draw-phase liquid progress beam: 120fps smooth, zero parent recomposition!
+            MiniPlayerProgressBar(positionMsFlow = positionMsFlow, durationMs = playback.durationMs)
+        }
+    }
+}
+
+@Composable
+private fun MiniPlayerProgressBar(
+    positionMsFlow: StateFlow<Long>,
+    durationMs: Long,
+) {
+    // Hold State<Long> without delegation so reading .value strictly inside Canvas skips recomposition completely!
+    val positionState = positionMsFlow.collectAsStateWithLifecycle()
+    val brush = remember { Brush.horizontalGradient(listOf(BloodCrimson, OxidizedRust)) }
+    val trackColor = remember { RustHairline.copy(alpha = 0.6f) }
+    Canvas(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(2.5.dp),
+    ) {
+        drawRect(color = trackColor, size = size)
+        if (durationMs > 0L) {
+            val fraction = (positionState.value.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f)
+            drawRect(brush = brush, size = Size(size.width * fraction, size.height))
+        }
+    }
+}

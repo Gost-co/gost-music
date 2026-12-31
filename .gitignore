@@ -1,0 +1,66 @@
+# Built application files
+*.apk
+*.aab
+*.ap_
+*.dex
+*.class
+
+# Gradle & Kotlin
+.gradle/
+.kotlin/
+build/
+app/build/
+!gradle/wrapper/gradle-wrapper.jar
+
+# Local configuration & SDK paths
+local.properties
+/local.properties
+
+# Android Studio / IntelliJ IDEA
+*.iml
+.idea/caches/
+.idea/libraries/
+.idea/modules.xml
+.idea/workspace.xml
+.idea/navEditor.xml
+.idea/assetWizardSettings.xml
+.idea/shelf/
+.idea/compiler.xml
+.idea/misc.xml
+.idea/runConfigurations/
+.idea/deploymentTargetDropDown.xml
+.idea/gradle.xml
+.idea/vcs.xml
+
+# Native / generated artifacts
+/captures
+.externalNativeBuild/
+.cxx/
+lint-results*.html
+lint-results*.xml
+
+# Signing & Secrets (NEVER commit!)
+*.jks
+*.keystore
+*.p12
+*.pem
+*.key
+.env
+.env.*
+!.env.example
+google-services.json
+firebase-debug.log
+
+# Logs & temp files
+*.log
+*.tmp
+*.swp
+*~
+.android-preview/
+.aistudio/
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+ehthumbs.db
