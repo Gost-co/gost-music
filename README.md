@@ -22,6 +22,7 @@
   <a href="https://developer.android.com/compose"><img src="https://img.shields.io/badge/Jetpack_Compose-Material_3-1A1214?style=for-the-badge&logo=jetpackcompose&logoColor=E5193B" alt="Jetpack Compose + Material 3" /></a>
   <img src="https://img.shields.io/badge/Mode-Audio_Only-E5193B?style=for-the-badge" alt="Audio Only" />
   <img src="https://img.shields.io/badge/API_Keys-None_Required-6EE7B7?style=for-the-badge&logoColor=080607" alt="Zero API Keys" />
+  <a href="https://gost-co.github.io/gost-music/"><img src="https://img.shields.io/badge/Website-Live_Download_Page-E5193B?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Live Download Website" /></a>
   <a href="https://github.com/Gost-co/gost-music/actions/workflows/android-ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/Gost-co/gost-music/android-ci.yml?branch=main&style=for-the-badge&label=CI&logo=githubactions&logoColor=white" alt="Android CI" /></a>
   <a href="https://github.com/Gost-co/gost-music/stargazers"><img src="https://img.shields.io/github/stars/Gost-co/gost-music?style=for-the-badge&color=E5193B&logo=github" alt="GitHub Stars" /></a>
   <a href="https://github.com/Gost-co/gost-music/issues"><img src="https://img.shields.io/github/issues/Gost-co/gost-music?style=for-the-badge&color=C85A32" alt="Open Issues" /></a>
@@ -29,6 +30,7 @@
 </p>
 
 <p>
+  <a href="https://gost-co.github.io/gost-music/"><strong>Download Website</strong></a> &bull;
   <a href="#why-gost-music">Why Gost Music</a> &bull;
   <a href="#features">Features</a> &bull;
   <a href="#architecture">Architecture</a> &bull;
