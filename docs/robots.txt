@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://gost-co.github.io/gost-music/sitemap.xml

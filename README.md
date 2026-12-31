@@ -9,11 +9,11 @@
 <h1>Gost Music <sub><em>(Ghost Music)</em></sub></h1>
 
 <p>
-  <strong>Fast, audio-only, privacy-first open-source music player for Android — built natively with Kotlin &amp; Jetpack Compose.</strong>
+  <strong>Free, audio-only, privacy-first open-source music player for Android — built natively with Kotlin &amp; Jetpack Compose.</strong>
 </p>
 
 <p>
-  Stream full-length open audio from <strong>Audius</strong>, live stations from <strong>Radio Browser</strong>, concerts from <strong>Internet Archive</strong>, and public catalogs from <strong>Deezer &amp; iTunes</strong> — import public <strong>Spotify &amp; YouTube Music</strong> playlists with <strong>zero API keys</strong>, read synced <strong>LRCLIB</strong> lyrics, and sculpt sound with a <strong>5-band hardware equalizer</strong>.
+  Official download site: <a href="https://gost-co.github.io/gost-music/"><strong>gost-co.github.io/gost-music</strong></a> &mdash; stream full-length open audio from <strong>Audius</strong>, live stations from <strong>Radio Browser</strong>, concerts from <strong>Internet Archive</strong>, and public catalogs from <strong>Deezer &amp; iTunes</strong>. Save tracks offline, import public <strong>Spotify &amp; YouTube Music</strong> playlists with <strong>zero API keys</strong>, read synced <strong>LRCLIB</strong> lyrics, and sculpt sound with a <strong>5-band hardware equalizer</strong>. A lightweight Android alternative inspired by <strong>BitChord</strong>, <strong>Nuclear</strong>, and <strong>Spotube</strong>.
 </p>
 
 <p>

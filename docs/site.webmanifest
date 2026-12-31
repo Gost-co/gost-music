@@ -1,0 +1,21 @@
+{
+  "name": "Gost Music (Ghost Music)",
+  "short_name": "Gost Music",
+  "description": "Free, open-source, audio-only Android music player with offline track caching, zero-key playlist imports, synced LRCLIB lyrics, and a 5-band equalizer.",
+  "start_url": "/gost-music/",
+  "display": "standalone",
+  "background_color": "#080607",
+  "theme_color": "#080607",
+  "icons": [
+    {
+      "src": "assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "assets/logo.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
