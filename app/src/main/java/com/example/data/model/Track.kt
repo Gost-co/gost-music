@@ -185,6 +185,7 @@ enum class LibrarySort(val label: String) {
 enum class NavTab(val route: String) {
     HOME("home"),
     SEARCH("search"),
+    RADIO("radio"),
     LIBRARY("library"),
     PROFILE("profile"),
 }

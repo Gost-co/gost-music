@@ -44,6 +44,8 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Radio
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -76,6 +78,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.model.HistoryItem
+import com.example.data.model.ListeningInsights
 import com.example.data.model.LibraryAlbum
 import com.example.data.model.LibraryArtist
 import com.example.data.model.LibraryFilter
@@ -84,6 +87,9 @@ import com.example.data.model.Playlist
 import com.example.data.model.Track
 import com.example.player.PlaybackState
 import com.example.ui.components.GostBrandTopBar
+import com.example.ui.components.CollectionCard
+import com.example.ui.components.ListeningStatCard
+import com.example.ui.components.ShowcaseSectionHeader
 import com.example.ui.components.TrackArtwork
 import com.example.ui.components.TrackRow
 import com.example.ui.theme.BloodContainer
@@ -151,6 +157,9 @@ fun LibraryScreen(
     onShareTrack: (Track) -> Unit,
     onSwitchSource: (Track) -> Unit,
     onInspectTrack: (Track) -> Unit,
+    insights: ListeningInsights = ListeningInsights(),
+    memberSince: String = "",
+    localTrackCount: Int = 0,
 ) {
     if (selectedAlbum != null) {
         AlbumDetailView(
@@ -277,6 +286,30 @@ fun LibraryScreen(
                 subtitle = "${playlists.size} playlists • ${albums.size} albums • ${artists.size} artists",
                 onSettingsClick = onOpenSettings,
             )
+        }
+
+        if (q.isBlank()) {
+            item(contentType = "experience") {
+                LibraryExperienceOverview(
+                    insights = insights,
+                    memberSince = memberSince,
+                    playlistCount = playlists.size,
+                    artistCount = artists.size,
+                    downloadedCount = offlineTracks.size,
+                    localCount = localTrackCount,
+                    playlists = playlists,
+                    artists = artists,
+                    likedCount = likedTracks.size,
+                    onOpenDownloads = { onFilterChange(LibraryFilter.OFFLINE) },
+                    onOpenLocal = onPickLocalAudio,
+                    onOpenLiked = { onFilterChange(LibraryFilter.LIKED) },
+                    onOpenPlaylist = onOpenPlaylist,
+                    onOpenArtist = onOpenArtist,
+                    onShowAllPlaylists = { onFilterChange(LibraryFilter.PLAYLISTS) },
+                    onShowAllArtists = { onFilterChange(LibraryFilter.ARTISTS) },
+                    onNewPlaylist = onNewPlaylist,
+                )
+            }
         }
 
         item(contentType = "actions") {
@@ -935,5 +968,221 @@ private fun EmptyLibraryMessage(icon: ImageVector, message: String) {
         Icon(icon, contentDescription = null, tint = OxidizedRust.copy(alpha = 0.7f), modifier = Modifier.size(40.dp))
         Spacer(Modifier.height(10.dp))
         Text(message, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/** "1 song" / "3 songs" — the screenshots call out the singular case. */
+internal fun trackCountLabel(count: Int, singular: String = "song", plural: String = "songs"): String =
+    if (count == 1) "1 $singular" else "$count $plural"
+
+/**
+ * BitChord-style Library header: "Your listening experience" stat cards, Downloads / Local
+ * music entry rows and the Playlists & Artists cover carousels. Every number is derived from
+ * local history — nothing is fetched.
+ */
+@Composable
+private fun LibraryExperienceOverview(
+    insights: ListeningInsights,
+    memberSince: String,
+    playlistCount: Int,
+    artistCount: Int,
+    downloadedCount: Int,
+    localCount: Int,
+    playlists: List<Playlist>,
+    artists: List<LibraryArtist>,
+    likedCount: Int,
+    onOpenDownloads: () -> Unit,
+    onOpenLocal: () -> Unit,
+    onOpenLiked: () -> Unit,
+    onOpenPlaylist: (Playlist) -> Unit,
+    onOpenArtist: (LibraryArtist) -> Unit,
+    onShowAllPlaylists: () -> Unit,
+    onShowAllArtists: () -> Unit,
+    onNewPlaylist: () -> Unit,
+) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        ShowcaseSectionHeader(title = "Your listening experience")
+        LazyRow(
+            contentPadding = PaddingValues(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.testTag("library_experience_row"),
+        ) {
+            item(key = "exp_minutes") {
+                ListeningStatCard(
+                    kicker = "Minutes listened",
+                    value = insights.estimatedListenMinutes.toString(),
+                    label = "Minutes",
+                    footnote = if (memberSince.isBlank()) "ON THIS DEVICE" else "MEMBER SINCE $memberSince",
+                    accent = BloodCrimson,
+                )
+            }
+            item(key = "exp_top_song") {
+                val top = insights.favoriteSong
+                ListeningStatCard(
+                    kicker = "Top song",
+                    value = top?.track?.title ?: "No plays yet",
+                    label = top?.track?.artist.orEmpty(),
+                    footnote = top?.let { "${trackCountLabel(it.playCount, "play", "plays")} • ${it.track.artist}" } ?: "PLAY SOMETHING",
+                    accent = OxidizedRust,
+                )
+            }
+            item(key = "exp_top_artist") {
+                ListeningStatCard(
+                    kicker = "Top artist",
+                    value = insights.topArtist,
+                    label = "Artist",
+                    footnote = "${trackCountLabel(insights.uniqueTracksCount, "track", "tracks")} • ${trackCountLabel(insights.totalPlays, "play", "plays")}",
+                    accent = BloodGlow,
+                )
+            }
+        }
+
+        Spacer(Modifier.height(10.dp))
+
+        LibraryEntryRow(
+            title = "Downloads",
+            subtitle = if (downloadedCount == 0) "Nothing saved offline yet" else trackCountLabel(downloadedCount, "track", "tracks") + " ready offline",
+            icon = Icons.Rounded.DownloadDone,
+            onClick = onOpenDownloads,
+        )
+        LibraryEntryRow(
+            title = "Local music",
+            subtitle = if (localCount == 0) "Import audio files from this device" else trackCountLabel(localCount, "file", "files") + " on this device",
+            icon = Icons.Outlined.FolderOpen,
+            onClick = onOpenLocal,
+        )
+
+        Spacer(Modifier.height(6.dp))
+
+        ShowcaseSectionHeader(
+            title = "Playlists",
+            actionText = "Show all",
+            onAction = onShowAllPlaylists,
+        )
+        LazyRow(
+            contentPadding = PaddingValues(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            item(key = "liked_music") {
+                LikedMusicCard(count = likedCount, onClick = onOpenLiked)
+            }
+            itemsIndexed(playlists.take(12), key = { _, pl -> "pl_${pl.id}" }) { _, pl ->
+                CollectionCard(
+                    title = pl.name,
+                    subtitle = trackCountLabel(pl.trackCount, "track", "tracks"),
+                    artworkUrl = pl.artworkUrl,
+                    onClick = { onOpenPlaylist(pl) },
+                )
+            }
+            item(key = "new_playlist") {
+                NewPlaylistCard(onClick = onNewPlaylist)
+            }
+        }
+
+        if (artists.isNotEmpty()) {
+            Spacer(Modifier.height(6.dp))
+            ShowcaseSectionHeader(
+                title = "Artists",
+                actionText = "Show all",
+                onAction = onShowAllArtists,
+            )
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                itemsIndexed(artists.take(12), key = { _, a -> "artist_${a.key}" }) { _, artist ->
+                    CollectionCard(
+                        title = artist.name,
+                        subtitle = trackCountLabel(artist.tracks.size, "track", "tracks"),
+                        artworkUrl = artist.artworkUrl,
+                        onClick = { onOpenArtist(artist) },
+                        size = 112.dp,
+                        circular = true,
+                    )
+                }
+            }
+        }
+
+        Spacer(Modifier.height(4.dp))
+        Text(
+            text = "$playlistCount playlists • $artistCount artists",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 16.dp),
+        )
+    }
+}
+
+@Composable
+private fun LibraryEntryRow(
+    title: String,
+    subtitle: String,
+    icon: ImageVector,
+    onClick: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 10.dp)
+            .testTag("library_entry_${title.lowercase().replace(" ", "_")}"),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(38.dp)
+                .clip(RoundedCornerShape(11.dp))
+                .background(RustContainer),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(icon, null, tint = RustGlow, modifier = Modifier.size(19.dp))
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.titleSmall, color = BoneWhite, maxLines = 1)
+            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
+    }
+}
+
+@Composable
+private fun LikedMusicCard(count: Int, onClick: () -> Unit) {
+    Column(modifier = Modifier.width(132.dp).clickable(onClick = onClick)) {
+        Box(
+            modifier = Modifier
+                .size(132.dp)
+                .clip(RoundedCornerShape(14.dp))
+                .background(
+                    Brush.linearGradient(
+                        listOf(BloodCrimson, BloodContainer, EmberContainerHigh)
+                    )
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(Icons.Rounded.Favorite, null, tint = BoneWhite, modifier = Modifier.size(40.dp))
+        }
+        Spacer(Modifier.height(8.dp))
+        Text("Liked Music", style = MaterialTheme.typography.titleSmall, color = BoneWhite, maxLines = 1)
+        Text(trackCountLabel(count), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+    }
+}
+
+@Composable
+private fun NewPlaylistCard(onClick: () -> Unit) {
+    Column(modifier = Modifier.width(132.dp).clickable(onClick = onClick)) {
+        Box(
+            modifier = Modifier
+                .size(132.dp)
+                .clip(RoundedCornerShape(14.dp))
+                .background(EmberContainerHigh)
+                .border(0.5.dp, RustHairline, RoundedCornerShape(14.dp)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(Icons.Rounded.Add, null, tint = RustGlow, modifier = Modifier.size(34.dp))
+        }
+        Spacer(Modifier.height(8.dp))
+        Text("New playlist", style = MaterialTheme.typography.titleSmall, color = BoneWhite, maxLines = 1)
+        Text("Saved to this device", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
     }
 }

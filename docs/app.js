@@ -150,7 +150,7 @@
       if (apk) {
         $("spec-size").textContent = formatBytes(apk.size);
         $("dl-apk-btn").href = apk.browser_download_url;
-        $("dl-apk-label").textContent = `Download ${apk.name}`;
+        $("dl-apk-label").textContent = `Direct download ${apk.name}`;
         $("hero-download-btn").href = apk.browser_download_url;
         $("hero-download-btn").setAttribute("target", "_blank");
         $("hero-download-btn").setAttribute("rel", "noopener noreferrer");

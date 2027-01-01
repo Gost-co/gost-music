@@ -6,6 +6,29 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### BitChord-style shell, on-device radio and LAN sync
+
+#### New: Radio tab (on-device, no recommendation API)
+- `recommend/LocalRecommender.kt`: deterministic, offline recommendation engine. Ranking blends likes (+55), offline copies (+30), play counts (×7), recency bands (+26/+16/+8/+2), favourite singers (+24), taste categories (+18) and languages (+10); ties break on a stable hash so the same library always orders the same way.
+- Ten moods (`relax`, `energize`, `party`, `workout`, `feel-good`, `commute`, `romance`, `sad`, `focus`, `sleep`) with keyword scoring over title/artist/album/genre plus per-mood stable variety.
+- New `NavTab.RADIO` and `RadioScreen`: mood chip row, 2-column mix grid with per-mood accent gradients, active-mood track list, "Because you played" carousel, and an empty state explaining the engine needs local listening data.
+- `RecommendationFeed` (top picks, recents, mixes, selected mood) is computed on `Dispatchers.Default` from history + likes + offline vault + profile; only the already-fetched home catalogue is used to fill gaps, never a recommendation service.
+
+#### New: Home / Explore / Library layouts
+- Home: mood chips, "Top Picks for You" hero cards, two-column "Recents" with overflow menus, and the "Find Your Mood" 3-column tile grid, above the existing shelves.
+- Explore: 30 mood / region / genre tiles (Chill → Family) in a 3-column grid, each a local search recipe over zero-key sources.
+- Library: "Your listening experience" stat cards (minutes listened, top song with plays, top artist, member-since label), Downloads and Local music entry rows, and Playlists (Liked Music gradient card + covers + New playlist tile) and Artists (circular covers) carousels with "Show all" links.
+- Pluralisation helper (`trackCountLabel`) so counts read "1 song" / "3 songs" — fixes the "1 songs" label.
+
+#### New: Listen together / Connect to PC (LAN sync)
+- `sync/LanSyncController.kt`: a phone-hosted LAN server (off by default, random ephemeral port, advertises private IPv4 addresses only) speaking plain newline commands: `PAIR <code>`, `STATE`, `PLAY`, `PAUSE`, `TOGGLE`, `NEXT`, `PREV`, `SHUFFLE`, `REPEAT`, `SEEK <ms>`.
+- 4-digit per-session pairing code; commands are rejected until paired; state pushes every 1.5 s and on demand, JSON-escaped and built by hand (no new dependency).
+- Settings gains a Connect section ("Listen together", "Connect to PC", "Recommendations — on-device") and a `LanSyncDialog` sheet showing the endpoint, pair code, connected device count and last remote event, plus pointers to BitChord-style desktop clients and the YouPlay web player.
+
+### Website
+- Download panel now offers a **direct APK download** (`/releases/latest/download/gost-music-debug.apk`) instead of routing through the release page.
+- Four new feature cards (Radio & mood mixes, Listen together, Your listening experience, Explore grid) and a v1.1.0 "In development" version card with why-download / what-we-fixed lists.
+
 ## [1.0.1] - 2027-01-01
 
 First patch release: high-FPS rendering pass and a fully adaptive layout for phones,
