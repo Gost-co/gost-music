@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.0.1] - 2027-01-01
+
+First patch release: high-FPS rendering pass and a fully adaptive layout for phones,
+tablets, foldables, ChromeOS and desktop windows.
+
 ### Adaptive layout (phone → tablet → desktop)
 - New `ui/adaptive` window size classes (Compact < 600 dp, Medium 600-899, Expanded 900-1279, Large >= 1280) provided as `LocalAppWindowClass`, following the Material 3 breakpoints, so split-screen, foldables, tablets, ChromeOS and desktop windows each get a first-class layout.
 - The navigation shell switches between the floating glass dock (phones) and a labelled navigation rail (tablets/desktop, icon-only rail in short landscape or small desktop windows), with settings reachable from the rail.
