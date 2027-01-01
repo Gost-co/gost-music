@@ -151,14 +151,15 @@ fun LanSyncDialog(
                         value = state.pairCode,
                         onCopy = { copy("Pairing code", state.pairCode) },
                     )
-                    state.error?.let { message ->
-                        Spacer(Modifier.height(8.dp))
-                        Text(
-                            text = message,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.error,
-                        )
-                    }
+                }
+
+                state.error?.let { message ->
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        text = message,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
                 }
 
                 Spacer(Modifier.height(16.dp))

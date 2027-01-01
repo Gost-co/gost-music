@@ -39,6 +39,68 @@
     return cleaned.length > 220 ? `${cleaned.slice(0, 217)}…` : cleaned;
   }
 
+  // ---------------------------------------------------------------- Live downloads
+  // The number shown is the real sum of `download_count` across every published APK in this
+  // repository's GitHub releases — no invented baseline, no inflated "trust" figure.
+  const DOWNLOADS_TICK_MS = 90000;
+  let downloadsTimer = null;
+  let lastDownloadTotal = 0;
+
+  function prefersReducedMotion() {
+    return !!window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  }
+
+  function formatCount(n) {
+    if (!Number.isFinite(n) || n < 0) return "\u2014";
+    return n.toLocaleString("en-US");
+  }
+
+  function animateCount(el, from, to, duration = 1100) {
+    if (!el) return;
+    if (prefersReducedMotion() || duration <= 0 || from === to) {
+      el.textContent = formatCount(to);
+      return;
+    }
+    const start = performance.now();
+    const step = (now) => {
+      const t = Math.min(1, (now - start) / duration);
+      const eased = 1 - Math.pow(1 - t, 3);
+      el.textContent = formatCount(Math.round(from + (to - from) * eased));
+      if (t < 1) requestAnimationFrame(step);
+      else el.textContent = formatCount(to);
+    };
+    requestAnimationFrame(step);
+  }
+
+  function renderDownloadCounter(total, releaseCount) {
+    const countEl = $("live-download-count");
+    if (!countEl) return;
+    const value = Number.isFinite(total) && total >= 0 ? total : 0;
+    animateCount(countEl, lastDownloadTotal, value);
+    lastDownloadTotal = value;
+    const labelEl = $("live-download-label");
+    if (labelEl) {
+      labelEl.textContent = value > 0
+        ? "APK downloads, counted from GitHub releases"
+        : "Counting from the first install \u2014 no invented numbers";
+    }
+    const metaEl = $("live-download-meta");
+    if (metaEl) {
+      const rel = releaseCount > 0
+        ? `${releaseCount} release${releaseCount === 1 ? "" : "s"}`
+        : "live";
+      metaEl.textContent = value > 0 ? `live \u00b7 ${rel}` : "live";
+    }
+  }
+
+  function startDownloadPolling() {
+    if (downloadsTimer) return;
+    downloadsTimer = setInterval(() => {
+      if (document.hidden) return;
+      loadLatestRelease();
+    }, DOWNLOADS_TICK_MS);
+  }
+
   // One-line "why download" note per tag, shown next to the version in the drawer.
   const WHY_DOWNLOAD = {
     "v1.0.1": "Smoother 120 fps UI, tablet/desktop layout, low-RAM fallbacks",
@@ -68,7 +130,7 @@
     const count = $("history-count");
     if (!list || !count) return;
     if (!releases.length) {
-      count.textContent = "v1.0.1 coming soon";
+      count.textContent = "No tagged releases yet";
       return;
     }
     count.textContent = `${releases.length} ${releases.length === 1 ? "release" : "releases"}`;
@@ -125,8 +187,10 @@
       if (!res.ok) return;
       const releases = await res.json();
       if (!Array.isArray(releases) || releases.length === 0) {
-        $("dl-status-label").textContent = "Build Ready on GitHub Actions";
-        $("history-count").textContent = "No tagged releases yet";
+        const statusEl = $("dl-status-label");
+        if (statusEl) statusEl.textContent = "Build Ready on GitHub Actions";
+        const historyCountEl = $("history-count");
+        if (historyCountEl) historyCountEl.textContent = "No tagged releases yet";
         return;
       }
 
@@ -138,6 +202,8 @@
         const assets = Array.isArray(r.assets) ? r.assets : [];
         return sum + assets.filter((a) => /\.apk$/i.test(a.name)).reduce((s, a) => s + (a.download_count || 0), 0);
       }, 0);
+      const publishedReleases = releases.filter((r) => !r.draft);
+      renderDownloadCounter(totalDownloads, publishedReleases.length);
 
       $("hero-version").textContent = tag;
       $("hero-download-label").textContent = `Download APK · ${tag}`;
@@ -373,7 +439,7 @@
   }
 
   setInterval(() => {
-    if (!playing) return;
+    if (!playing || document.hidden) return;
     pct = (pct + 0.45) % 100;
     syncPlayerUI();
   }, 1000);
@@ -493,4 +559,5 @@
   renderEqControls();
   drawEqCurve();
   loadLatestRelease();
+  startDownloadPolling();
 })();

@@ -974,7 +974,7 @@ private fun EmptyLibraryMessage(icon: ImageVector, message: String) {
 }
 
 /** "1 song" / "3 songs" — the screenshots call out the singular case. */
-internal fun trackCountLabel(count: Int, singular: String = "song", plural: String = "songs"): String =
+fun trackCountLabel(count: Int, singular: String = "song", plural: String = "songs"): String =
     if (count == 1) "1 $singular" else "$count $plural"
 
 /**

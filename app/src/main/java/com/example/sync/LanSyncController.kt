@@ -61,8 +61,8 @@ data class LanSyncState(
  *
  * ```
  * PAIR <code>          -> {"ok":true,"type":"paired"}
- * STATE                -> {"ok":true,"type":"state","data":{...}}
- * PLAY | PAUSE | TOGGLE| NEXT | PREV | SHUFFLE | REPEAT | SEEK <ms>
+ * STATE                -> {"ok":true,"type":"state","data":{...}}   (requires pairing)
+ * PLAY | PAUSE | TOGGLE| NEXT | PREV | SHUFFLE | REPEAT | SEEK <ms> (requires pairing)
  * ```
  *
  * Security posture: advertises only this device's private IPv4 addresses, rejects commands
@@ -173,10 +173,10 @@ class LanSyncController(private val scope: CoroutineScope) : Closeable {
                         "{\"ok\":false,\"type\":\"error\",\"message\":\"bad pairing code\"}\n"
                     }
                 }
-                trimmed.equals("STATE", ignoreCase = true) ->
-                    "{\"ok\":true,\"type\":\"state\",\"data\":${runCatching { stateSnapshotProvider() }.getOrElse { "{}" }}}\n"
                 !paired ->
                     "{\"ok\":false,\"type\":\"error\",\"message\":\"pair first\"}\n"
+                trimmed.equals("STATE", ignoreCase = true) ->
+                    "{\"ok\":true,\"type\":\"state\",\"data\":${runCatching { stateSnapshotProvider() }.getOrElse { "{}" }}}\n"
                 else -> {
                     val command = parseCommand(trimmed)
                     commandHandler(command)

@@ -166,6 +166,7 @@
         <a href="#features">Features</a>
         <a href="#audiofx">AudioFX</a>
         <a href="#security">Security</a>
+        <a href="#about">About</a>
         <a href="#faq">FAQ</a>
       </nav>
       <div class="nav-actions">
@@ -191,6 +192,7 @@
     <a href="#audiofx">AudioFX Equalizer</a>
     <a href="#versions">Versions &amp; What's Next</a>
     <a href="#security">Security &amp; Privacy</a>
+    <a href="#about">About &amp; Contact</a>
     <a href="#faq">FAQ</a>
     <a href="https://github.com/Gost-co/gost-music" target="_blank" rel="noopener noreferrer">GitHub Repository ↗</a>
   </nav>
@@ -215,6 +217,14 @@
             <a class="btn btn-glass" id="hero-github-btn" href="https://github.com/Gost-co/gost-music" target="_blank" rel="noopener noreferrer">
               View Source on GitHub
             </a>
+          </div>
+          <div class="live-downloads glass" id="live-downloads" aria-live="polite">
+            <span class="live-dot" aria-hidden="true"></span>
+            <div class="live-downloads-text">
+              <strong id="live-download-count">—</strong>
+              <span id="live-download-label">APK downloads counted from GitHub releases</span>
+            </div>
+            <span class="live-downloads-meta" id="live-download-meta">loading&hellip;</span>
           </div>
           <div class="hero-meta">
             <span><strong class="meta-version" id="hero-version">v1.0.1</strong></span>
@@ -879,6 +889,73 @@
     </section>
 
     <!-- FAQ -->
+    <!-- About & Contact -->
+    <section class="section" id="about">
+      <div class="container">
+        <div class="section-header reveal">
+          <span class="section-kicker">About</span>
+          <h2 class="section-title">Built in the open, by a listener</h2>
+          <p class="section-lead">
+            Gost Music exists because a music player should play your music — not sell your attention.
+            It is written and maintained as an independent open-source project, with every build published
+            straight from CI on GitHub.
+          </p>
+        </div>
+
+        <div class="about-grid">
+          <article class="about-card glass reveal">
+            <h3>What it is</h3>
+            <p>
+              A strictly audio-only Android player: open full-length streams and live radio, an offline vault,
+              zero-key playlist imports, synced lyrics, a 5-band equalizer, on-device Radio mixes and a local
+              Wi-Fi bridge for listening together. No video tab, no shorts, no feed.
+            </p>
+            <ul class="about-list">
+              <li>Kotlin 2.4 &amp; Jetpack Compose, Material 3</li>
+              <li>Android 7.0+ (API 24&ndash;37), one APK for phone, tablet and desktop</li>
+              <li>MIT licensed — fork it, audit it, ship it</li>
+            </ul>
+          </article>
+
+          <article class="about-card glass reveal">
+            <h3>How it stays private</h3>
+            <p>
+              There are no accounts, no analytics and no recommendation service. Mixes are ranked on the phone
+              from your own history; listen-together sync runs only on your Wi-Fi with a pairing code, and is off
+              by default.
+            </p>
+            <ul class="about-list">
+              <li>No recommendation API &mdash; recommendations stay on-device</li>
+              <li>No tracking SDKs, no ad IDs, no telemetry upload</li>
+              <li>Zero API keys: only public, keyless catalogue endpoints</li>
+            </ul>
+          </article>
+
+          <article class="about-card glass reveal" id="contact">
+            <h3>Contact</h3>
+            <p>
+              Bugs, feature requests, a broken source, or a playlist import that misbehaves — email is the
+              fastest way to reach the maintainer. Please include the app version and your Android version.
+            </p>
+            <a class="contact-email" href="mailto:amitmishra986077@gmail.com?subject=Gost%20Music%20feedback">
+              <span class="contact-email-label">Email</span>
+              <span class="contact-email-value">amitmishra986077@gmail.com</span>
+            </a>
+            <div class="contact-links">
+              <a class="btn btn-glass btn-sm" href="mailto:amitmishra986077@gmail.com?subject=Gost%20Music%20bug%20report">Report a bug</a>
+              <a class="btn btn-glass btn-sm" href="https://github.com/Gost-co/gost-music/issues" target="_blank" rel="noopener noreferrer">Open an issue</a>
+            </div>
+          </article>
+        </div>
+
+        <p class="about-footnote reveal">
+          Read the source, the changelog and every release note on
+          <a href="https://github.com/Gost-co/gost-music" target="_blank" rel="noopener noreferrer">github.com/Gost-co/gost-music</a>.
+          Gost Music is independent software and is not affiliated with Spotify, Apple, Google/YouTube or Deezer.
+        </p>
+      </div>
+    </section>
+
     <section class="section" id="faq">
       <div class="container">
         <div class="section-header reveal">
@@ -989,6 +1066,8 @@
           <a href="https://github.com/Gost-co/gost-music/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Contributing</a>
           <a href="https://github.com/Gost-co/gost-music/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer">Security</a>
           <a href="https://github.com/Gost-co/gost-music/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT License</a>
+          <a href="#about">About</a>
+          <a href="mailto:amitmishra986077@gmail.com">amitmishra986077@gmail.com</a>
         </div>
       </div>
       <p class="footer-note">

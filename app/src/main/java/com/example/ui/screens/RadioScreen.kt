@@ -84,10 +84,14 @@ fun RadioScreen(
 ) {
     val moods = remember(mixes) { mixes.map { it.mood } }
     val activeMood = remember(mixes, selectedMoodId) { moods.firstOrNull { it.id == selectedMoodId } }
-    val activeTracks = if (selectedMoodTracks.isNotEmpty()) {
-        selectedMoodTracks
-    } else {
-        remember(mixes, selectedMoodId) { mixes.firstOrNull { it.mood.id == selectedMoodId }?.tracks.orEmpty() }
+    // Always call remember() unconditionally — a conditional remember shifts the slot table and
+    // can hand back another state when the mood selection changes.
+    val activeTracks = remember(selectedMoodTracks, mixes, selectedMoodId) {
+        when {
+            selectedMoodTracks.isNotEmpty() -> selectedMoodTracks
+            selectedMoodId == null -> mixes.firstOrNull()?.tracks.orEmpty()
+            else -> mixes.firstOrNull { it.mood.id == selectedMoodId }?.tracks.orEmpty()
+        }
     }
 
     LazyColumn(
@@ -144,7 +148,9 @@ fun RadioScreen(
             if (activeTracks.isNotEmpty()) {
                 item(key = "radio_active_header") {
                     ShowcaseSectionHeader(
-                        title = activeMood?.let { "${it.label} mix" } ?: "Today's mix",
+                        title = activeMood?.let { "${it.label} mix" }
+                            ?: mixes.firstOrNull()?.mood?.let { "${it.label} mix" }
+                            ?: "Today's mix",
                         actionText = "Shuffle",
                         onAction = { onPlayFromList(activeTracks.shuffled(), 0) },
                     )

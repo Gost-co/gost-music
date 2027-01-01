@@ -25,6 +25,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - 4-digit per-session pairing code; commands are rejected until paired; state pushes every 1.5 s and on demand, JSON-escaped and built by hand (no new dependency).
 - Settings gains a Connect section ("Listen together", "Connect to PC", "Recommendations — on-device") and a `LanSyncDialog` sheet showing the endpoint, pair code, connected device count and last remote event, plus pointers to BitChord-style desktop clients and the YouPlay web player.
 
+#### Website: live download counter, About section, contact
+- Hero shows a live APK download counter that counts up to the real, GitHub-reported total across every published release asset and refreshes every 90 s (paused while the tab is hidden, instant under `prefers-reduced-motion`). The figure is deliberately **not** seeded with an invented baseline — a fake "1000 downloads" would be a false claim to visitors; with zero downloads it reads "counting from the first install".
+- New `#about` section (what it is / how it stays private / contact) with the maintainer email `amitmishra986077@gmail.com`, a mailto bug-report button, an issues link, and the MIT-license note; `#about` added to the desktop nav, mobile drawer and footer.
+- Fixed: stale "v1.0.1 coming soon" copy in the release drawer, unguarded DOM writes when the releases API returns an empty list or fails, and the preview player burning a timer tick per second in a background tab.
+
+#### Fixes
+- Radio: the active track list no longer relies on a conditional `remember` (which can return state belonging to another slot when the mood changes) and now falls back to the first mix instead of showing nothing.
+- LAN sync: `STATE` now requires the pairing code like every other command, so an unrelated device on the Wi-Fi can no longer read what is playing.
+- LAN sync dialog surfaces start-up errors even when the server failed to open a port.
+- New JVM unit tests (`LocalRecommenderTest`, 9 cases) covering ranking order, determinism, recents de-duplication, mood matching, unknown moods, empty pools, unplayable tracks and the `1 song` pluralisation — these run on every CI build.
+
 #### New: rich media notification
 - `player/NowPlayingNotification.kt`: platform `MediaSession` + `Notification.MediaStyle` (no new dependency, so no APK size or build-time cost). The shade / lock screen shows the source and quality (`Audius Open · FULL • MP3`), title, artist, a live seek bar driven by the session playback state, and five actions: previous, play/pause, next, favourite star and shuffle.
 - `player/PlaybackRemote.kt` + `PlaybackActionReceiver`: notification buttons, lock-screen controls, headset buttons and Bluetooth/car media keys all drive the player without holding a ViewModel reference; the bridge is cleared in `onCleared()`.
