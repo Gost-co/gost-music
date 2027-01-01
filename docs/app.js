@@ -53,7 +53,7 @@
     const count = $("history-count");
     if (!list || !count) return;
     if (!releases.length) {
-      count.textContent = "v1.0.0 coming soon";
+      count.textContent = "v1.0.1 coming soon";
       return;
     }
     count.textContent = `${releases.length} ${releases.length === 1 ? "release" : "releases"}`;
@@ -112,7 +112,7 @@
 
       const latest = releases.find((r) => !r.draft && !r.prerelease) || releases.find((r) => !r.draft) || releases[0];
       const apk = findApkAsset(latest);
-      const tag = latest.tag_name || "v1.0.0";
+      const tag = latest.tag_name || "v1.0.1";
       const cleanVer = tag.replace(/^v/i, "");
       const totalDownloads = releases.reduce((sum, r) => {
         const assets = Array.isArray(r.assets) ? r.assets : [];
