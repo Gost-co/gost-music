@@ -276,7 +276,17 @@ fun GostMusicRoot(
             // Desktop / ChromeOS / DeX hardware-keyboard shortcuts. Only Ctrl-modified
             // combos are intercepted, so typing in search or text fields is untouched.
             .onPreviewKeyEvent { event ->
-                if (event.type != KeyEventType.KeyDown || !event.isCtrlPressed) {
+                if (event.type != KeyEventType.KeyDown) {
+                    false
+                } else if (event.key == Key.Escape) {
+                    // Desktop/multi-window convention: Esc closes the expanded player.
+                    if (isPlayerExpanded) {
+                        viewModel.closePlayer()
+                        true
+                    } else {
+                        false
+                    }
+                } else if (!event.isCtrlPressed) {
                     false
                 } else {
                     when (event.key) {
