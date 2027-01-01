@@ -39,6 +39,21 @@
     return cleaned.length > 220 ? `${cleaned.slice(0, 217)}…` : cleaned;
   }
 
+  // One-line "why download" note per tag, shown next to the version in the drawer.
+  const WHY_DOWNLOAD = {
+    "v1.0.1": "Smoother 120 fps UI, tablet/desktop layout, low-RAM fallbacks",
+    "v1.0.0": "First open-source release: zero-key streaming, offline vault, EQ",
+  };
+
+  function whyForTag(tag, idx) {
+    if (!tag) return "";
+    const key = tag.trim();
+    if (WHY_DOWNLOAD[key]) return WHY_DOWNLOAD[key];
+    const normalized = key.startsWith("v") ? key : `v${key}`;
+    if (WHY_DOWNLOAD[normalized]) return WHY_DOWNLOAD[normalized];
+    return idx === 0 ? "Latest stable build" : "Previous release, kept for rollback";
+  }
+
   function findApkAsset(release) {
     if (!release || !Array.isArray(release.assets)) return null;
     return (
@@ -83,6 +98,11 @@
         size.textContent = formatBytes(apk.size);
         meta.appendChild(size);
       }
+
+      const why = document.createElement("span");
+      why.className = "history-why";
+      why.textContent = whyForTag(rel.tag_name, idx);
+      meta.appendChild(why);
 
       const link = document.createElement("a");
       link.className = idx === 0 ? "btn btn-primary btn-sm" : "btn btn-glass btn-sm";
@@ -145,6 +165,21 @@
       }
       if (latest.zipball_url) {
         $("dl-source-btn").href = `https://github.com/${REPO}/archive/refs/tags/${encodeURIComponent(tag)}.zip`;
+      }
+
+      // Keep the "Versions & What's Next" section in sync with the live release.
+      const versionName = $("version-name-latest");
+      if (versionName) versionName.textContent = tag;
+      const versionMeta = $("version-meta-latest");
+      if (versionMeta) {
+        const bits = [formatDate(latest.published_at), latest.name && latest.name !== tag ? latest.name : null];
+        if (apk) bits.push(formatBytes(apk.size));
+        versionMeta.textContent = bits.filter(Boolean).join(" · ");
+      }
+      const versionDl = $("version-dl-latest");
+      if (versionDl) {
+        versionDl.href = apk ? apk.browser_download_url : latest.html_url || FALLBACK_RELEASES_URL;
+        versionDl.textContent = apk ? `Download ${apk.name}` : `Download ${tag}`;
       }
 
       const summary = stripMarkdownSummary(latest.body);

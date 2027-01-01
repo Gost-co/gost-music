@@ -189,6 +189,7 @@
     <a href="#download">Download &amp; Versions</a>
     <a href="#features">Features &amp; Sources</a>
     <a href="#audiofx">AudioFX Equalizer</a>
+    <a href="#versions">Versions &amp; What's Next</a>
     <a href="#security">Security &amp; Privacy</a>
     <a href="#faq">FAQ</a>
     <a href="https://github.com/Gost-co/gost-music" target="_blank" rel="noopener noreferrer">GitHub Repository ↗</a>
@@ -412,6 +413,147 @@
               </div>
             </div>
           </details>
+        </div>
+      </div>
+    </section>
+
+
+    <!-- Version History, Download Reasons & Roadmap -->
+    <section class="section" id="versions">
+      <div class="container">
+        <div class="section-header reveal">
+          <span class="section-kicker">Every Version, Explained</span>
+          <h2 class="section-title">Why download it, what it fixed, what comes next</h2>
+          <p class="section-lead">
+            Every release in one place: the reasons to install that exact build, the bugs and jank it removed, and the fixes already queued for the next patch. Download buttons and sizes stay in sync with GitHub Releases.
+          </p>
+        </div>
+
+        <div class="version-grid">
+          <!-- v1.0.1 -->
+          <article class="version-card glass reveal" id="version-card-latest">
+            <header class="version-head">
+              <div class="version-head-text">
+                <span class="version-badge version-badge-latest">Latest &middot; Recommended</span>
+                <h3 class="version-name" id="version-name-latest">v1.0.1</h3>
+                <p class="version-meta" id="version-meta-latest">Jan 1, 2027 &middot; versionCode 2 &middot; Android 7.0+ (API 24&ndash;37)</p>
+              </div>
+              <a class="btn btn-primary btn-sm" id="version-dl-latest" href="https://github.com/Gost-co/gost-music/releases/latest" target="_blank" rel="noopener noreferrer">Download APK</a>
+            </header>
+
+            <div class="version-blocks">
+              <div class="version-block">
+                <h4><span class="dot dot-why" aria-hidden="true"></span>Why you should download it</h4>
+                <ul>
+                  <li><strong>It feels faster everywhere.</strong> Blurred glass shadows are gone, the animated backdrop is cached on the GPU, and playback no longer recomposes the whole UI &mdash; the highest frame rate your device can hold.</li>
+                  <li><strong>It fits your screen.</strong> Phones keep the floating dock; tablets, foldables, ChromeOS and desktop windows get a navigation rail, centred columns, 2&ndash;4 column library grids and an inset player panel.</li>
+                  <li><strong>It respects your hardware.</strong> Low-RAM phones and devices with &ldquo;remove animations&rdquo; enabled automatically skip the heavy motion and shrink caches instead of stuttering.</li>
+                  <li><strong>Desktop keyboards work.</strong> <code>Ctrl+Space</code> play/pause, <code>Ctrl+&larr;/&rarr;</code> seek 10&nbsp;s, <code>Ctrl+&uarr;/&darr;</code> previous/next, <code>Esc</code> closes the player.</li>
+                </ul>
+              </div>
+              <div class="version-block">
+                <h4><span class="dot dot-fix" aria-hidden="true"></span>What we fixed</h4>
+                <ul>
+                  <li>Removed every <code>Modifier.shadow</code> RenderEffect blur pass from Liquid Glass surfaces &mdash; painted elevation and halos replace them.</li>
+                  <li>Stopped re-shading three full-screen radial gradients per frame; the ambient orbs are rasterised once and only their GPU transform animates.</li>
+                  <li>Stopped position ticks, buffering, sleep-timer seconds and EQ changes from recomposing the navigation shell and every list screen.</li>
+                  <li>Removed the duplicate player backdrop, the extra full-screen vignette and the nested default Material theme.</li>
+                  <li>Fixed jank while scrolling artwork with Coil hardware bitmaps and 200&nbsp;ms progress updates (~40&nbsp;% fewer player binder calls).</li>
+                  <li>Fixed stretched phone layouts on tablets and desktop windows (window size classes, max content widths, multi-column library).</li>
+                </ul>
+              </div>
+            </div>
+          </article>
+
+          <!-- v1.0.0 -->
+          <article class="version-card glass reveal" id="version-card-1-0-0">
+            <header class="version-head">
+              <div class="version-head-text">
+                <span class="version-badge">Baseline</span>
+                <h3 class="version-name">v1.0.0</h3>
+                <p class="version-meta">Dec 31, 2026 &middot; versionCode 1 &middot; first open-source release</p>
+              </div>
+              <a class="btn btn-glass btn-sm" href="https://github.com/Gost-co/gost-music/releases/tag/v1.0.0" target="_blank" rel="noopener noreferrer">Release notes</a>
+            </header>
+
+            <div class="version-blocks">
+              <div class="version-block">
+                <h4><span class="dot dot-why" aria-hidden="true"></span>Why you should download it</h4>
+                <ul>
+                  <li><strong>Complete feature set on day one:</strong> zero-key streaming from Audius, Deezer, Radio Browser, Internet Archive and iTunes, plus local SAF audio.</li>
+                  <li><strong>Zero-key playlist import</strong> from public Spotify, Deezer and YouTube Music links, plus CSV/JSON/M3U and <code>Artist &ndash; Title</code> text.</li>
+                  <li><strong>Offline vault, synced LRCLIB lyrics, 5-band EQ</strong>, sleep timer, crossfade, gapless and optional ListenBrainz / Last.fm scrobbling.</li>
+                  <li><strong>Hardened by default:</strong> URL allow-listing, backup exclusions, 50&nbsp;MB download caps and automated security test suites.</li>
+                </ul>
+              </div>
+              <div class="version-block">
+                <h4><span class="dot dot-limit" aria-hidden="true"></span>Known limits it shipped with</h4>
+                <ul>
+                  <li>Laggy feel on mid-range phones: per-frame blur shadows, un-cached full-screen gradients and full-tree recomposition on playback ticks.</li>
+                  <li>One stretched phone layout on tablets and desktop windows (no rail, no multi-column library, no keyboard shortcuts).</li>
+                  <li>No low-RAM / reduced-motion fallbacks, so older hardware dropped frames while animating.</li>
+                </ul>
+                <p class="version-note">Upgrade to <a href="#download">v1.0.1</a> &mdash; all three points above are fixed.</p>
+              </div>
+            </div>
+          </article>
+        </div>
+
+        <!-- What we fix next -->
+        <div class="roadmap glass reveal" id="next-fixes">
+          <header class="roadmap-head">
+            <div>
+              <span class="section-kicker">Next Up</span>
+              <h3 class="roadmap-title">What we&rsquo;re fixing next</h3>
+              <p class="roadmap-lead">Tracked in the open on GitHub. Items marked <em>next patch</em> land in v1.0.2; the rest are queued for v1.1.0.</p>
+            </div>
+            <a class="btn btn-glass btn-sm" href="https://github.com/Gost-co/gost-music/issues" target="_blank" rel="noopener noreferrer">Open issues ↗</a>
+          </header>
+
+          <ul class="roadmap-list">
+            <li class="roadmap-item">
+              <span class="roadmap-status status-next">Next patch</span>
+              <div>
+                <h4>Properly signed release APK</h4>
+                <p>v1.0.1 ships debug-signed because no keystore secrets exist yet. Adding <code>KEYSTORE_BASE64</code>, <code>STORE_PASSWORD</code>, <code>KEY_PASSWORD</code> and <code>KEY_ALIAS</code> makes CI publish a signed <code>gost-music-release.apk</code> &mdash; smaller, faster and update-safe.</p>
+              </div>
+            </li>
+            <li class="roadmap-item">
+              <span class="roadmap-status status-next">Next patch</span>
+              <div>
+                <h4>Two-pane library on tablets and desktop</h4>
+                <p>Master/detail panes for playlists, albums and artists so a wide window shows the list and the selected collection side by side instead of replacing one with the other.</p>
+              </div>
+            </li>
+            <li class="roadmap-item">
+              <span class="roadmap-status status-next">Next patch</span>
+              <div>
+                <h4>Foldable posture &amp; hinge handling</h4>
+                <p>Table-top mode support and hinge-aware spacing, so half-opened foldables put the artwork on one half and the transport controls on the other.</p>
+              </div>
+            </li>
+            <li class="roadmap-item">
+              <span class="roadmap-status status-planned">v1.1.0</span>
+              <div>
+                <h4>R8 shrinking + baseline profiles</h4>
+                <p>Minified release builds and a generated baseline profile for faster cold start and steadier first-scroll frame times &mdash; gated on an on-device smoke test so a smaller APK never breaks playback.</p>
+              </div>
+            </li>
+            <li class="roadmap-item">
+              <span class="roadmap-status status-planned">v1.1.0</span>
+              <div>
+                <h4>Frame-time regression gates in CI</h4>
+                <p>Macrobenchmark/Compose benchmark runs on an emulator so jank regressions (recomposition storms, uncached gradients, blur reintroductions) fail the build instead of reaching a release.</p>
+              </div>
+            </li>
+            <li class="roadmap-item">
+              <span class="roadmap-status status-planned">v1.1.0</span>
+              <div>
+                <h4>In-app keyboard shortcut sheet</h4>
+                <p>A discoverable <code>?</code> overlay listing the desktop shortcuts, plus Space / arrow-key transport when no text field is focused.</p>
+              </div>
+            </li>
+          </ul>
         </div>
       </div>
     </section>
