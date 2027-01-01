@@ -25,6 +25,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - 4-digit per-session pairing code; commands are rejected until paired; state pushes every 1.5 s and on demand, JSON-escaped and built by hand (no new dependency).
 - Settings gains a Connect section ("Listen together", "Connect to PC", "Recommendations — on-device") and a `LanSyncDialog` sheet showing the endpoint, pair code, connected device count and last remote event, plus pointers to BitChord-style desktop clients and the YouPlay web player.
 
+#### New: rich media notification
+- `player/NowPlayingNotification.kt`: platform `MediaSession` + `Notification.MediaStyle` (no new dependency, so no APK size or build-time cost). The shade / lock screen shows the source and quality (`Audius Open · FULL • MP3`), title, artist, a live seek bar driven by the session playback state, and five actions: previous, play/pause, next, favourite star and shuffle.
+- `player/PlaybackRemote.kt` + `PlaybackActionReceiver`: notification buttons, lock-screen controls, headset buttons and Bluetooth/car media keys all drive the player without holding a ViewModel reference; the bridge is cleared in `onCleared()`.
+- The ViewModel re-posts only when the track, play state or favourite flag changes and ticks the session once a second for the seek bar, so the notification costs no extra recomposition.
+- `POST_NOTIFICATIONS` is declared and requested on Android 13+ (a denial only removes the shade controls). New monochrome status icon `ic_stat_gost`.
+
 ### Website
 - Download panel now offers a **direct APK download** (`/releases/latest/download/gost-music-debug.apk`) instead of routing through the release page.
 - Four new feature cards (Radio & mood mixes, Listen together, Your listening experience, Explore grid) and a v1.1.0 "In development" version card with why-download / what-we-fixed lists.
