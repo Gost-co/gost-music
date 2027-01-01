@@ -158,6 +158,7 @@ fun LibraryScreen(
     onSwitchSource: (Track) -> Unit,
     onInspectTrack: (Track) -> Unit,
     insights: ListeningInsights = ListeningInsights(),
+    topArtist: String = "\u2014",
     memberSince: String = "",
     localTrackCount: Int = 0,
 ) {
@@ -292,6 +293,7 @@ fun LibraryScreen(
             item(contentType = "experience") {
                 LibraryExperienceOverview(
                     insights = insights,
+                    topArtist = topArtist,
                     memberSince = memberSince,
                     playlistCount = playlists.size,
                     artistCount = artists.size,
@@ -983,6 +985,7 @@ internal fun trackCountLabel(count: Int, singular: String = "song", plural: Stri
 @Composable
 private fun LibraryExperienceOverview(
     insights: ListeningInsights,
+    topArtist: String,
     memberSince: String,
     playlistCount: Int,
     artistCount: Int,
@@ -1029,7 +1032,7 @@ private fun LibraryExperienceOverview(
             item(key = "exp_top_artist") {
                 ListeningStatCard(
                     kicker = "Top artist",
-                    value = insights.topArtist,
+                    value = topArtist,
                     label = "Artist",
                     footnote = "${trackCountLabel(insights.uniqueTracksCount, "track", "tracks")} • ${trackCountLabel(insights.totalPlays, "play", "plays")}",
                     accent = BloodGlow,

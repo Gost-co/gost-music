@@ -532,6 +532,7 @@ fun GostMusicRoot(
                                 onSwitchSource = viewModel::openSourceSwitcher,
                                 onInspectTrack = viewModel::openInspector,
                                 insights = listeningInsights,
+                                topArtist = listeningStats.topArtist,
                                 memberSince = rememberMemberSince(history),
                                 localTrackCount = localTracks.size,
                             )
@@ -744,6 +745,8 @@ private fun SettingsSheetHost(
     settings: AudioSettings,
     stats: ListeningStats,
     onBackupLibrary: () -> Unit,
+    lanSyncRunning: Boolean = false,
+    onOpenLanSync: () -> Unit = {},
 ) {
     val showSettings by viewModel.showSettings.collectAsStateWithLifecycle()
     if (!showSettings) return
@@ -782,6 +785,8 @@ private fun SettingsSheetHost(
             viewModel.openImporter()
         },
         onCopyFeedback = viewModel::emitMessage,
+        lanSyncRunning = lanSyncRunning,
+        onOpenLanSync = onOpenLanSync,
     )
 }
 
