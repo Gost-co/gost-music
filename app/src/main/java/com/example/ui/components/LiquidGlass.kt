@@ -10,7 +10,6 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -52,11 +51,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -77,9 +80,51 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /**
+ * Painted elevation used instead of `Modifier.shadow`.
+ *
+ * `Modifier.shadow` with custom ambient/spot colors triggers a RenderEffect Gaussian
+ * blur and an offscreen layer on Android 12+, which is re-evaluated on every animation
+ * frame for every glass capsule. Three concentric translucent silhouette rings give a
+ * comparable soft-shadow read against the obsidian canvas at a fraction of the GPU cost.
+ */
+private fun Modifier.liquidElevation(elevation: Dp, shape: Shape): Modifier = drawWithCache {
+    if (elevation <= 0.dp) {
+        onDrawBehind { }
+    } else {
+        // Three concentric silhouette rings fade the shadow out instead of a Gaussian
+        // blur, giving a soft falloff with pure fill-rate (no RenderEffect, no offscreen
+        // layer). Outlines are cached and only rebuilt when the size changes.
+        val base = size
+        val lift = elevation.value * 0.22f
+        val ringPads = floatArrayOf(2f, 5.5f, 11f)
+        val ringAlphas = floatArrayOf(0.42f, 0.20f, 0.09f)
+        val rings = Array(ringPads.size) { index ->
+            val pad = ringPads[index].dp.toPx()
+            Triple(
+                shape.createOutline(
+                    Size(base.width + pad * 2f, base.height + pad * 2f),
+                    layoutDirection,
+                    this,
+                ),
+                Offset(-pad, -pad + lift * (index + 1) * 0.34f),
+                Color.Black.copy(alpha = ringAlphas[index]),
+            )
+        }
+        onDrawBehind {
+            rings.forEach { (outline, offset, color) ->
+                translate(left = offset.x, top = offset.y) {
+                    drawOutline(outline = outline, color = color)
+                }
+            }
+        }
+    }
+}
+
+/**
  * High-FPS Liquid Glass surface inspired by BitChord / Apple Music.
- * Uses layered translucent fills, diagonal specular highlight sheen, and
- * hairline glass refraction borders — zero expensive per-frame CPU blurs.
+ * Uses layered translucent fills, diagonal specular highlight sheen, painted
+ * elevation, and hairline glass refraction borders — zero blur RenderEffects
+ * or per-frame CPU/GPU blur passes.
  */
 @Composable
 fun LiquidGlassSurface(
@@ -126,12 +171,7 @@ fun LiquidGlassSurface(
 
     Box(
         modifier = modifier
-            .shadow(
-                elevation = elevation,
-                shape = shape,
-                ambientColor = Color.Black.copy(alpha = 0.72f),
-                spotColor = accentGlow.copy(alpha = 0.35f),
-            )
+            .liquidElevation(elevation = elevation, shape = shape)
             .clip(shape)
             .background(tintColor)
             .background(sheenBrush)
@@ -141,7 +181,7 @@ fun LiquidGlassSurface(
                 drawRect(
                     brush = topSpecular,
                     topLeft = Offset(size.width * 0.10f, 0f),
-                    size = androidx.compose.ui.geometry.Size(size.width * 0.80f, 1.3.dp.toPx()),
+                    size = Size(size.width * 0.80f, 1.3.dp.toPx()),
                 )
             },
         contentAlignment = contentAlignment,
@@ -150,8 +190,13 @@ fun LiquidGlassSurface(
 }
 
 /**
- * Ambient liquid-glass background orbs rendered strictly in the Canvas draw phase
- * for silky 60/120 FPS motion with zero recomposition cost.
+ * Ambient liquid-glass background orbs with cached GPU-composited motion.
+ *
+ * The radial gradient shaders are built once via [drawWithCache] and rasterized
+ * into a single layer; only a tiny `graphicsLayer` translation is updated per frame
+ * (read in the draw phase so there is zero recomposition). This avoids re-shading
+ * multiple full-screen radial gradients at 60/120 Hz, the biggest GPU fill-rate
+ * cost in the old implementation.
  */
 @Composable
 fun LiquidAmbientBackdrop(
@@ -166,7 +211,7 @@ fun LiquidAmbientBackdrop(
             initialValue = 0f,
             targetValue = 6.28318f,
             animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = 18000, easing = LinearEasing),
+                animation = tween(durationMillis = 22000, easing = LinearEasing),
                 repeatMode = RepeatMode.Restart,
             ),
             label = "orb_phase",
@@ -184,55 +229,48 @@ fun LiquidAmbientBackdrop(
         )
     }
 
-    Canvas(
-        modifier = modifier
-            .fillMaxSize()
-            .background(baseBrush),
-    ) {
-        val p = phase?.value ?: 0.7f
-        val w = size.width
-        val h = size.height
+    Box(modifier = modifier.fillMaxSize().background(baseBrush)) {
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .graphicsLayer {
+                    // Read the animation state inside the layer block: the orbs move by
+                    // transform only, so per-frame changes never recompose or re-layout.
+                    val p = phase?.value ?: 0.7f
+                    translationX = 14f * sin(p)
+                    translationY = 10f * cos(p * 0.8f)
+                }
+                .drawWithCache {
+                    val w = size.width
+                    val h = size.height
+                    val orb1Center = Offset(w * 0.18f, h * 0.14f)
+                    val orb1Radius = w * 0.60f
+                    val orb2Center = Offset(w * 0.84f, h * 0.76f)
+                    val orb2Radius = w * 0.58f
+                    val orb3Center = Offset(w * 0.50f, h * 0.45f)
+                    val orb3Radius = w * 0.48f
 
-        val orb1Center = Offset(
-            x = w * (0.18f + 0.14f * sin(p)),
-            y = h * (0.14f + 0.06f * cos(p)),
-        )
-        drawCircle(
-            brush = Brush.radialGradient(
-                colors = listOf(primaryColor.copy(alpha = 0.30f), primaryColor.copy(alpha = 0.08f), Color.Transparent),
-                center = orb1Center,
-                radius = w * 0.72f,
-            ),
-            radius = w * 0.72f,
-            center = orb1Center,
-        )
-
-        val orb2Center = Offset(
-            x = w * (0.84f + 0.10f * cos(p * 0.9f)),
-            y = h * (0.76f + 0.07f * sin(p * 1.1f)),
-        )
-        drawCircle(
-            brush = Brush.radialGradient(
-                colors = listOf(secondaryColor.copy(alpha = 0.24f), secondaryColor.copy(alpha = 0.06f), Color.Transparent),
-                center = orb2Center,
-                radius = w * 0.68f,
-            ),
-            radius = w * 0.68f,
-            center = orb2Center,
-        )
-
-        val orb3Center = Offset(
-            x = w * (0.50f + 0.20f * cos(p * 0.6f + 1.2f)),
-            y = h * (0.45f + 0.10f * sin(p * 0.7f)),
-        )
-        drawCircle(
-            brush = Brush.radialGradient(
-                colors = listOf(primaryColor.copy(alpha = 0.10f), Color.Transparent),
-                center = orb3Center,
-                radius = w * 0.56f,
-            ),
-            radius = w * 0.56f,
-            center = orb3Center,
+                    val orb1Brush = Brush.radialGradient(
+                        colors = listOf(primaryColor.copy(alpha = 0.30f), primaryColor.copy(alpha = 0.08f), Color.Transparent),
+                        center = orb1Center,
+                        radius = orb1Radius,
+                    )
+                    val orb2Brush = Brush.radialGradient(
+                        colors = listOf(secondaryColor.copy(alpha = 0.24f), secondaryColor.copy(alpha = 0.06f), Color.Transparent),
+                        center = orb2Center,
+                        radius = orb2Radius,
+                    )
+                    val orb3Brush = Brush.radialGradient(
+                        colors = listOf(primaryColor.copy(alpha = 0.10f), Color.Transparent),
+                        center = orb3Center,
+                        radius = orb3Radius,
+                    )
+                    onDrawBehind {
+                        drawCircle(brush = orb1Brush, radius = orb1Radius, center = orb1Center)
+                        drawCircle(brush = orb2Brush, radius = orb2Radius, center = orb2Center)
+                        drawCircle(brush = orb3Brush, radius = orb3Radius, center = orb3Center)
+                    }
+                },
         )
     }
 }

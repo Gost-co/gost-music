@@ -58,6 +58,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import com.example.ui.adaptive.LocalAppWindowClass
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -237,6 +238,12 @@ fun LibraryScreen(
         return
     }
 
+    // Tablets, foldables, ChromeOS/desktop: collections become multi-column grids that
+    // use the extra width instead of one long stretched list.
+    val windowClass = LocalAppWindowClass.current
+    val collectionColumns = windowClass.collectionColumns
+    val collectionGutter = windowClass.collectionGutter
+
     var libraryQuery by remember { mutableStateOf("") }
     val q = libraryQuery.trim()
     val filteredPlaylists = remember(playlists, q) {
@@ -257,6 +264,9 @@ fun LibraryScreen(
     val filteredHistory = remember(history, q) {
         if (q.isBlank()) history else history.filter { it.track.title.contains(q, ignoreCase = true) || it.track.artist.contains(q, ignoreCase = true) }
     }
+    // Row chunking is remembered so scrolling never re-splits the collections.
+    val albumRows = remember(filteredAlbums, collectionColumns) { filteredAlbums.chunked(collectionColumns) }
+    val artistRows = remember(filteredArtists, collectionColumns) { filteredArtists.chunked(collectionColumns) }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -426,8 +436,32 @@ fun LibraryScreen(
                 if (filteredAlbums.isEmpty()) {
                     item { EmptyLibraryMessage(Icons.Rounded.Album, if (q.isBlank()) "Play, like, or save tracks to build your Albums collection." else "No matching albums") }
                 } else {
-                    items(filteredAlbums, key = { "al_${it.key}" }, contentType = { "album_row" }) { album ->
-                        LibraryAlbumRow(album = album, onClick = { onOpenAlbum(album) })
+                    if (collectionColumns <= 1) {
+                        items(filteredAlbums, key = { "al_${it.key}" }, contentType = { "album_row" }) { album ->
+                            LibraryAlbumRow(album = album, onClick = { onOpenAlbum(album) })
+                        }
+                    } else {
+                        items(
+                            items = albumRows,
+                            key = { row -> "al_row_${row.first().key}" },
+                            contentType = { "album_row_grid" },
+                        ) { rowAlbums ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(collectionGutter),
+                            ) {
+                                rowAlbums.forEach { album ->
+                                    LibraryAlbumRow(
+                                        album = album,
+                                        onClick = { onOpenAlbum(album) },
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                }
+                                repeat(collectionColumns - rowAlbums.size) {
+                                    Spacer(Modifier.weight(1f))
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -436,8 +470,32 @@ fun LibraryScreen(
                 if (filteredArtists.isEmpty()) {
                     item { EmptyLibraryMessage(Icons.Rounded.Person, if (q.isBlank()) "Play, like, or save tracks to explore your Artists here." else "No matching artists") }
                 } else {
-                    items(filteredArtists, key = { "ar_${it.key}" }, contentType = { "artist_row" }) { artist ->
-                        LibraryArtistRow(artist = artist, onClick = { onOpenArtist(artist) })
+                    if (collectionColumns <= 1) {
+                        items(filteredArtists, key = { "ar_${it.key}" }, contentType = { "artist_row" }) { artist ->
+                            LibraryArtistRow(artist = artist, onClick = { onOpenArtist(artist) })
+                        }
+                    } else {
+                        items(
+                            items = artistRows,
+                            key = { row -> "ar_row_${row.first().key}" },
+                            contentType = { "artist_row_grid" },
+                        ) { rowArtists ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(collectionGutter),
+                            ) {
+                                rowArtists.forEach { artist ->
+                                    LibraryArtistRow(
+                                        artist = artist,
+                                        onClick = { onOpenArtist(artist) },
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                }
+                                repeat(collectionColumns - rowArtists.size) {
+                                    Spacer(Modifier.weight(1f))
+                                }
+                            }
+                        }
                     }
                 }
             }

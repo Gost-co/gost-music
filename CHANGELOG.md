@@ -4,6 +4,24 @@ All notable changes to **Gost Music** are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Adaptive layout (phone → tablet → desktop)
+- New `ui/adaptive` window size classes (Compact < 600 dp, Medium 600-899, Expanded 900-1279, Large >= 1280) provided as `LocalAppWindowClass`, following the Material 3 breakpoints, so split-screen, foldables, tablets, ChromeOS and desktop windows each get a first-class layout.
+- The navigation shell switches between the floating glass dock (phones) and a labelled navigation rail (tablets/desktop, icon-only rail in short landscape or small desktop windows), with settings reachable from the rail.
+- Content columns are capped and centred per window class (880 / 1080 / 1320 dp) instead of a fixed 840 dp, so text stays readable on wide monitors while phones stay edge-to-edge.
+- Library albums and artists become multi-column grids (2 / 3 / 4 columns by window class) instead of one long stretched list.
+- The full-screen player becomes an inset, width-capped glass panel on Medium+ windows (full-bleed on phones) and scales the artwork up on big screens.
+- Desktop/ChromeOS/DeX: `Ctrl+Space` play/pause, `Ctrl+←/→` seek 10 s, `Ctrl+↑/↓` previous/next track; manifest now declares `resizeableActivity`, large/xlarge screen support, optional touchscreen (installable on desktops without a touch panel) and handles window resize via `configChanges` instead of recreating the activity.
+- `PerformanceProfile` detected once at startup: low-RAM devices and the system "remove animations" setting skip the continuously animated backdrop and waveform, and scale Coil memory/disk cache budgets (10 % / 40 MB on low-RAM, 20 % / 80 MB elsewhere).
+
+### Performance
+- Replaced per-frame full-screen radial-gradient `Canvas` shading in `LiquidAmbientBackdrop` with a cached `drawWithCache` layer moved by a GPU-only `graphicsLayer` transform; reduced orb radii and removed duplicate backdrop/vignette fill passes when the full-screen player is open.
+- Removed all `Modifier.shadow` blur `RenderEffect` passes from Liquid Glass surfaces and the transport play button, substituting cheap painted elevation silhouettes and a painted halo.
+- Isolated full `PlaybackState` collection into mini-player and now-playing hosts; screens and the navigation shell now observe a distinct-until-changed `PlaybackSnapshot`, so sleep-timer ticks, EQ tweaks, and buffering no longer recompose the UI tree.
+- Isolated importer, settings, insights, source-switcher, and track-inspector sheets into hosts that collect their own flows (and subscribe to `listeningInsights` only while the sheet is visible).
+- Moved library album/artist grouping and listening insights derivation off the main thread with `flowOn(Dispatchers.Default)`, slowed the progress clock to 200 ms, and enabled Coil hardware bitmaps for smoother artwork scrolling.
+
 ## [1.0.0] - 2026-12-31
 
 ### Added

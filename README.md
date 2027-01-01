@@ -55,7 +55,8 @@ Most modern music apps are bloated with video feeds, mandatory accounts, ads, an
 | **Privacy-First & Local-First** | Playlists, likes, play history, offline vault, and preferences stay on-device in Room SQLite & DataStore. Zero ads or telemetry. |
 | **Zero Broad Storage Permissions** | Local audio (`FLAC`, `MP3`, `M4A`, `OGG`, `WAV`), playlist imports, and avatars use Android SAF and the zero-permission Photo Picker. |
 | **Blood & Rust Obsidian UI** | Deep obsidian canvas (`#080607`), Blood Crimson (`#E5193B`), Oxidized Rust (`#C85A32`), Liquid Glass surfaces, and bundled typography. |
-| **High-FPS Engineering** | Isolated `positionMs` playback clock, GPU draw-phase visualizers, tuned Coil & OkHttp caches, and `@Immutable` Compose models. |
+| **Every Screen, One Binary** | Adaptive Material 3 window classes: phone dock or tablet/desktop navigation rail, centred columns, 2-4 column library grids, an inset player panel on large windows, desktop `Ctrl+Space`/`Ctrl+←→` shortcuts, and low-RAM aware decoration. |
+| **High-FPS Engineering** | Isolated `positionMs` playback clock, cached GPU-composited ambient backdrop, blur-free painted glass elevation, recomposition-isolated screens & sheets, hardware-bitmap artwork caching, and `@Immutable` Compose models. |
 
 ---
 

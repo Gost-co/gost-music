@@ -10,7 +10,6 @@ import androidx.activity.viewModels
 import androidx.compose.runtime.mutableStateOf
 import com.example.ui.GostMusicRoot
 import com.example.ui.GostViewModel
-import com.example.ui.theme.GostMusicTheme
 
 class MainActivity : ComponentActivity() {
     private val viewModel: GostViewModel by viewModels()
@@ -24,13 +23,13 @@ class MainActivity : ComponentActivity() {
         )
         handleIncomingIntent(intent)
         setContent {
-            GostMusicTheme {
-                GostMusicRoot(
-                    viewModel = viewModel,
-                    incomingSharedUrl = sharedUrlState.value,
-                    onConsumedSharedUrl = { sharedUrlState.value = null },
-                )
-            }
+            // GostMusicRoot applies the user's themed MaterialTheme itself;
+            // avoid nesting a second default MaterialTheme around it.
+            GostMusicRoot(
+                viewModel = viewModel,
+                incomingSharedUrl = sharedUrlState.value,
+                onConsumedSharedUrl = { sharedUrlState.value = null },
+            )
         }
     }
 
