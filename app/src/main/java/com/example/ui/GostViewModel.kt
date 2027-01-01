@@ -33,6 +33,7 @@ import com.example.data.model.Track
 import com.example.data.model.UserProfile
 import com.example.player.AudioEngineController
 import com.example.player.PlaybackState
+import com.example.ui.adaptive.PerformanceProfile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -339,6 +340,10 @@ class GostViewModel(application: Application) : AndroidViewModel(application) {
 
     val playback: StateFlow<PlaybackState> = player.state
     val positionMs: StateFlow<Long> = player.positionMsFlow
+
+    /** Device capability profile detected once at startup (low-RAM / reduced motion). */
+    val performanceProfile: PerformanceProfile
+        get() = (getApplication<Application>() as GostMusicApp).performanceProfile
 
     // Stable snapshot for screens & shell: keeps full PlaybackState updates (sleep timer,
     // equalizer, buffering, output route) from recomposing the entire navigation tree.

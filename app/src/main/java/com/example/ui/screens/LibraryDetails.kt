@@ -365,9 +365,13 @@ fun ArtistDetailView(
 }
 
 @Composable
-fun LibraryAlbumRow(album: LibraryAlbum, onClick: () -> Unit) {
+fun LibraryAlbumRow(
+    album: LibraryAlbum,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 10.dp)
@@ -403,9 +407,13 @@ fun LibraryAlbumRow(album: LibraryAlbum, onClick: () -> Unit) {
 }
 
 @Composable
-fun LibraryArtistRow(artist: LibraryArtist, onClick: () -> Unit) {
+fun LibraryArtistRow(
+    artist: LibraryArtist,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 10.dp)

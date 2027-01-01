@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -24,6 +25,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -78,6 +80,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import com.example.ui.adaptive.LocalAppWindowClass
+import com.example.ui.adaptive.LocalPerformanceProfile
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -167,23 +171,43 @@ fun NowPlayingSheet(
     val track = playback.currentTrack ?: return
     BackHandler { onDismiss() }
 
+    // Adaptive player: full-bleed on phones, an inset glass panel on tablets / foldables /
+    // desktop windows so the controls stay thumb- and pointer-reachable in one place.
+    val windowClass = LocalAppWindowClass.current
+    val performanceProfile = LocalPerformanceProfile.current
+    val widePlayer = windowClass.isAtLeastMedium
+    val panelShape = remember { RoundedCornerShape(32.dp) }
+
     Box(modifier = Modifier.fillMaxSize()) {
         // Single cached ambient backdrop: no redundant opaque fill or full-screen
         // vignette blend stacked on top of it (both were full-screen overdraw passes).
         LiquidAmbientBackdrop(
             primaryColor = BloodCrimson,
             secondaryColor = OxidizedRust,
-            animate = playback.isPlaying,
+            animate = playback.isPlaying && performanceProfile.ambientMotionEnabled,
         )
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .windowInsetsPadding(WindowInsets.safeDrawing),
+            contentAlignment = if (widePlayer) Alignment.Center else Alignment.TopCenter,
         ) {
         Column(
             modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 20.dp),
+                .then(
+                    if (widePlayer) {
+                        Modifier
+                            .widthIn(max = windowClass.playerMaxWidth)
+                            .fillMaxWidth()
+                            .fillMaxHeight(0.94f)
+                            .clip(panelShape)
+                            .background(Color(0xD20B0709))
+                            .border(0.8.dp, Color.White.copy(alpha = 0.08f), panelShape)
+                    } else {
+                        Modifier.fillMaxSize()
+                    }
+                )
+                .padding(horizontal = if (widePlayer) 32.dp else 20.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             // Top bar with Liquid Glass icon chips + quality/source capsule
@@ -502,7 +526,14 @@ private fun ScrubberSection(
 
 @Composable
 private fun ArtworkPanel(track: Track, isPlaying: Boolean) {
-    val scale = if (isPlaying) {
+    val windowClass = LocalAppWindowClass.current
+    val performanceProfile = LocalPerformanceProfile.current
+    val artSize = when {
+        windowClass.isAtLeastExpanded -> 352.dp
+        windowClass.isAtLeastMedium -> 300.dp
+        else -> 276.dp
+    }
+    val scale = if (isPlaying && performanceProfile.systemAnimationsEnabled) {
         val pulse = rememberInfiniteTransition(label = "art_pulse")
         pulse.animateFloat(
             initialValue = 1.0f,
@@ -537,7 +568,7 @@ private fun ArtworkPanel(track: Track, isPlaying: Boolean) {
                 .border(width = 1.5.dp, brush = borderBrush, shape = frameShape)
                 .padding(6.dp),
         ) {
-            TrackArtwork(artworkUrl = track.artworkUrl, title = track.title, size = 276.dp, cornerRadius = 24.dp)
+            TrackArtwork(artworkUrl = track.artworkUrl, title = track.title, size = artSize, cornerRadius = 24.dp)
         }
         Spacer(Modifier.height(18.dp))
         AudioWaveBars(isPlaying = isPlaying, modifier = Modifier.size(120.dp, 24.dp), barCount = 11)

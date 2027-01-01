@@ -29,6 +29,7 @@ import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.LibraryMusic
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.Person
@@ -56,6 +57,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -92,6 +99,11 @@ import com.example.ui.theme.BoneWhite
 import com.example.ui.theme.EmberSurface
 import com.example.ui.theme.ObsidianVoid
 import com.example.player.PlaybackState
+import com.example.ui.adaptive.AppWindowClass
+import com.example.ui.adaptive.LocalAppWindowClass
+import com.example.ui.adaptive.LocalPerformanceProfile
+import com.example.ui.adaptive.contentWidthLimit
+import androidx.compose.runtime.CompositionLocalProvider
 import kotlinx.coroutines.launch
 
 @Composable
@@ -255,18 +267,66 @@ fun GostMusicRoot(
     val secondaryAccent = remember(settings.themePreset) { Color(settings.themePreset.secondaryHex) }
     val glowAccent = remember(settings.themePreset) { Color(settings.themePreset.glowHex) }
 
+    val performanceProfile = viewModel.performanceProfile
+
     com.example.ui.theme.GostMusicTheme(themePreset = settings.themePreset) {
-    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+    BoxWithConstraints(
+        modifier = Modifier
+            .fillMaxSize()
+            // Desktop / ChromeOS / DeX hardware-keyboard shortcuts. Only Ctrl-modified
+            // combos are intercepted, so typing in search or text fields is untouched.
+            .onPreviewKeyEvent { event ->
+                if (event.type != KeyEventType.KeyDown || !event.isCtrlPressed) {
+                    false
+                } else {
+                    when (event.key) {
+                        Key.Spacebar -> {
+                            viewModel.player.togglePlayPause()
+                            true
+                        }
+                        Key.DirectionRight -> {
+                            val duration = viewModel.playback.value.durationMs
+                            val target = viewModel.positionMs.value + 10_000L
+                            viewModel.player.seekTo(if (duration > 0L) target.coerceAtMost(duration) else target)
+                            true
+                        }
+                        Key.DirectionLeft -> {
+                            val target = viewModel.positionMs.value - 10_000L
+                            viewModel.player.seekTo(target.coerceAtLeast(0L))
+                            true
+                        }
+                        Key.DirectionDown -> {
+                            viewModel.player.skipNext()
+                            true
+                        }
+                        Key.DirectionUp -> {
+                            viewModel.player.skipPrevious()
+                            true
+                        }
+                        else -> false
+                    }
+                }
+            },
+    ) {
+        val windowClass = AppWindowClass.fromWidth(maxWidth)
+        val isWideScreen = windowClass.isAtLeastMedium
+        // Short landscape/desktop windows get an icon-only rail so nothing clips.
+        val compactRail = maxHeight < 560.dp
+        CompositionLocalProvider(
+            LocalAppWindowClass provides windowClass,
+            LocalPerformanceProfile provides performanceProfile,
+        ) {
         // Single cached ambient backdrop; hidden while the full-screen player draws its own.
+        // Continuous full-screen motion is skipped on low-RAM devices and when the system
+        // asks for reduced motion, so every device gets the highest frame rate it can hold.
         if (!isPlayerExpanded) {
             LiquidAmbientBackdrop(
                 primaryColor = primaryAccent,
                 secondaryColor = secondaryAccent,
-                animate = playbackSnapshot.isPlaying,
+                animate = playbackSnapshot.isPlaying && performanceProfile.ambientMotionEnabled,
             )
         }
 
-        val isWideScreen = maxWidth >= 600.dp
         val miniPlayerSpace = if (playbackSnapshot.currentTrack != null) 76.dp else 0.dp
         val dockSpace = if (isWideScreen) 0.dp else 84.dp
         val bottomOverlaySpace = miniPlayerSpace + dockSpace
@@ -287,6 +347,8 @@ fun GostMusicRoot(
                     GostNavigationRail(
                         activeTab = activeTab,
                         onSelectTab = viewModel::selectTab,
+                        onOpenSettings = viewModel::openSettings,
+                        showLabels = !compactRail,
                         accentPrimary = primaryAccent,
                         accentGlow = glowAccent,
                         modifier = Modifier
@@ -304,7 +366,14 @@ fun GostMusicRoot(
                 ) {
                     // Content scrolls seamlessly behind the translucent floating glass capsules
                     val contentBottom = bottomOverlaySpace + 26.dp
-                    Box(modifier = Modifier.fillMaxSize().widthIn(max = 840.dp).align(Alignment.TopCenter)) {
+                    // Wide windows keep a readable, centred column instead of stretching
+                    // phone-scale rows across a desktop monitor.
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .contentWidthLimit(windowClass)
+                            .align(Alignment.TopCenter),
+                    ) {
                         when (activeTab) {
                             NavTab.HOME -> HomeScreen(
                                 homeState = homeState,
@@ -499,6 +568,7 @@ fun GostMusicRoot(
             onAddToPlaylist = { addToPlaylistTrack = it },
             onShare = ::shareTrack,
         )
+        }   // CompositionLocalProvider
     }
     }
 
@@ -769,6 +839,8 @@ private fun NowPlayingHost(
 private fun GostNavigationRail(
     activeTab: NavTab,
     onSelectTab: (NavTab) -> Unit,
+    onOpenSettings: () -> Unit = {},
+    showLabels: Boolean = true,
     accentPrimary: Color = BloodDeep,
     accentGlow: Color = BloodGlow,
     modifier: Modifier = Modifier,
@@ -780,8 +852,28 @@ private fun GostNavigationRail(
         accentGlow = accentPrimary,
         elevation = 14.dp,
     ) {
-        NavigationRail(containerColor = Color.Transparent, contentColor = BoneWhite) {
-            Spacer(Modifier.height(14.dp))
+        NavigationRail(
+            containerColor = Color.Transparent,
+            contentColor = BoneWhite,
+            // Readable icons + labels on tablets; compact icon rail only stays on medium.
+            header = if (showLabels) {
+                {
+                    Column(
+                        modifier = Modifier.padding(top = 10.dp, bottom = 4.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Text(
+                            text = "GOST",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = AshRose,
+                        )
+                    }
+                }
+            } else {
+                {}
+            },
+        ) {
+            Spacer(Modifier.height(6.dp))
             NavTab.entries.forEach { tab ->
                 val selected = activeTab == tab
                 val (label, icon) = when (tab) {
@@ -794,7 +886,11 @@ private fun GostNavigationRail(
                     selected = selected,
                     onClick = { onSelectTab(tab) },
                     icon = { Icon(icon, contentDescription = label) },
-                    label = { Text(label) },
+                    label = if (showLabels) {
+                        { Text(label) }
+                    } else {
+                        null
+                    },
                     colors = NavigationRailItemDefaults.colors(
                         selectedIconColor = accentGlow,
                         selectedTextColor = BoneWhite,
@@ -804,6 +900,29 @@ private fun GostNavigationRail(
                     ),
                 )
             }
+            if (showLabels) {
+                Spacer(Modifier.weight(1f))
+            } else {
+                Spacer(Modifier.height(8.dp))
+            }
+            NavigationRailItem(
+                selected = false,
+                onClick = onOpenSettings,
+                icon = { Icon(Icons.Outlined.Settings, contentDescription = stringResource(R.string.cd_settings), tint = AshRose) },
+                label = if (showLabels) {
+                    { Text(stringResource(R.string.cd_settings), color = AshRose) }
+                } else {
+                    null
+                },
+                colors = NavigationRailItemDefaults.colors(
+                    selectedIconColor = accentGlow,
+                    selectedTextColor = BoneWhite,
+                    indicatorColor = accentPrimary.copy(alpha = 0.35f),
+                    unselectedIconColor = AshRose,
+                    unselectedTextColor = AshRose,
+                ),
+            )
+            Spacer(Modifier.height(10.dp))
         }
     }
 }

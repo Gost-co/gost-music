@@ -83,6 +83,7 @@ import com.example.R
 import com.example.data.model.AudioSource
 import com.example.data.model.Track
 import com.example.player.PlaybackState
+import com.example.ui.adaptive.LocalPerformanceProfile
 import com.example.ui.theme.BloodContainer
 import com.example.ui.theme.BloodCrimson
 import com.example.ui.theme.BloodGlow
@@ -277,7 +278,10 @@ fun AudioWaveBars(
     barCount: Int = 5,
 ) {
     val brush = remember { Brush.verticalGradient(listOf(BloodGlow, BloodCrimson, OxidizedRust)) }
-    if (!isPlaying) {
+    // Respect "Remove animations" / battery saver: hold a calm static waveform instead of
+    // driving an infinite animation on every device.
+    val animationsEnabled = LocalPerformanceProfile.current.systemAnimationsEnabled
+    if (!isPlaying || !animationsEnabled) {
         Canvas(modifier = modifier) {
             val gap = 4.dp.toPx()
             val barWidth = ((size.width - gap * (barCount - 1)) / barCount).coerceAtLeast(2f)
