@@ -709,7 +709,8 @@ private fun ImportSheetHost(
 /** "MM/yy" of the earliest recorded play — the "member since" line on the stat card. */
 @Composable
 private fun rememberMemberSince(history: List<HistoryItem>): String = remember(history) {
-    val oldest = history.minOfOrNull { it.playedAt } ?: System.currentTimeMillis()
+    // No history yet → blank, so the card reads "ON THIS DEVICE" instead of claiming a join date.
+    val oldest = history.minOfOrNull { it.playedAt } ?: return@remember ""
     java.text.SimpleDateFormat("MM/yy", java.util.Locale.US).format(java.util.Date(oldest))
 }
 
