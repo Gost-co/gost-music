@@ -33,12 +33,14 @@ class GostMusicApp : Application(), ImageLoaderFactory {
         container = AppContainer(this)
     }
 
-    // Tuned Coil ImageLoader for silky 120fps artwork scrolling & offline album art caching
+    // Tuned Coil ImageLoader for silky 120fps artwork scrolling & offline album art caching.
+    // ARGB_8888 + allowHardware enables GPU hardware bitmaps (Coil disables hardware
+    // bitmaps for RGB_565), avoiding per-frame bitmap uploads while scrolling artwork.
     override fun newImageLoader(): ImageLoader {
         return ImageLoader.Builder(this)
             .memoryCache {
                 MemoryCache.Builder(this)
-                    .maxSizePercent(0.25)
+                    .maxSizePercent(0.20)
                     .build()
             }
             .diskCache {
@@ -48,9 +50,9 @@ class GostMusicApp : Application(), ImageLoaderFactory {
                     .build()
             }
             .allowHardware(true)
-            .allowRgb565(true)
-            .bitmapConfig(android.graphics.Bitmap.Config.RGB_565)
-            .crossfade(100)
+            .allowRgb565(false)
+            .bitmapConfig(android.graphics.Bitmap.Config.ARGB_8888)
+            .crossfade(0)
             .respectCacheHeaders(false)
             .build()
     }

@@ -78,7 +78,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -115,7 +115,6 @@ import com.example.ui.theme.BloodGlow
 import com.example.ui.theme.BoneWhite
 import com.example.ui.theme.EmberContainerHigh
 import com.example.ui.theme.EmberSurface
-import com.example.ui.theme.ObsidianVoid
 import com.example.ui.theme.OxidizedRust
 import com.example.ui.theme.RustContainer
 import com.example.ui.theme.RustGlow
@@ -168,17 +167,9 @@ fun NowPlayingSheet(
     val track = playback.currentTrack ?: return
     BackHandler { onDismiss() }
 
-    val vignetteBrush = remember {
-        Brush.verticalGradient(
-            colors = listOf(Color.Black.copy(alpha = 0.25f), Color.Black.copy(alpha = 0.45f), ObsidianVoid.copy(alpha = 0.78f))
-        )
-    }
-
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(ObsidianVoid),
-    ) {
+    Box(modifier = Modifier.fillMaxSize()) {
+        // Single cached ambient backdrop: no redundant opaque fill or full-screen
+        // vignette blend stacked on top of it (both were full-screen overdraw passes).
         LiquidAmbientBackdrop(
             primaryColor = BloodCrimson,
             secondaryColor = OxidizedRust,
@@ -187,7 +178,6 @@ fun NowPlayingSheet(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(vignetteBrush)
                 .windowInsetsPadding(WindowInsets.safeDrawing),
         ) {
         Column(
@@ -355,7 +345,13 @@ fun NowPlayingSheet(
                 Box(
                     modifier = Modifier
                         .size(72.dp)
-                        .shadow(20.dp, CircleShape, ambientColor = BloodCrimson, spotColor = BloodGlow)
+                        // Painted halo instead of a blurred RenderEffect shadow.
+                        .drawBehind {
+                            drawCircle(
+                                color = BloodCrimson.copy(alpha = 0.24f),
+                                radius = size.minDimension / 2f + 6.dp.toPx(),
+                            )
+                        }
                         .clip(CircleShape)
                         .background(remember { Brush.linearGradient(listOf(BloodGlow, BloodCrimson, OxidizedRust)) })
                         .border(1.dp, Color.White.copy(alpha = 0.34f), CircleShape)

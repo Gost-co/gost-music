@@ -62,6 +62,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.R
+import com.example.data.local.AudioSettings
+import com.example.data.model.ListeningStats
 import com.example.data.model.NavTab
 import com.example.data.model.Playlist
 import com.example.data.model.Track
@@ -89,6 +91,7 @@ import com.example.ui.theme.BloodGlow
 import com.example.ui.theme.BoneWhite
 import com.example.ui.theme.EmberSurface
 import com.example.ui.theme.ObsidianVoid
+import com.example.player.PlaybackState
 import kotlinx.coroutines.launch
 
 @Composable
@@ -108,11 +111,17 @@ fun GostMusicRoot(
     val forYouTracks by viewModel.forYouTracks.collectAsStateWithLifecycle()
     val isLoadingForYou by viewModel.isLoadingForYou.collectAsStateWithLifecycle()
     val searchState by viewModel.searchState.collectAsStateWithLifecycle()
-    // NOTE: positionMs is intentionally NOT collected here so high-frequency ticks never recompose the app shell!
-    val playback by viewModel.playback.collectAsStateWithLifecycle()
+    // NOTE: positionMs and full playback are intentionally NOT collected here so
+    // playback ticks and timer/EQ updates never recompose the app shell or screens!
+    val playbackSnapshot by viewModel.playbackSnapshot.collectAsStateWithLifecycle()
+    val screenPlayback = remember(playbackSnapshot) {
+        PlaybackState(
+            currentTrack = playbackSnapshot.currentTrack,
+            isPlaying = playbackSnapshot.isPlaying,
+        )
+    }
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val userProfile by viewModel.userProfile.collectAsStateWithLifecycle()
-    val lyricsState by viewModel.lyricsState.collectAsStateWithLifecycle()
     val likedTracks by viewModel.likedTracks.collectAsStateWithLifecycle()
     val likedIds by viewModel.likedIds.collectAsStateWithLifecycle()
     val offlineTracks by viewModel.offlineTracks.collectAsStateWithLifecycle()
@@ -121,14 +130,7 @@ fun GostMusicRoot(
     val libraryArtists by viewModel.libraryArtists.collectAsStateWithLifecycle()
     val history by viewModel.history.collectAsStateWithLifecycle()
     val listeningStats by viewModel.listeningStats.collectAsStateWithLifecycle()
-    val listeningInsights by viewModel.listeningInsights.collectAsStateWithLifecycle()
-    val showInsights by viewModel.showInsights.collectAsStateWithLifecycle()
     val isPlayerExpanded by viewModel.isPlayerExpanded.collectAsStateWithLifecycle()
-    val playerPanel by viewModel.playerPanel.collectAsStateWithLifecycle()
-    val showImporter by viewModel.showImporter.collectAsStateWithLifecycle()
-    val prefillImportUrl by viewModel.prefillImportUrl.collectAsStateWithLifecycle()
-    val showSettings by viewModel.showSettings.collectAsStateWithLifecycle()
-    val importStatus by viewModel.importStatus.collectAsStateWithLifecycle()
     val selectedPlaylist by viewModel.selectedPlaylist.collectAsStateWithLifecycle()
     val selectedPlaylistTracks by viewModel.selectedPlaylistTracks.collectAsStateWithLifecycle()
     val selectedAlbum by viewModel.selectedAlbum.collectAsStateWithLifecycle()
@@ -138,12 +140,6 @@ fun GostMusicRoot(
     val downloadingIds by viewModel.downloadingIds.collectAsStateWithLifecycle()
     val batchDownloadLabel by viewModel.batchDownloadLabel.collectAsStateWithLifecycle()
     val isSyncingPlaylist by viewModel.isSyncingPlaylist.collectAsStateWithLifecycle()
-    val cacheSizeMb by viewModel.cacheSizeMb.collectAsStateWithLifecycle()
-    val sourceHealthMap by viewModel.sourceHealthMap.collectAsStateWithLifecycle()
-    val resonanceHealth by viewModel.resonanceHealth.collectAsStateWithLifecycle()
-    val lastFmTestStatus by viewModel.lastFmTestStatus.collectAsStateWithLifecycle()
-    val sourceSwitcher by viewModel.sourceSwitcher.collectAsStateWithLifecycle()
-    val inspectorTrack by viewModel.inspectorTrack.collectAsStateWithLifecycle()
 
     var showCreatePlaylist by remember { mutableStateOf(false) }
     var editingPlaylist by remember { mutableStateOf<Playlist?>(null) }
@@ -260,16 +256,18 @@ fun GostMusicRoot(
     val glowAccent = remember(settings.themePreset) { Color(settings.themePreset.glowHex) }
 
     com.example.ui.theme.GostMusicTheme(themePreset = settings.themePreset) {
-    BoxWithConstraints(modifier = Modifier.fillMaxSize().background(ObsidianVoid)) {
-        // GPU draw-phase ambient liquid orbs floating behind translucent glass Chrome
-        LiquidAmbientBackdrop(
-            primaryColor = primaryAccent,
-            secondaryColor = secondaryAccent,
-            animate = playback.isPlaying || isPlayerExpanded,
-        )
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        // Single cached ambient backdrop; hidden while the full-screen player draws its own.
+        if (!isPlayerExpanded) {
+            LiquidAmbientBackdrop(
+                primaryColor = primaryAccent,
+                secondaryColor = secondaryAccent,
+                animate = playbackSnapshot.isPlaying,
+            )
+        }
 
         val isWideScreen = maxWidth >= 600.dp
-        val miniPlayerSpace = if (playback.currentTrack != null) 76.dp else 0.dp
+        val miniPlayerSpace = if (playbackSnapshot.currentTrack != null) 76.dp else 0.dp
         val dockSpace = if (isWideScreen) 0.dp else 84.dp
         val bottomOverlaySpace = miniPlayerSpace + dockSpace
 
@@ -314,7 +312,7 @@ fun GostMusicRoot(
                                 forYouBadge = userProfile.tasteSummaryBadge,
                                 isLoadingForYou = isLoadingForYou,
                                 history = history,
-                                playback = playback,
+                                playback = screenPlayback,
                                 likedIds = likedIds,
                                 downloadingIds = downloadingIds,
                                 bottomPadding = contentBottom,
@@ -334,7 +332,7 @@ fun GostMusicRoot(
                             NavTab.SEARCH -> SearchScreen(
                                 searchState = searchState,
                                 genres = viewModel.browseGenres,
-                                playback = playback,
+                                playback = screenPlayback,
                                 likedIds = likedIds,
                                 downloadingIds = downloadingIds,
                                 bottomPadding = contentBottom,
@@ -368,7 +366,7 @@ fun GostMusicRoot(
                                 selectedArtist = selectedArtist,
                                 artistOnlineTracks = artistOnlineTracks,
                                 isLoadingArtistOnline = isLoadingArtistOnline,
-                                playback = playback,
+                                playback = screenPlayback,
                                 likedIds = likedIds,
                                 downloadingIds = downloadingIds,
                                 batchDownloadLabel = batchDownloadLabel,
@@ -466,15 +464,9 @@ fun GostMusicRoot(
                                 .windowInsetsPadding(WindowInsets.navigationBars)
                                 .padding(bottom = 4.dp),
                         ) {
-                            FloatingMiniPlayer(
-                                playback = playback,
-                                positionMsFlow = viewModel.positionMs,
-                                isLiked = playback.currentTrack?.let { it.id in likedIds || it.isLiked } ?: false,
-                                onExpand = { viewModel.openPlayer() },
-                                onTogglePlayPause = viewModel.player::togglePlayPause,
-                                onNext = { viewModel.player.skipNext() },
-                                onPrevious = { viewModel.player.skipPrevious() },
-                                onToggleLike = { playback.currentTrack?.let(viewModel::toggleLike) },
+                            FloatingMiniPlayerHost(
+                                viewModel = viewModel,
+                                likedIds = likedIds,
                             )
                             LiquidGlassBottomDock(
                                 activeTab = activeTab,
@@ -484,15 +476,9 @@ fun GostMusicRoot(
                             )
                         }
                     } else {
-                        FloatingMiniPlayer(
-                            playback = playback,
-                            positionMsFlow = viewModel.positionMs,
-                            isLiked = playback.currentTrack?.let { it.id in likedIds || it.isLiked } ?: false,
-                            onExpand = { viewModel.openPlayer() },
-                            onTogglePlayPause = viewModel.player::togglePlayPause,
-                            onNext = { viewModel.player.skipNext() },
-                            onPrevious = { viewModel.player.skipPrevious() },
-                            onToggleLike = { playback.currentTrack?.let(viewModel::toggleLike) },
+                        FloatingMiniPlayerHost(
+                            viewModel = viewModel,
+                            likedIds = likedIds,
                             modifier = Modifier
                                 .align(Alignment.BottomCenter)
                                 .widthIn(max = 720.dp)
@@ -504,147 +490,46 @@ fun GostMusicRoot(
             }
         }
 
-        AnimatedVisibility(
-            visible = isPlayerExpanded && playback.currentTrack != null,
-            enter = slideInVertically(initialOffsetY = { it }),
-            exit = slideOutVertically(targetOffsetY = { it }),
-        ) {
-            NowPlayingSheet(
-                playback = playback,
-                positionMsFlow = viewModel.positionMs,
-                settings = settings,
-                lyricsState = lyricsState,
-                activePanel = playerPanel,
-                isLiked = playback.currentTrack?.let { it.id in likedIds || it.isLiked } ?: false,
-                isDownloading = playback.currentTrack?.id in downloadingIds,
-                onDismiss = viewModel::closePlayer,
-                onSelectPanel = viewModel::selectPlayerPanel,
-                onTogglePlayPause = viewModel.player::togglePlayPause,
-                onSeek = viewModel.player::seekTo,
-                onNext = { viewModel.player.skipNext() },
-                onPrevious = { viewModel.player.skipPrevious() },
-                onToggleShuffle = viewModel.player::toggleShuffle,
-                onCycleRepeat = viewModel.player::cycleRepeatMode,
-                onToggleLike = { playback.currentTrack?.let(viewModel::toggleLike) },
-                onToggleDownload = { playback.currentTrack?.let(viewModel::toggleDownload) },
-                onAddToPlaylist = { addToPlaylistTrack = it },
-                onSwitchSource = viewModel::openSourceSwitcher,
-                onInspectTrack = viewModel::openInspector,
-                onRefreshLyrics = { t -> viewModel.loadLyricsFor(t, forceRefresh = true) },
-                onCopyFeedback = viewModel::emitMessage,
-                onShare = ::shareTrack,
-                onPlayQueueIndex = { idx -> viewModel.playFromList(playback.queue, idx) },
-                onRemoveQueueIndex = viewModel.player::removeFromQueue,
-                onToggleEndlessRadio = viewModel::updateEndlessRadio,
-                onSelectEqPreset = viewModel::selectEqPreset,
-                onUpdateEqBand = viewModel::updateEqBand,
-                onUpdateBassBoost = viewModel::updateBassBoost,
-                onUpdateSpeed = viewModel::updateSpeed,
-                onUpdateCrossfade = viewModel::updateCrossfade,
-                onToggleGapless = viewModel::updateGapless,
-                onToggleAutomix = viewModel::updateAutomix,
-                onToggleKaraoke = viewModel::toggleKaraokeMode,
-                onToggleNormalization = viewModel::toggleNormalization,
-                onTogglePrefetchNext = viewModel::togglePrefetchNext,
-                onSetSleepTimer = viewModel::setSleepTimer,
-                onNudgeLyricsOffset = viewModel::nudgeLyricsOffset,
-                onResetLyricsOffset = viewModel::resetLyricsOffset,
-                onUpdateLyricsScale = viewModel::updateLyricsFontScale,
-            )
-        }
-    }
-    }
-
-    if (showImporter) {
-        ImportPlaylistSheet(
-            prefillUrl = prefillImportUrl,
-            importStatus = importStatus,
-            onDismiss = viewModel::closeImporter,
-            onImportSpotifyUrl = viewModel::importFromSpotifyUrl,
-            onImportYouTubeUrl = viewModel::importFromYouTubeUrl,
-            onImportDeezerUrl = viewModel::importFromDeezerUrl,
-            onPickPlaylistFile = { name ->
-                pendingImportPlaylistName = name
-                playlistFilePicker.launch(arrayOf("text/*", "application/json", "*/*"))
-            },
-            onImportLines = { lines, name -> viewModel.importFromRawText(lines, "tracks.txt", name) },
-        )
-    }
-
-    if (showSettings) {
-        SettingsPluginsSheet(
+        NowPlayingHost(
+            viewModel = viewModel,
+            isPlayerExpanded = isPlayerExpanded,
             settings = settings,
-            plugins = viewModel.getPluginList(settings),
-            healthMap = sourceHealthMap,
-            resonanceHealth = resonanceHealth,
-            lastFmTestStatus = lastFmTestStatus,
-            stats = listeningStats,
-            cacheSizeMb = cacheSizeMb,
-            richPresenceText = viewModel.formatRichPresence(),
-            onDismiss = viewModel::closeSettings,
-            onPingSources = viewModel::pingAllSources,
-            onTogglePlugin = viewModel::toggleSourcePlugin,
-            onSelectSourcePriority = viewModel::selectSourcePriority,
-            onSelectThemePreset = viewModel::selectThemePreset,
-            onSaveListenBrainz = viewModel::saveListenBrainz,
-            onSyncPendingScrobbles = viewModel::syncPendingScrobbles,
-            onSaveLastFm = viewModel::saveLastFm,
-            onTestLastFm = viewModel::testLastFmConnection,
-            onSaveResonance = viewModel::saveResonance,
-            onPingResonance = viewModel::pingResonanceServer,
-            onBackupLibrary = {
-                scope.launch {
-                    pendingExportText = viewModel.exportLibraryBackup()
-                    exportFileLauncher.launch("gost_music_backup.json")
-                }
-            },
-            onClearCache = viewModel::clearOfflineCache,
-            onToggleEndlessRadio = viewModel::updateEndlessRadio,
-            onToggleSkipSilence = viewModel::updateSkipSilence,
-            onToggleNormalization = viewModel::toggleNormalization,
-            onTogglePrefetchNext = viewModel::togglePrefetchNext,
-            onOpenImporter = {
-                viewModel.closeSettings()
-                viewModel.openImporter()
-            },
-            onCopyFeedback = viewModel::emitMessage,
+            likedIds = likedIds,
+            downloadingIds = downloadingIds,
+            onAddToPlaylist = { addToPlaylistTrack = it },
+            onShare = ::shareTrack,
         )
     }
-
-    if (showInsights) {
-        com.example.ui.theme.GostMusicTheme(themePreset = settings.themePreset) {
-            ListeningInsightsSheet(
-                insights = listeningInsights,
-                likedIds = likedIds,
-                onDismiss = viewModel::closeInsights,
-                onPlayTrack = { track -> viewModel.playFromList(listOf(track), 0) },
-                onPlayFromList = viewModel::playFromList,
-                onToggleLike = viewModel::toggleLike,
-                onShareInsights = ::shareInsightsCard,
-                onExploreHome = {
-                    viewModel.closeInsights()
-                    viewModel.selectTab(NavTab.HOME)
-                },
-            )
-        }
     }
 
-    if (sourceSwitcher.targetTrack != null) {
-        SourceSwitcherDialog(
-            state = sourceSwitcher,
-            onDismiss = viewModel::closeSourceSwitcher,
-            onSelect = viewModel::applyAlternateSource,
-        )
-    }
+    ImportSheetHost(
+        viewModel = viewModel,
+        onPickPlaylistFile = { name ->
+            pendingImportPlaylistName = name
+            playlistFilePicker.launch(arrayOf("text/*", "application/json", "*/*"))
+        },
+    )
 
-    inspectorTrack?.let { t ->
-        TrackInspectorDialog(
-            track = t,
-            onDismiss = viewModel::closeInspector,
-            onSwitchSource = { viewModel.openSourceSwitcher(t) },
-            onExploreArtist = viewModel::openArtistByName,
-        )
-    }
+    SettingsSheetHost(
+        viewModel = viewModel,
+        settings = settings,
+        stats = listeningStats,
+        onBackupLibrary = {
+            scope.launch {
+                pendingExportText = viewModel.exportLibraryBackup()
+                exportFileLauncher.launch("gost_music_backup.json")
+            }
+        },
+    )
+
+    InsightsSheetHost(
+        viewModel = viewModel,
+        likedIds = likedIds,
+        onShareInsights = ::shareInsightsCard,
+    )
+
+    SourceSwitcherDialogHost(viewModel = viewModel)
+    TrackInspectorDialogHost(viewModel = viewModel)
 
     if (showCreatePlaylist) {
         CreatePlaylistDialog(onDismiss = { showCreatePlaylist = false }, onCreate = viewModel::createPlaylist)
@@ -665,6 +550,217 @@ fun GostMusicRoot(
             onDismiss = { addToPlaylistTrack = null },
             onSelectPlaylist = { pl -> viewModel.addTrackToPlaylist(pl, track) },
             onCreateNew = { showCreatePlaylist = true },
+        )
+    }
+}
+
+/**
+ * Modal sheets collect their own state flows so import progress, source health
+ * pings, and insights recomputation never invalidate the main navigation tree.
+ */
+@Composable
+private fun ImportSheetHost(
+    viewModel: GostViewModel,
+    onPickPlaylistFile: (String) -> Unit,
+) {
+    val showImporter by viewModel.showImporter.collectAsStateWithLifecycle()
+    if (!showImporter) return
+    val prefillImportUrl by viewModel.prefillImportUrl.collectAsStateWithLifecycle()
+    val importStatus by viewModel.importStatus.collectAsStateWithLifecycle()
+    ImportPlaylistSheet(
+        prefillUrl = prefillImportUrl,
+        importStatus = importStatus,
+        onDismiss = viewModel::closeImporter,
+        onImportSpotifyUrl = viewModel::importFromSpotifyUrl,
+        onImportYouTubeUrl = viewModel::importFromYouTubeUrl,
+        onImportDeezerUrl = viewModel::importFromDeezerUrl,
+        onPickPlaylistFile = onPickPlaylistFile,
+        onImportLines = { lines, name -> viewModel.importFromRawText(lines, "tracks.txt", name) },
+    )
+}
+
+@Composable
+private fun SettingsSheetHost(
+    viewModel: GostViewModel,
+    settings: AudioSettings,
+    stats: ListeningStats,
+    onBackupLibrary: () -> Unit,
+) {
+    val showSettings by viewModel.showSettings.collectAsStateWithLifecycle()
+    if (!showSettings) return
+    val sourceHealthMap by viewModel.sourceHealthMap.collectAsStateWithLifecycle()
+    val resonanceHealth by viewModel.resonanceHealth.collectAsStateWithLifecycle()
+    val lastFmTestStatus by viewModel.lastFmTestStatus.collectAsStateWithLifecycle()
+    val cacheSizeMb by viewModel.cacheSizeMb.collectAsStateWithLifecycle()
+    SettingsPluginsSheet(
+        settings = settings,
+        plugins = remember(settings) { viewModel.getPluginList(settings) },
+        healthMap = sourceHealthMap,
+        resonanceHealth = resonanceHealth,
+        lastFmTestStatus = lastFmTestStatus,
+        stats = stats,
+        cacheSizeMb = cacheSizeMb,
+        richPresenceText = viewModel.formatRichPresence(),
+        onDismiss = viewModel::closeSettings,
+        onPingSources = viewModel::pingAllSources,
+        onTogglePlugin = viewModel::toggleSourcePlugin,
+        onSelectSourcePriority = viewModel::selectSourcePriority,
+        onSelectThemePreset = viewModel::selectThemePreset,
+        onSaveListenBrainz = viewModel::saveListenBrainz,
+        onSyncPendingScrobbles = viewModel::syncPendingScrobbles,
+        onSaveLastFm = viewModel::saveLastFm,
+        onTestLastFm = viewModel::testLastFmConnection,
+        onSaveResonance = viewModel::saveResonance,
+        onPingResonance = viewModel::pingResonanceServer,
+        onBackupLibrary = onBackupLibrary,
+        onClearCache = viewModel::clearOfflineCache,
+        onToggleEndlessRadio = viewModel::updateEndlessRadio,
+        onToggleSkipSilence = viewModel::updateSkipSilence,
+        onToggleNormalization = viewModel::toggleNormalization,
+        onTogglePrefetchNext = viewModel::togglePrefetchNext,
+        onOpenImporter = {
+            viewModel.closeSettings()
+            viewModel.openImporter()
+        },
+        onCopyFeedback = viewModel::emitMessage,
+    )
+}
+
+@Composable
+private fun InsightsSheetHost(
+    viewModel: GostViewModel,
+    likedIds: Set<String>,
+    onShareInsights: () -> Unit,
+) {
+    val showInsights by viewModel.showInsights.collectAsStateWithLifecycle()
+    if (!showInsights) return
+    val insights by viewModel.listeningInsights.collectAsStateWithLifecycle()
+    ListeningInsightsSheet(
+        insights = insights,
+        likedIds = likedIds,
+        onDismiss = viewModel::closeInsights,
+        onPlayTrack = { track -> viewModel.playFromList(listOf(track), 0) },
+        onPlayFromList = viewModel::playFromList,
+        onToggleLike = viewModel::toggleLike,
+        onShareInsights = onShareInsights,
+        onExploreHome = {
+            viewModel.closeInsights()
+            viewModel.selectTab(NavTab.HOME)
+        },
+    )
+}
+
+@Composable
+private fun SourceSwitcherDialogHost(viewModel: GostViewModel) {
+    val state by viewModel.sourceSwitcher.collectAsStateWithLifecycle()
+    if (state.targetTrack == null) return
+    SourceSwitcherDialog(
+        state = state,
+        onDismiss = viewModel::closeSourceSwitcher,
+        onSelect = viewModel::applyAlternateSource,
+    )
+}
+
+@Composable
+private fun TrackInspectorDialogHost(viewModel: GostViewModel) {
+    val track by viewModel.inspectorTrack.collectAsStateWithLifecycle()
+    val t = track ?: return
+    TrackInspectorDialog(
+        track = t,
+        onDismiss = viewModel::closeInspector,
+        onSwitchSource = { viewModel.openSourceSwitcher(t) },
+        onExploreArtist = viewModel::openArtistByName,
+    )
+}
+
+/**
+ * Isolated mini-player host: collects full [PlaybackState] so timer/EQ/buffering
+ * updates only recompose this capsule, never the navigation shell or list screens.
+ */
+@Composable
+private fun FloatingMiniPlayerHost(
+    viewModel: GostViewModel,
+    likedIds: Set<String>,
+    modifier: Modifier = Modifier,
+) {
+    val playback by viewModel.playback.collectAsStateWithLifecycle()
+    FloatingMiniPlayer(
+        playback = playback,
+        positionMsFlow = viewModel.positionMs,
+        isLiked = playback.currentTrack?.let { it.id in likedIds || it.isLiked } ?: false,
+        onExpand = viewModel::openPlayer,
+        onTogglePlayPause = viewModel.player::togglePlayPause,
+        onNext = { viewModel.player.skipNext() },
+        onPrevious = { viewModel.player.skipPrevious() },
+        onToggleLike = { playback.currentTrack?.let(viewModel::toggleLike) },
+        modifier = modifier,
+    )
+}
+
+/**
+ * Isolated full-screen player host: collects the full playback, lyrics, and panel
+ * states only while the player can be shown, keeping the main UI tree unaffected.
+ */
+@Composable
+private fun NowPlayingHost(
+    viewModel: GostViewModel,
+    isPlayerExpanded: Boolean,
+    settings: AudioSettings,
+    likedIds: Set<String>,
+    downloadingIds: Set<String>,
+    onAddToPlaylist: (Track) -> Unit,
+    onShare: (Track) -> Unit,
+) {
+    val playback by viewModel.playback.collectAsStateWithLifecycle()
+    val lyricsState by viewModel.lyricsState.collectAsStateWithLifecycle()
+    val playerPanel by viewModel.playerPanel.collectAsStateWithLifecycle()
+
+    AnimatedVisibility(
+        visible = isPlayerExpanded && playback.currentTrack != null,
+        enter = slideInVertically(initialOffsetY = { it }),
+        exit = slideOutVertically(targetOffsetY = { it }),
+    ) {
+        NowPlayingSheet(
+            playback = playback,
+            positionMsFlow = viewModel.positionMs,
+            settings = settings,
+            lyricsState = lyricsState,
+            activePanel = playerPanel,
+            isLiked = playback.currentTrack?.let { it.id in likedIds || it.isLiked } ?: false,
+            isDownloading = playback.currentTrack?.id in downloadingIds,
+            onDismiss = viewModel::closePlayer,
+            onSelectPanel = viewModel::selectPlayerPanel,
+            onTogglePlayPause = viewModel.player::togglePlayPause,
+            onSeek = viewModel.player::seekTo,
+            onNext = { viewModel.player.skipNext() },
+            onPrevious = { viewModel.player.skipPrevious() },
+            onToggleShuffle = viewModel.player::toggleShuffle,
+            onCycleRepeat = viewModel.player::cycleRepeatMode,
+            onToggleLike = { playback.currentTrack?.let(viewModel::toggleLike) },
+            onToggleDownload = { playback.currentTrack?.let(viewModel::toggleDownload) },
+            onAddToPlaylist = onAddToPlaylist,
+            onSwitchSource = viewModel::openSourceSwitcher,
+            onInspectTrack = viewModel::openInspector,
+            onRefreshLyrics = { t -> viewModel.loadLyricsFor(t, forceRefresh = true) },
+            onCopyFeedback = viewModel::emitMessage,
+            onShare = onShare,
+            onPlayQueueIndex = { idx -> viewModel.playFromList(playback.queue, idx) },
+            onRemoveQueueIndex = viewModel.player::removeFromQueue,
+            onToggleEndlessRadio = viewModel::updateEndlessRadio,
+            onSelectEqPreset = viewModel::selectEqPreset,
+            onUpdateEqBand = viewModel::updateEqBand,
+            onUpdateBassBoost = viewModel::updateBassBoost,
+            onUpdateSpeed = viewModel::updateSpeed,
+            onUpdateCrossfade = viewModel::updateCrossfade,
+            onToggleGapless = viewModel::updateGapless,
+            onToggleAutomix = viewModel::updateAutomix,
+            onToggleKaraoke = viewModel::toggleKaraokeMode,
+            onToggleNormalization = viewModel::toggleNormalization,
+            onTogglePrefetchNext = viewModel::togglePrefetchNext,
+            onSetSleepTimer = viewModel::setSleepTimer,
+            onNudgeLyricsOffset = viewModel::nudgeLyricsOffset,
+            onResetLyricsOffset = viewModel::resetLyricsOffset,
+            onUpdateLyricsScale = viewModel::updateLyricsFontScale,
         )
     }
 }

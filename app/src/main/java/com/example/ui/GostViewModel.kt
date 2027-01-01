@@ -33,6 +33,7 @@ import com.example.data.model.Track
 import com.example.data.model.UserProfile
 import com.example.player.AudioEngineController
 import com.example.player.PlaybackState
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -42,6 +43,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -78,6 +81,17 @@ data class SourceSwitcherState(
     val targetTrack: Track? = null,
     val isLoading: Boolean = false,
     val alternates: List<Track> = emptyList(),
+)
+
+/**
+ * Minimal, stable view of playback consumed by the navigation shell and list screens.
+ * Unlike [PlaybackState], this only changes when the active track or play/pause state
+ * changes — never on sleep-timer seconds, EQ tweaks, buffering, or route updates.
+ */
+@Immutable
+data class PlaybackSnapshot(
+    val currentTrack: Track? = null,
+    val isPlaying: Boolean = false,
 )
 
 class GostViewModel(application: Application) : AndroidViewModel(application) {
@@ -140,7 +154,7 @@ class GostViewModel(application: Application) : AndroidViewModel(application) {
                 )
             }
             .sortedBy { it.title.lowercase() }
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     val libraryArtists: StateFlow<List<LibraryArtist>> = allSavedTracks.map { all ->
         val grouped = LinkedHashMap<String, MutableList<Track>>()
@@ -168,7 +182,7 @@ class GostViewModel(application: Application) : AndroidViewModel(application) {
                 albumCount = albumsCount,
             )
         }.sortedBy { it.name.lowercase() }
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     val playlists: StateFlow<List<Playlist>> = repo.playlistsFlow.stateIn(
         viewModelScope,
@@ -221,7 +235,7 @@ class GostViewModel(application: Application) : AndroidViewModel(application) {
             offlineCount = offline.size,
             fullLengthCount = fullLen,
         )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), ListeningStats())
+    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), ListeningStats())
 
     // Combined scoring: affinity = playCount + (3 if liked else 0)
     val listeningInsights: StateFlow<ListeningInsights> = combine(
@@ -295,7 +309,7 @@ class GostViewModel(application: Application) : AndroidViewModel(application) {
             topRepeatedTracks = repeatCandidates.take(8),
             likedTracks = liked,
         )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), ListeningInsights())
+    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), ListeningInsights())
 
     val player: AudioEngineController = AudioEngineController(
         context = application,
@@ -325,6 +339,13 @@ class GostViewModel(application: Application) : AndroidViewModel(application) {
 
     val playback: StateFlow<PlaybackState> = player.state
     val positionMs: StateFlow<Long> = player.positionMsFlow
+
+    // Stable snapshot for screens & shell: keeps full PlaybackState updates (sleep timer,
+    // equalizer, buffering, output route) from recomposing the entire navigation tree.
+    val playbackSnapshot: StateFlow<PlaybackSnapshot> = player.state
+        .map { PlaybackSnapshot(it.currentTrack, it.isPlaying) }
+        .distinctUntilChanged()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), PlaybackSnapshot())
 
     private val _activeTab = MutableStateFlow(NavTab.HOME)
     val activeTab: StateFlow<NavTab> = _activeTab.asStateFlow()

@@ -553,7 +553,9 @@ class AudioEngineController(
                     requestedAutoplayForTrackId = s.currentTrack.id
                     onNeedMoreTracks(s.currentTrack)
                 }
-                delay(120L)
+                // 200 ms is sub-pixel on the progress bar for typical tracks, but
+                // cuts main-thread MediaPlayer binder calls and clock emissions by ~40%.
+                delay(200L)
             }
         }
     }
