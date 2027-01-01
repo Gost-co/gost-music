@@ -22,6 +22,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -43,7 +44,6 @@ import com.example.data.model.Track
 import com.example.player.PlaybackState
 import com.example.recommend.Mood
 import com.example.recommend.MoodMix
-import com.example.ui.components.CollectionCard
 import com.example.ui.components.HeroPickCard
 import com.example.ui.components.MoodChipRow
 import com.example.ui.components.ShowcaseSectionHeader
@@ -106,8 +106,8 @@ fun RadioScreen(
                     )
                     IconButton(onClick = onOpenSettings, modifier = Modifier.testTag("radio_settings_button")) {
                         Icon(
-                            imageVector = Icons.Rounded.Shuffle,
-                            contentDescription = "Shuffle everything",
+                            imageVector = Icons.Rounded.Settings,
+                            contentDescription = "Settings",
                             tint = AshRose,
                             modifier = Modifier.size(20.dp),
                         )
@@ -326,32 +326,3 @@ private fun EmptyRadioState() {
         }
     }
 }
-
-/** Reusable cover carousel used by the Radio and Library overviews. */
-@Composable
-fun MixCarousel(
-    mixes: List<MoodMix>,
-    accentOf: (Mood) -> Color = { Color(it.accentHex) },
-    onOpen: (MoodMix) -> Unit,
-) {
-    LazyRow(
-        contentPadding = PaddingValues(horizontal = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        items(mixes, key = { it.mood.id }) { mix ->
-            CollectionCard(
-                title = mix.mood.label,
-                subtitle = "${mix.tracks.size} tracks",
-                artworkUrl = mix.tracks.firstOrNull()?.artworkUrl.orEmpty(),
-                onClick = { onOpen(mix) },
-                size = 124.dp,
-            )
-        }
-    }
-}
-
-private val accentPalette = listOf(BloodCrimson, RustGlow, BloodGlow)
-
-/** Small helper so empty states keep the Blood & Rust accent rhythm. */
-@Composable
-fun accentFor(index: Int): Color = accentPalette[index % accentPalette.size]
