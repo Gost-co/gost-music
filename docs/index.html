@@ -344,7 +344,7 @@
               </p>
 
               <div class="download-actions">
-                <a class="btn btn-primary" id="dl-apk-btn" href="https://github.com/Gost-co/gost-music/releases/latest/download/gost-music-debug.apk" download target="_blank" rel="noopener noreferrer">
+                <a class="btn btn-primary" id="dl-apk-btn" href="https://github.com/Gost-co/gost-music/releases/latest" target="_blank" rel="noopener noreferrer">
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <path d="M12 3v12m0 0-4-4m4 4 4-4M4 19h16"/>
                   </svg>
@@ -459,7 +459,7 @@
                 <h3 class="version-name" id="version-name-latest">v1.1.0</h3>
                 <p class="version-meta" id="version-meta-latest">Jan 1, 2027 &middot; versionCode 3 &middot; Android 7.0+ (API 24&ndash;37)</p>
               </div>
-              <a class="btn btn-primary btn-sm" id="version-dl-latest" href="https://github.com/Gost-co/gost-music/releases/latest/download/gost-music-debug.apk" download target="_blank" rel="noopener noreferrer">Download APK</a>
+              <a class="btn btn-primary btn-sm" id="version-dl-latest" href="https://github.com/Gost-co/gost-music/releases/latest" target="_blank" rel="noopener noreferrer">Download APK</a>
             </header>
 
             <div class="version-blocks">
@@ -1020,6 +1020,21 @@
             </summary>
             <div class="faq-body">
               No. Streaming from Audius, Deezer public charts, Radio Browser, Internet Archive, and iTunes — plus synced LRCLIB lyrics and public Spotify / Deezer / YouTube Music playlist imports — all work with zero API keys or logins.
+            </div>
+          </details>
+
+          <details class="faq-item glass reveal">
+            <summary>
+              <span>Why is the APK sometimes called <code>gost-music-debug.apk</code>?</span>
+              <span class="faq-plus" aria-hidden="true">+</span>
+            </summary>
+            <div class="faq-body">
+              The filename tells you how the build was signed. When a release signing key is configured in the
+              repository, CI publishes a normal <code>gost-music.apk</code>. Until that key exists, CI still ships a
+              working build, but it is signed with a throwaway test key and therefore named
+              <code>gost-music-debug.apk</code> so you can tell the difference. Both are the same app &mdash; the
+              debug-signed one is meant for sideloading and testing, and it may need an uninstall before updating,
+              because a different test key signs each build.
             </div>
           </details>
 

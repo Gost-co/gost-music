@@ -55,10 +55,13 @@ jobs:
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
         run: |
           if [ -n "$KEYSTORE_PATH" ] && [ -n "$STORE_PASSWORD" ] && [ -n "$KEY_PASSWORD" ]; then
+            # Real release signing: the download is plain gost-music.apk.
             ./gradlew :app:assembleRelease --stacktrace
             APK_SRC=$(ls app/build/outputs/apk/release/*.apk | head -n 1)
-            APK_NAME="gost-music-release.apk"
+            APK_NAME="gost-music.apk"
+            echo "::notice::Release-signed build published as $APK_NAME"
           else
+            echo "::warning::No signing key configured. Publishing a debug-signed test build (gost-music-debug.apk). Add KEYSTORE_BASE64, STORE_PASSWORD, KEY_PASSWORD and KEY_ALIAS to publish a release-signed gost-music.apk."
             ./gradlew :app:assembleDebug --stacktrace
             APK_SRC=$(ls app/build/outputs/apk/debug/*.apk | head -n 1)
             APK_NAME="gost-music-debug.apk"
@@ -66,6 +69,19 @@ jobs:
           mkdir -p dist
           cp "$APK_SRC" "dist/$APK_NAME"
           (cd dist && sha256sum *.apk > SHA256SUMS.txt)
+          ls -l dist
+
+      - name: Verify APK signature
+        run: |
+          APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner 2>/dev/null | sort -V | tail -n 1)
+          if [ -n "$APKSIGNER" ]; then
+            for apk in dist/*.apk; do
+              echo "Signature of $(basename "$apk"):"
+              "$APKSIGNER" verify --print-certs "$apk" | head -n 5
+            done
+          else
+            echo "apksigner not found; skipping verification"
+          fi
 
       - name: Clean up keystore
         if: always()
