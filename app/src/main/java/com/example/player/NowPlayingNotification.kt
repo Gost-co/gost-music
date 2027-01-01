@@ -40,7 +40,6 @@ class NowPlayingNotification(private val context: Context) {
             override fun onSkipToNext() = PlaybackRemote.onNext()
             override fun onSkipToPrevious() = PlaybackRemote.onPrevious()
             override fun onSeekTo(pos: Long) = PlaybackRemote.onSeek(pos)
-            override fun onSetShuffleMode(shuffleMode: Int) = PlaybackRemote.onToggleShuffle()
         })
         isActive = true
     }
@@ -149,8 +148,7 @@ class NowPlayingNotification(private val context: Context) {
                     PlatformPlaybackState.ACTION_PLAY_PAUSE or
                     PlatformPlaybackState.ACTION_SKIP_TO_NEXT or
                     PlatformPlaybackState.ACTION_SKIP_TO_PREVIOUS or
-                    PlatformPlaybackState.ACTION_SEEK_TO or
-                    PlatformPlaybackState.ACTION_SET_SHUFFLE_MODE
+                    PlatformPlaybackState.ACTION_SEEK_TO
             )
             .setState(
                 if (playback.isPlaying) PlatformPlaybackState.STATE_PLAYING else PlatformPlaybackState.STATE_PAUSED,
@@ -158,13 +156,6 @@ class NowPlayingNotification(private val context: Context) {
                 playback.speed.takeIf { it > 0f } ?: 1f,
             )
             .setBufferedPosition(playback.durationMs.coerceAtLeast(0L))
-            .setShuffleMode(
-                if (playback.shuffleEnabled) {
-                    PlatformPlaybackState.SHUFFLE_MODE_ALL
-                } else {
-                    PlatformPlaybackState.SHUFFLE_MODE_NONE
-                }
-            )
             .build()
         runCatching { session.setPlaybackState(state) }
     }
