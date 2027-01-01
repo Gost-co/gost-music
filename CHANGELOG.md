@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+Nothing yet.
+
+## [1.1.0] - 2027-01-01
+
+BitChord-style shell: on-device Radio and mood mixes, LAN listen-together sync, a rich
+media notification, and a website with direct download, About/contact and live counters.
+
 ### BitChord-style shell, on-device radio and LAN sync
 
 #### New: Radio tab (on-device, no recommendation API)
