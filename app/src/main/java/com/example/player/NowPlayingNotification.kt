@@ -104,14 +104,15 @@ class NowPlayingNotification(private val context: Context) {
             .addAction(action(android.R.drawable.ic_menu_sort_by_size, "Shuffle", PlaybackActionReceiver.ACTION_SHUFFLE))
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            builder.setColorized(true).setColor(ACCENT)
+            builder.setColorized(true)
+            builder.setColor(ACCENT)
         }
-        builder.style(
-            Notification.MediaStyle()
-                .setMediaSession(session.sessionToken)
-                .setShowActionsInCompactView(0, 1, 2)
-        )
-        runCatching { manager.notify(NOTIFICATION_ID, builder.build()) }
+        val mediaStyle = Notification.MediaStyle()
+        mediaStyle.setMediaSession(session.sessionToken)
+        mediaStyle.setShowActionsInCompactView(0, 1, 2)
+        builder.setStyle(mediaStyle)
+        val built: Notification = builder.build()
+        runCatching { manager.notify(NOTIFICATION_ID, built) }
     }
 
     /** Cheap position tick: updates the session only, so the shade seek bar stays live. */
