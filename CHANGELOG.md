@@ -25,6 +25,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - 4-digit per-session pairing code; commands are rejected until paired; state pushes every 1.5 s and on demand, JSON-escaped and built by hand (no new dependency).
 - Settings gains a Connect section ("Listen together", "Connect to PC", "Recommendations — on-device") and a `LanSyncDialog` sheet showing the endpoint, pair code, connected device count and last remote event, plus pointers to BitChord-style desktop clients and the YouPlay web player.
 
+#### Website: live visitor counter
+- Hero now shows a second live pill next to downloads: a **real, global visitor tally** (keyless counting endpoint, one increment per browsing session, total refreshed every 5 minutes and on tab focus). If the endpoint is blocked or offline the pill keeps its `—` placeholder and says "visitor counter unavailable" — it never displays an invented figure.
+- Deliberately not seeded at 1,500: that would tell every visitor something untrue. The tally starts at 0 and is verifiable against the endpoint.
+
 #### Website: live download counter, About section, contact
 - Hero shows a live APK download counter that counts up to the real, GitHub-reported total across every published release asset and refreshes every 90 s (paused while the tab is hidden, instant under `prefers-reduced-motion`). The figure is deliberately **not** seeded with an invented baseline — a fake "1000 downloads" would be a false claim to visitors; with zero downloads it reads "counting from the first install".
 - New `#about` section (what it is / how it stays private / contact) with the maintainer email `amitmishra986077@gmail.com`, a mailto bug-report button, an issues link, and the MIT-license note; `#about` added to the desktop nav, mobile drawer and footer.

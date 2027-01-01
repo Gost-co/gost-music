@@ -218,13 +218,23 @@
               View Source on GitHub
             </a>
           </div>
-          <div class="live-downloads glass" id="live-downloads" aria-live="polite">
-            <span class="live-dot" aria-hidden="true"></span>
-            <div class="live-downloads-text">
-              <strong id="live-download-count">—</strong>
-              <span id="live-download-label">APK downloads counted from GitHub releases</span>
+          <div class="hero-live">
+            <div class="live-downloads glass" id="live-downloads" aria-live="polite">
+              <span class="live-dot" aria-hidden="true"></span>
+              <div class="live-downloads-text">
+                <strong id="live-download-count">—</strong>
+                <span id="live-download-label">APK downloads counted from GitHub releases</span>
+              </div>
+              <span class="live-downloads-meta" id="live-download-meta">loading&hellip;</span>
             </div>
-            <span class="live-downloads-meta" id="live-download-meta">loading&hellip;</span>
+            <div class="live-downloads glass" id="live-visits" aria-live="polite">
+              <span class="live-dot live-dot-rust" aria-hidden="true"></span>
+              <div class="live-downloads-text">
+                <strong id="live-visit-count">—</strong>
+                <span id="live-visit-label">Visitors counted on this site</span>
+              </div>
+              <span class="live-downloads-meta" id="live-visit-meta">live</span>
+            </div>
           </div>
           <div class="hero-meta">
             <span><strong class="meta-version" id="hero-version">v1.0.1</strong></span>
@@ -927,6 +937,7 @@
             <ul class="about-list">
               <li>No recommendation API &mdash; recommendations stay on-device</li>
               <li>No tracking SDKs, no ad IDs, no telemetry upload</li>
+              <li>Site counters are an anonymous page-load tally &mdash; no cookies, no profiles</li>
               <li>Zero API keys: only public, keyless catalogue endpoints</li>
             </ul>
           </article>

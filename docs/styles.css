@@ -1971,6 +1971,29 @@ button {
 }
 
 /* ---------------------------------------------------------------- Live downloads */
+.hero-live {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.hero-live .live-downloads {
+  margin-top: 0;
+}
+
+.live-dot-rust {
+  background: var(--rust, #c85a32);
+  box-shadow: 0 0 0 0 rgba(200, 90, 50, 0.55);
+  animation-name: live-pulse-rust;
+}
+
+@keyframes live-pulse-rust {
+  0% { box-shadow: 0 0 0 0 rgba(200, 90, 50, 0.55); }
+  70% { box-shadow: 0 0 0 9px rgba(200, 90, 50, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(200, 90, 50, 0); }
+}
+
 .live-downloads {
   display: inline-flex;
   align-items: center;
@@ -2163,7 +2186,8 @@ button {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .live-dot {
+  .live-dot,
+  .live-dot-rust {
     animation: none;
   }
 }

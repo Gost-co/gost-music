@@ -93,12 +93,105 @@
     }
   }
 
-  function startDownloadPolling() {
+  // ---------------------------------------------------------------- Live visitors
+  // A real, global tally: the page calls a keyless counting endpoint once per browsing
+  // session and then only reads the total. Nothing is seeded or inflated — if the endpoint
+  // is unreachable the pill keeps its "—" placeholder instead of a made-up number.
+  const VISITS_ENDPOINT = "https://abacus.jasoncameron.dev";
+  const VISITS_NAMESPACE = "gost-music";
+  const VISITS_KEY = "site-visits";
+  const VISITS_SESSION_KEY = "gost-visit-counted";
+  let lastVisitTotal = 0;
+
+  function visitSessionStore() {
+    try {
+      return window.sessionStorage || null;
+    } catch {
+      return null;
+    }
+  }
+
+  function alreadyCounted() {
+    const store = visitSessionStore();
+    if (!store) return false;
+    try {
+      return store.getItem(VISITS_SESSION_KEY) === "1";
+    } catch {
+      return false;
+    }
+  }
+
+  function markCounted() {
+    const store = visitSessionStore();
+    if (!store) return;
+    try {
+      store.setItem(VISITS_SESSION_KEY, "1");
+    } catch {
+      /* private mode: the count simply increments again next reload */
+    }
+  }
+
+  function renderVisits(total) {
+    const countEl = $("live-visit-count");
+    if (!countEl) return;
+    if (!Number.isFinite(total) || total < 0) return;
+    animateCount(countEl, lastVisitTotal, total);
+    lastVisitTotal = total;
+    const labelEl = $("live-visit-label");
+    if (labelEl) {
+      labelEl.textContent = total > 0
+        ? "Visitors counted on this site"
+        : "Be the first counted visitor";
+    }
+    const metaEl = $("live-visit-meta");
+    if (metaEl) metaEl.textContent = "live";
+  }
+
+  async function loadVisits() {
+    const countEl = $("live-visit-count");
+    if (!countEl) return;
+    const counted = alreadyCounted();
+    const url = counted
+      ? `${VISITS_ENDPOINT}/get/${VISITS_NAMESPACE}/${VISITS_KEY}`
+      : `${VISITS_ENDPOINT}/hit/${VISITS_NAMESPACE}/${VISITS_KEY}`;
+    try {
+      const res = await fetch(url, { headers: { Accept: "application/json" }, cache: "no-store" });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      const value = Number(data && (data.value !== undefined ? data.value : data.count));
+      if (!Number.isFinite(value)) throw new Error("unexpected payload");
+      if (!counted) markCounted();
+      renderVisits(value);
+    } catch {
+      if (countEl.textContent === "\u2014") {
+        const labelEl = $("live-visit-label");
+        if (labelEl) labelEl.textContent = "Visitor counter unavailable";
+        const metaEl = $("live-visit-meta");
+        if (metaEl) metaEl.textContent = "offline";
+      }
+    }
+  }
+
+  const VISITS_TICK_MS = 300000;
+  let visitsTimer = null;
+
+  function startLivePolling() {
     if (downloadsTimer) return;
     downloadsTimer = setInterval(() => {
       if (document.hidden) return;
       loadLatestRelease();
     }, DOWNLOADS_TICK_MS);
+    // Reads are cheap, writes happen once per session; a slow refresh keeps the tally fresh
+    // without hammering the endpoint from every open tab.
+    visitsTimer = setInterval(() => {
+      if (document.hidden) return;
+      loadVisits();
+    }, VISITS_TICK_MS);
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) return;
+      loadLatestRelease();
+      loadVisits();
+    });
   }
 
   // One-line "why download" note per tag, shown next to the version in the drawer.
@@ -559,5 +652,6 @@
   renderEqControls();
   drawEqCurve();
   loadLatestRelease();
-  startDownloadPolling();
+  loadVisits();
+  startLivePolling();
 })();
