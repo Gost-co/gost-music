@@ -45,7 +45,17 @@ jobs:
         run: chmod +x gradlew
 
       - name: Run unit & Robolectric tests
-        run: ./gradlew :app:testDebugUnitTest --stacktrace
+        run: |
+          set -o pipefail
+          ./gradlew :app:testDebugUnitTest --stacktrace 2>&1 | tee gradle-test.log
+
+      - name: Surface Gradle errors as annotations
+        if: failure()
+        run: |
+          grep -hE "^(e: |w: )|error:|FAILED|Compilation error|Unresolved reference" gradle-test.log 2>/dev/null \
+            | sort -u | head -40 | while IFS= read -r line; do
+              echo "::error::${line}"
+            done
 
       - name: Build Debug APK
         run: ./gradlew :app:assembleDebug --stacktrace
