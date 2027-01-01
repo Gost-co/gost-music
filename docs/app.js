@@ -196,6 +196,7 @@
 
   // One-line "why download" note per tag, shown next to the version in the drawer.
   const WHY_DOWNLOAD = {
+    "v1.1.0": "On-device Radio, LAN listen-together, rich notification, new Library & Explore",
     "v1.0.1": "Smoother 120 fps UI, tablet/desktop layout, low-RAM fallbacks",
     "v1.0.0": "First open-source release: zero-key streaming, offline vault, EQ",
   };

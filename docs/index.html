@@ -437,7 +437,6 @@
       </div>
     </section>
 
-
     <!-- Version History, Download Reasons & Roadmap -->
     <section class="section" id="versions">
       <div class="container">
@@ -451,44 +450,53 @@
 
         <div class="version-grid">
           <!-- v1.0.1 -->
-          <article class="version-card glass reveal" id="version-card-next" style="border-color: rgba(255,56,90,0.35);">
-            <div class="version-head">
-              <div>
-                <h3 class="version-name">v1.1.0 <span class="version-badge">In development</span></h3>
-                <p class="version-meta">Unreleased &middot; on <code>main</code> branch, verified by CI</p>
-              </div>
-            </div>
-            <div class="version-cols">
-              <div class="version-col">
-                <h4>Why download it</h4>
-                <ul class="version-list">
-                  <li>A whole new Radio tab: mood stations, Top Picks and Recents ranked on-device — no recommendation API, no account.</li>
-                  <li>Listen together / Connect to PC over your own Wi-Fi with a 4-digit pair code; off by default.</li>
-                  <li>Library opens with "Your listening experience" stat cards, Downloads &amp; Local music rows, and Playlists / Artists carousels.</li>
-                  <li>Explore rebuilt as a 30-tile mood, region and genre grid.</li>
-                  <li>A rich media notification with a live seek bar, favourite star and shuffle, plus lock-screen and headset controls.</li>
-                  <li>Direct APK download from this site — one tap, no release page detour.</li>
-                </ul>
-              </div>
-              <div class="version-col">
-                <h4>What we fixed</h4>
-                <ul class="version-list">
-                  <li>"1 songs" now reads "1 song" across Library counts.</li>
-                  <li>Recommendation scoring moved off the main thread, cached by <code>distinctUntilChanged</code>.</li>
-                  <li>New shelves reuse cached artwork and avoid extra LaunchedEffects, keeping scroll FPS at the v1.0.1 level.</li>
-                </ul>
-              </div>
-            </div>
-          </article>
+          
 
           <article class="version-card glass reveal" id="version-card-latest">
             <header class="version-head">
               <div class="version-head-text">
                 <span class="version-badge version-badge-latest">Latest &middot; Recommended</span>
-                <h3 class="version-name" id="version-name-latest">v1.0.1</h3>
-                <p class="version-meta" id="version-meta-latest">Jan 1, 2027 &middot; versionCode 2 &middot; Android 7.0+ (API 24&ndash;37)</p>
+                <h3 class="version-name" id="version-name-latest">v1.1.0</h3>
+                <p class="version-meta" id="version-meta-latest">Jan 1, 2027 &middot; versionCode 3 &middot; Android 7.0+ (API 24&ndash;37)</p>
               </div>
-              <a class="btn btn-primary btn-sm" id="version-dl-latest" href="https://github.com/Gost-co/gost-music/releases/latest" target="_blank" rel="noopener noreferrer">Download APK</a>
+              <a class="btn btn-primary btn-sm" id="version-dl-latest" href="https://github.com/Gost-co/gost-music/releases/latest/download/gost-music-debug.apk" download target="_blank" rel="noopener noreferrer">Download APK</a>
+            </header>
+
+            <div class="version-blocks">
+              <div class="version-block">
+                <h4><span class="dot dot-why" aria-hidden="true"></span>Why you should download it</h4>
+                <ul>
+                  <li><strong>A Radio tab that works offline.</strong> Mood stations, Top Picks and Recents are ranked on your phone from your own plays, likes and offline vault &mdash; no recommendation API, no account, no upload.</li>
+                  <li><strong>Listen together / Connect to PC.</strong> The phone hosts a tiny endpoint on your Wi-Fi, pairs with a 4-digit code and accepts play/pause/next/seek from a desktop or web companion. Off by default, nothing leaves the LAN.</li>
+                  <li><strong>A Library that opens with your numbers.</strong> Minutes listened, top song and top artist cards, Downloads &amp; Local music rows, Playlists and Artists carousels &mdash; all from local history.</li>
+                  <li><strong>Explore rebuilt.</strong> 30 mood, region and genre tiles (Chill to Desi hip-hop, Bengali, Bhojpuri, Carnatic&hellip;) in a 3-column grid.</li>
+                  <li><strong>Real notification controls.</strong> Source and quality, live seek bar, favourite star, shuffle, plus lock-screen, headset and Bluetooth keys.</li>
+                  <li><strong>One-tap download.</strong> This site now serves the APK directly, with a live download and visitor counter you can verify.</li>
+                </ul>
+              </div>
+              <div class="version-block">
+                <h4><span class="dot dot-fix" aria-hidden="true"></span>What we fixed</h4>
+                <ul>
+                  <li>&ldquo;1 songs&rdquo; now reads &ldquo;1 song&rdquo; in every Library count.</li>
+                  <li>Radio no longer relies on a conditional <code>remember</code> that could show another mood's tracks, and falls back to the first mix instead of an empty list.</li>
+                  <li>LAN sync now requires the pairing code for <em>every</em> command &mdash; an unrelated device on the Wi-Fi can no longer read what is playing.</li>
+                  <li>The member-since card no longer claims today's date when there is no play history.</li>
+                  <li>Stale release-drawer copy, empty-release DOM guards, and background-tab timers on the site.</li>
+                  <li>Recommendation scoring runs off the main thread, and new shelves reuse cached artwork so scroll FPS stays at the v1.0.1 level.</li>
+                  <li>New JVM tests (9 cases) lock down ranking, determinism, mood matching and pluralisation on every CI build.</li>
+                </ul>
+              </div>
+            </div>
+          </article>
+
+          <article class="version-card glass reveal" id="version-card-1-0-1">
+            <header class="version-head">
+              <div class="version-head-text">
+                <span class="version-badge">Previous release</span>
+                <h3 class="version-name">v1.0.1</h3>
+                <p class="version-meta">Jan 1, 2027 &middot; versionCode 2 &middot; superseded by v1.1.0</p>
+              </div>
+              <a class="btn btn-glass btn-sm" href="https://github.com/Gost-co/gost-music/releases/tag/v1.0.1" target="_blank" rel="noopener noreferrer">View v1.0.1</a>
             </header>
 
             <div class="version-blocks">
