@@ -158,7 +158,7 @@ fun LibraryScreen(
     onSwitchSource: (Track) -> Unit,
     onInspectTrack: (Track) -> Unit,
     insights: ListeningInsights = ListeningInsights(),
-    topArtist: String = "\u2014",
+    topArtist: String = "-",
     memberSince: String = "",
     localTrackCount: Int = 0,
 ) {
