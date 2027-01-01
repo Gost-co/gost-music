@@ -310,7 +310,13 @@
       if (apk) {
         $("spec-size").textContent = formatBytes(apk.size);
         $("dl-apk-btn").href = apk.browser_download_url;
-        $("dl-apk-label").textContent = `Direct download ${apk.name}`;
+        $("dl-apk-label").textContent = "Direct download APK";
+        // The file name lives in the tooltip / specs row instead of shouting "debug" in the CTA.
+        $("dl-apk-btn").setAttribute("title", `${apk.name} · ${formatBytes(apk.size)}`);
+        const signingEl = $("spec-signing");
+        if (signingEl) {
+          signingEl.textContent = /debug/i.test(apk.name) ? "Test-signed · sideload" : "Release-signed";
+        }
         $("hero-download-btn").href = apk.browser_download_url;
         $("hero-download-btn").setAttribute("target", "_blank");
         $("hero-download-btn").setAttribute("rel", "noopener noreferrer");
@@ -339,7 +345,8 @@
       const versionDl = $("version-dl-latest");
       if (versionDl) {
         versionDl.href = apk ? apk.browser_download_url : latest.html_url || FALLBACK_RELEASES_URL;
-        versionDl.textContent = apk ? `Download ${apk.name}` : `Download ${tag}`;
+        versionDl.textContent = "Download APK";
+        if (apk) versionDl.setAttribute("title", `${apk.name} · ${formatBytes(apk.size)}`);
       }
 
       const summary = stripMarkdownSummary(latest.body);

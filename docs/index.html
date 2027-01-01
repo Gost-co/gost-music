@@ -68,7 +68,7 @@
         "operatingSystem": "Android 7.0+ (API 24-37)",
         "applicationCategory": "MultimediaApplication",
         "applicationSubCategory": "Music Player",
-        "softwareVersion": "1.0.1",
+        "softwareVersion": "1.1.0",
         "isAccessibleForFree": true,
         "license": "https://opensource.org/licenses/MIT",
         "url": "https://gost-co.github.io/gost-music/",
@@ -212,7 +212,7 @@
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M12 3v12m0 0-4-4m4 4 4-4M4 19h16"/>
               </svg>
-              <span id="hero-download-label">Download APK &middot; v1.0.1</span>
+              <span id="hero-download-label">Download APK &middot; v1.1.0</span>
             </a>
             <a class="btn btn-glass" id="hero-github-btn" href="https://github.com/Gost-co/gost-music" target="_blank" rel="noopener noreferrer">
               View Source on GitHub
@@ -237,7 +237,7 @@
             </div>
           </div>
           <div class="hero-meta">
-            <span><strong class="meta-version" id="hero-version">v1.0.1</strong></span>
+            <span><strong class="meta-version" id="hero-version">v1.1.0</strong></span>
             <span>Android 7.0+ (API 24–37)</span>
             <span>MIT License</span>
             <span>Zero API Keys</span>
@@ -335,7 +335,7 @@
           <div class="download-top">
             <div>
               <div class="version-row">
-                <span class="version-tag" id="dl-version-tag">v1.0.1</span>
+                <span class="version-tag" id="dl-version-tag">v1.1.0</span>
                 <span class="channel-label" id="dl-status-label">Latest Stable Release</span>
               </div>
               <h3 class="download-heading" id="dl-heading">Gost Music for Android</h3>
@@ -367,11 +367,11 @@
             <div class="release-specs" aria-label="Release specifications">
               <div class="spec-item">
                 <span class="spec-label">Version</span>
-                <span class="spec-value" id="spec-version">1.0.1</span>
+                <span class="spec-value" id="spec-version">1.1.0</span>
               </div>
               <div class="spec-item">
                 <span class="spec-label">Released</span>
-                <span class="spec-value" id="spec-date">Dec 31, 2026</span>
+                <span class="spec-value" id="spec-date">Jan 1, 2027</span>
               </div>
               <div class="spec-item">
                 <span class="spec-label">APK Size</span>
@@ -384,6 +384,11 @@
               <div class="spec-item">
                 <span class="spec-label">Downloads</span>
                 <span class="spec-value" id="spec-downloads">—</span>
+              </div>
+
+              <div class="spec-item">
+                <span class="spec-label">Signing</span>
+                <span class="spec-value" id="spec-signing">Test-signed</span>
               </div>
               <div class="spec-item">
                 <span class="spec-label">Package</span>
@@ -426,7 +431,7 @@
             <div class="history-list" id="history-list">
               <div class="history-row">
                 <div class="history-row-meta">
-                  <span class="history-ver">v1.0.1</span>
+                  <span class="history-ver">v1.1.0</span>
                   <span class="history-date">Initial open-source release</span>
                 </div>
                 <a class="btn btn-glass btn-sm" href="https://github.com/Gost-co/gost-music/releases" target="_blank" rel="noopener noreferrer">View on GitHub</a>
@@ -573,7 +578,7 @@
               <span class="roadmap-status status-next">Next patch</span>
               <div>
                 <h4>Properly signed release APK</h4>
-                <p>v1.0.1 ships debug-signed because no keystore secrets exist yet. Adding <code>KEYSTORE_BASE64</code>, <code>STORE_PASSWORD</code>, <code>KEY_PASSWORD</code> and <code>KEY_ALIAS</code> makes CI publish a signed <code>gost-music-release.apk</code> &mdash; smaller, faster and update-safe.</p>
+                <p>v1.1.0 is still signed with a throwaway CI key, so new versions need an uninstall before installing. Adding <code>KEYSTORE_BASE64</code>, <code>STORE_PASSWORD</code>, <code>KEY_PASSWORD</code> and <code>KEY_ALIAS</code> makes CI publish a release-signed <code>gost-music.apk</code> &mdash; direct updates, no uninstall.</p>
               </div>
             </li>
             <li class="roadmap-item">
@@ -1025,16 +1030,15 @@
 
           <details class="faq-item glass reveal">
             <summary>
-              <span>Why is the APK sometimes called <code>gost-music-debug.apk</code>?</span>
+              <span>Why does the download say &ldquo;test-signed&rdquo;?</span>
               <span class="faq-plus" aria-hidden="true">+</span>
             </summary>
             <div class="faq-body">
-              The filename tells you how the build was signed. When a release signing key is configured in the
-              repository, CI publishes a normal <code>gost-music.apk</code>. Until that key exists, CI still ships a
-              working build, but it is signed with a throwaway test key and therefore named
-              <code>gost-music-debug.apk</code> so you can tell the difference. Both are the same app &mdash; the
-              debug-signed one is meant for sideloading and testing, and it may need an uninstall before updating,
-              because a different test key signs each build.
+              It tells you how the build was signed, not which app you are getting. With a release signing key
+              configured in the repository, CI publishes a release-signed <code>gost-music.apk</code> that updates
+              normally. Until that key exists, CI still ships a fully working build &mdash; but signed with a
+              throwaway test key, so the file carries a <code>-debug</code> suffix and Android treats each build as a
+              different publisher: uninstall the previous version before installing the new one.
             </div>
           </details>
 
