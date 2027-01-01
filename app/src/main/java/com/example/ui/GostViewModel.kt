@@ -32,6 +32,8 @@ import com.example.data.model.ThemePreset
 import com.example.data.model.Track
 import com.example.data.model.UserProfile
 import com.example.player.AudioEngineController
+import com.example.player.NowPlayingNotification
+import com.example.player.PlaybackRemote
 import com.example.player.PlaybackState
 import com.example.recommend.LocalRecommender
 import com.example.recommend.Mood
@@ -512,6 +514,42 @@ class GostViewModel(application: Application) : AndroidViewModel(application) {
     private val _lanSyncToast = MutableStateFlow<String?>(null)
     val lanSyncToast: StateFlow<String?> = _lanSyncToast.asStateFlow()
 
+    // ---------------------------------------------------------------------------------
+    // Rich media notification: title/artist, source-quality subtitle, live seek bar and
+    // five working actions (prev, play/pause, next, favourite, shuffle).
+    // ---------------------------------------------------------------------------------
+
+    private val nowPlayingNotification = NowPlayingNotification(getApplication<Application>())
+
+    private fun bindPlaybackNotification() {
+        PlaybackRemote.onTogglePlayPause = { player.togglePlayPause() }
+        PlaybackRemote.onNext = { player.skipNext() }
+        PlaybackRemote.onPrevious = { player.skipPrevious() }
+        PlaybackRemote.onSeek = { position -> player.seekTo(position) }
+        PlaybackRemote.onToggleShuffle = { player.toggleShuffle() }
+        PlaybackRemote.onToggleFavorite = { player.state.value.currentTrack?.let(::toggleLike) }
+
+        viewModelScope.launch {
+            combine(player.state, likedIds) { playback, likes ->
+                val track = playback.currentTrack
+                playback to (track != null && (track.id in likes || track.isLiked))
+            }.collect { (playback, favorite) ->
+                nowPlayingNotification.update(playback, favorite, positionMs.value)
+            }
+        }
+        // One cheap session-only tick per second keeps the shade's seek bar moving without
+        // re-posting the notification.
+        viewModelScope.launch {
+            while (true) {
+                val playback = player.state.value
+                if (playback.isPlaying && playback.currentTrack != null) {
+                    nowPlayingNotification.updateProgress(positionMs.value)
+                }
+                delay(1_000L)
+            }
+        }
+    }
+
     private var lanSyncTicker: Job? = null
 
     fun openLanSync() {
@@ -666,6 +704,7 @@ class GostViewModel(application: Application) : AndroidViewModel(application) {
                 )
             }
         }
+        bindPlaybackNotification()
         refreshHome()
         refreshCacheSize()
         viewModelScope.launch {
@@ -1470,6 +1509,8 @@ class GostViewModel(application: Application) : AndroidViewModel(application) {
     fun emitMessage(msg: String) { _messages.tryEmit(msg) }
 
     override fun onCleared() {
+        PlaybackRemote.clear()
+        nowPlayingNotification.release()
         stopLanSync()
         lanSync.close()
         player.release()

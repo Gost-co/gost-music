@@ -4,6 +4,8 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- Rich media notification (controls + seek bar in the shade / lock screen). -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <!-- ChromeOS / desktop / tablets: install and run full-window without a touchscreen,
          and declare first-class support for large + xlarge screens. -->
@@ -34,6 +36,11 @@
         android:usesCleartextTraffic="false">
         <!-- configChanges keeps the same activity (and Compose state) while a desktop or
              foldable window is dragged/resized instead of recreating it. -->
+        <!-- Notification action buttons (prev / play-pause / next / star / shuffle). -->
+        <receiver
+            android:name=".player.PlaybackActionReceiver"
+            android:exported="false" />
+
         <activity
             android:name=".MainActivity"
             android:exported="true"
