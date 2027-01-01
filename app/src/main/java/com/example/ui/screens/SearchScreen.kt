@@ -88,7 +88,7 @@ fun SearchScreen(
     onInspectTrack: (Track) -> Unit,
 ) {
     val focusManager = LocalFocusManager.current
-    val genreRows = remember(genres) { genres.chunked(2) }
+    val genreRows = remember(genres) { genres.chunked(3) }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -265,7 +265,7 @@ fun SearchScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp, vertical = 6.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     pair.forEach { genre ->
                         val accent = remember(genre.accentHex) { Color(genre.accentHex) }

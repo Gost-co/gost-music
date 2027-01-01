@@ -39,6 +39,161 @@
     return cleaned.length > 220 ? `${cleaned.slice(0, 217)}…` : cleaned;
   }
 
+  // ---------------------------------------------------------------- Live downloads
+  // The number shown is the real sum of `download_count` across every published APK in this
+  // repository's GitHub releases — no invented baseline, no inflated "trust" figure.
+  const DOWNLOADS_TICK_MS = 90000;
+  let downloadsTimer = null;
+  let lastDownloadTotal = 0;
+
+  function prefersReducedMotion() {
+    return !!window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  }
+
+  function formatCount(n) {
+    if (!Number.isFinite(n) || n < 0) return "\u2014";
+    return n.toLocaleString("en-US");
+  }
+
+  function animateCount(el, from, to, duration = 1100) {
+    if (!el) return;
+    if (prefersReducedMotion() || duration <= 0 || from === to) {
+      el.textContent = formatCount(to);
+      return;
+    }
+    const start = performance.now();
+    const step = (now) => {
+      const t = Math.min(1, (now - start) / duration);
+      const eased = 1 - Math.pow(1 - t, 3);
+      el.textContent = formatCount(Math.round(from + (to - from) * eased));
+      if (t < 1) requestAnimationFrame(step);
+      else el.textContent = formatCount(to);
+    };
+    requestAnimationFrame(step);
+  }
+
+  function renderDownloadCounter(total, releaseCount) {
+    const countEl = $("live-download-count");
+    if (!countEl) return;
+    const value = Number.isFinite(total) && total >= 0 ? total : 0;
+    animateCount(countEl, lastDownloadTotal, value);
+    lastDownloadTotal = value;
+    const labelEl = $("live-download-label");
+    if (labelEl) {
+      labelEl.textContent = value > 0
+        ? "APK downloads, counted from GitHub releases"
+        : "Counting from the first install \u2014 no invented numbers";
+    }
+    const metaEl = $("live-download-meta");
+    if (metaEl) {
+      const rel = releaseCount > 0
+        ? `${releaseCount} release${releaseCount === 1 ? "" : "s"}`
+        : "live";
+      metaEl.textContent = value > 0 ? `live \u00b7 ${rel}` : "live";
+    }
+  }
+
+  // ---------------------------------------------------------------- Live visitors
+  // A real, global tally: the page calls a keyless counting endpoint once per browsing
+  // session and then only reads the total. Nothing is seeded or inflated — if the endpoint
+  // is unreachable the pill keeps its "—" placeholder instead of a made-up number.
+  const VISITS_ENDPOINT = "https://abacus.jasoncameron.dev";
+  const VISITS_NAMESPACE = "gost-music";
+  const VISITS_KEY = "site-visits";
+  const VISITS_SESSION_KEY = "gost-visit-counted";
+  let lastVisitTotal = 0;
+
+  function visitSessionStore() {
+    try {
+      return window.sessionStorage || null;
+    } catch {
+      return null;
+    }
+  }
+
+  function alreadyCounted() {
+    const store = visitSessionStore();
+    if (!store) return false;
+    try {
+      return store.getItem(VISITS_SESSION_KEY) === "1";
+    } catch {
+      return false;
+    }
+  }
+
+  function markCounted() {
+    const store = visitSessionStore();
+    if (!store) return;
+    try {
+      store.setItem(VISITS_SESSION_KEY, "1");
+    } catch {
+      /* private mode: the count simply increments again next reload */
+    }
+  }
+
+  function renderVisits(total) {
+    const countEl = $("live-visit-count");
+    if (!countEl) return;
+    if (!Number.isFinite(total) || total < 0) return;
+    animateCount(countEl, lastVisitTotal, total);
+    lastVisitTotal = total;
+    const labelEl = $("live-visit-label");
+    if (labelEl) {
+      labelEl.textContent = total > 0
+        ? "Visitors counted on this site"
+        : "Be the first counted visitor";
+    }
+    const metaEl = $("live-visit-meta");
+    if (metaEl) metaEl.textContent = "live";
+  }
+
+  async function loadVisits() {
+    const countEl = $("live-visit-count");
+    if (!countEl) return;
+    const counted = alreadyCounted();
+    const url = counted
+      ? `${VISITS_ENDPOINT}/get/${VISITS_NAMESPACE}/${VISITS_KEY}`
+      : `${VISITS_ENDPOINT}/hit/${VISITS_NAMESPACE}/${VISITS_KEY}`;
+    try {
+      const res = await fetch(url, { headers: { Accept: "application/json" }, cache: "no-store" });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      const value = Number(data && (data.value !== undefined ? data.value : data.count));
+      if (!Number.isFinite(value)) throw new Error("unexpected payload");
+      if (!counted) markCounted();
+      renderVisits(value);
+    } catch {
+      if (countEl.textContent === "\u2014") {
+        const labelEl = $("live-visit-label");
+        if (labelEl) labelEl.textContent = "Visitor counter unavailable";
+        const metaEl = $("live-visit-meta");
+        if (metaEl) metaEl.textContent = "offline";
+      }
+    }
+  }
+
+  const VISITS_TICK_MS = 300000;
+  let visitsTimer = null;
+
+  function startLivePolling() {
+    if (downloadsTimer) return;
+    downloadsTimer = setInterval(() => {
+      if (document.hidden) return;
+      loadLatestRelease();
+    }, DOWNLOADS_TICK_MS);
+    // Reads are cheap, writes happen once per session; a slow refresh keeps the tally fresh
+    // without hammering the endpoint from every open tab.
+    visitsTimer = setInterval(() => {
+      if (document.hidden) return;
+      loadVisits();
+    }, VISITS_TICK_MS);
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) return;
+      loadLatestRelease();
+      loadVisits();
+    });
+  }
+
   // One-line "why download" note per tag, shown next to the version in the drawer.
   const WHY_DOWNLOAD = {
     "v1.0.1": "Smoother 120 fps UI, tablet/desktop layout, low-RAM fallbacks",
@@ -68,7 +223,7 @@
     const count = $("history-count");
     if (!list || !count) return;
     if (!releases.length) {
-      count.textContent = "v1.0.1 coming soon";
+      count.textContent = "No tagged releases yet";
       return;
     }
     count.textContent = `${releases.length} ${releases.length === 1 ? "release" : "releases"}`;
@@ -125,8 +280,10 @@
       if (!res.ok) return;
       const releases = await res.json();
       if (!Array.isArray(releases) || releases.length === 0) {
-        $("dl-status-label").textContent = "Build Ready on GitHub Actions";
-        $("history-count").textContent = "No tagged releases yet";
+        const statusEl = $("dl-status-label");
+        if (statusEl) statusEl.textContent = "Build Ready on GitHub Actions";
+        const historyCountEl = $("history-count");
+        if (historyCountEl) historyCountEl.textContent = "No tagged releases yet";
         return;
       }
 
@@ -138,6 +295,8 @@
         const assets = Array.isArray(r.assets) ? r.assets : [];
         return sum + assets.filter((a) => /\.apk$/i.test(a.name)).reduce((s, a) => s + (a.download_count || 0), 0);
       }, 0);
+      const publishedReleases = releases.filter((r) => !r.draft);
+      renderDownloadCounter(totalDownloads, publishedReleases.length);
 
       $("hero-version").textContent = tag;
       $("hero-download-label").textContent = `Download APK · ${tag}`;
@@ -150,7 +309,7 @@
       if (apk) {
         $("spec-size").textContent = formatBytes(apk.size);
         $("dl-apk-btn").href = apk.browser_download_url;
-        $("dl-apk-label").textContent = `Download ${apk.name}`;
+        $("dl-apk-label").textContent = `Direct download ${apk.name}`;
         $("hero-download-btn").href = apk.browser_download_url;
         $("hero-download-btn").setAttribute("target", "_blank");
         $("hero-download-btn").setAttribute("rel", "noopener noreferrer");
@@ -373,7 +532,7 @@
   }
 
   setInterval(() => {
-    if (!playing) return;
+    if (!playing || document.hidden) return;
     pct = (pct + 0.45) % 100;
     syncPlayerUI();
   }, 1000);
@@ -493,4 +652,6 @@
   renderEqControls();
   drawEqCurve();
   loadLatestRelease();
+  loadVisits();
+  startLivePolling();
 })();

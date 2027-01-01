@@ -45,7 +45,19 @@ jobs:
         run: chmod +x gradlew
 
       - name: Run unit & Robolectric tests
-        run: ./gradlew :app:testDebugUnitTest --stacktrace
+        run: |
+          set -o pipefail
+          ./gradlew :app:testDebugUnitTest --stacktrace 2>&1 | tee /tmp/gradle-test.log
+        continue-on-error: false
+
+      - name: Report compile errors as annotations
+        if: failure()
+        run: |
+          # Kotlin/Javac errors only exist in the (unreadable) job log, so surface the first
+          # few as workflow annotations — they are readable through the checks API.
+          LC_ALL=C grep -a -m 12 -E "^(e: |w: .*\.kt:.*error)|error: |FAILURE:|What went wrong" /tmp/gradle-test.log | sed -e 's/\/home\/runner\/work\/gost-music\/gost-music\///' -e 's|file://||' | while IFS= read -r line; do
+            echo "::error::$line"
+          done
 
       - name: Build Debug APK
         run: ./gradlew :app:assembleDebug --stacktrace

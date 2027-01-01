@@ -28,11 +28,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.LibraryMusic
 import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.Radio
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.Radio
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -81,7 +83,11 @@ import com.example.ui.components.LiquidGlassSurface
 import com.example.ui.screens.AddToPlaylistDialog
 import com.example.ui.screens.CreatePlaylistDialog
 import com.example.ui.screens.EditPlaylistDialog
+import com.example.data.model.HistoryItem
+import com.example.data.model.LibraryFilter
 import com.example.ui.screens.HomeScreen
+import com.example.ui.screens.LanSyncDialog
+import com.example.ui.screens.RadioScreen
 import com.example.ui.screens.ImportPlaylistSheet
 import com.example.ui.screens.LibraryScreen
 import com.example.ui.screens.ListeningInsightsSheet
@@ -152,6 +158,10 @@ fun GostMusicRoot(
     val downloadingIds by viewModel.downloadingIds.collectAsStateWithLifecycle()
     val batchDownloadLabel by viewModel.batchDownloadLabel.collectAsStateWithLifecycle()
     val isSyncingPlaylist by viewModel.isSyncingPlaylist.collectAsStateWithLifecycle()
+    val recommendationFeed by viewModel.recommendationFeed.collectAsStateWithLifecycle()
+    val lanSyncState by viewModel.lanSyncState.collectAsStateWithLifecycle()
+    val listeningInsights by viewModel.listeningInsights.collectAsStateWithLifecycle()
+    val localTracks by viewModel.localTracks.collectAsStateWithLifecycle()
 
     var showCreatePlaylist by remember { mutableStateOf(false) }
     var editingPlaylist by remember { mutableStateOf<Playlist?>(null) }
@@ -406,6 +416,12 @@ fun GostMusicRoot(
                                 onShare = ::shareTrack,
                                 onSwitchSource = viewModel::openSourceSwitcher,
                                 onInspectTrack = viewModel::openInspector,
+                                recommendationFeed = recommendationFeed,
+                                onSelectMood = viewModel::selectMood,
+                                onOpenHistory = {
+                                    viewModel.selectLibraryFilter(LibraryFilter.HISTORY)
+                                    viewModel.selectTab(NavTab.LIBRARY)
+                                },
                             )
 
                             NavTab.SEARCH -> SearchScreen(
@@ -428,6 +444,27 @@ fun GostMusicRoot(
                                 onShare = ::shareTrack,
                                 onSwitchSource = viewModel::openSourceSwitcher,
                                 onInspectTrack = viewModel::openInspector,
+                            )
+
+                            NavTab.RADIO -> RadioScreen(
+                                mixes = recommendationFeed.mixes,
+                                selectedMoodId = recommendationFeed.selectedMoodId,
+                                selectedMoodTracks = recommendationFeed.selectedMoodTracks,
+                                playwright = recommendationFeed.recents,
+                                playback = screenPlayback,
+                                likedIds = likedIds,
+                                downloadingIds = downloadingIds,
+                                bottomPadding = contentBottom,
+                                onSelectMood = viewModel::selectMood,
+                                onPlayFromList = viewModel::playFromList,
+                                onToggleLike = viewModel::toggleLike,
+                                onPlayNext = viewModel::playNext,
+                                onAddToPlaylist = { addToPlaylistTrack = it },
+                                onToggleDownload = viewModel::toggleDownload,
+                                onShare = ::shareTrack,
+                                onSwitchSource = viewModel::openSourceSwitcher,
+                                onInspectTrack = viewModel::openInspector,
+                                onOpenSettings = viewModel::openSettings,
                             )
 
                             NavTab.LIBRARY -> LibraryScreen(
@@ -494,6 +531,10 @@ fun GostMusicRoot(
                                 onShareTrack = ::shareTrack,
                                 onSwitchSource = viewModel::openSourceSwitcher,
                                 onInspectTrack = viewModel::openInspector,
+                                insights = listeningInsights,
+                                topArtist = listeningStats.topArtist,
+                                memberSince = rememberMemberSince(history),
+                                localTrackCount = localTracks.size,
                             )
 
                             NavTab.PROFILE -> ProfileScreen(
@@ -600,6 +641,11 @@ fun GostMusicRoot(
                 exportFileLauncher.launch("gost_music_backup.json")
             }
         },
+        lanSyncRunning = lanSyncState.isRunning,
+        onOpenLanSync = {
+            viewModel.closeSettings()
+            viewModel.openLanSync()
+        },
     )
 
     InsightsSheetHost(
@@ -610,6 +656,7 @@ fun GostMusicRoot(
 
     SourceSwitcherDialogHost(viewModel = viewModel)
     TrackInspectorDialogHost(viewModel = viewModel)
+    LanSyncDialogHost(viewModel = viewModel)
 
     if (showCreatePlaylist) {
         CreatePlaylistDialog(onDismiss = { showCreatePlaylist = false }, onCreate = viewModel::createPlaylist)
@@ -659,12 +706,48 @@ private fun ImportSheetHost(
     )
 }
 
+/** "MM/yy" of the earliest recorded play — the "member since" line on the stat card. */
+@Composable
+private fun rememberMemberSince(history: List<HistoryItem>): String = remember(history) {
+    // No history yet → blank, so the card reads "ON THIS DEVICE" instead of claiming a join date.
+    val oldest = history.minOfOrNull { it.playedAt } ?: return@remember ""
+    java.text.SimpleDateFormat("MM/yy", java.util.Locale.US).format(java.util.Date(oldest))
+}
+
+/**
+ * Hosts the "Listen together / Connect to PC" LAN sheet. The state lives in the ViewModel so
+ * playback keeps syncing while the sheet is dismissed.
+ */
+@Composable
+private fun LanSyncDialogHost(viewModel: GostViewModel) {
+    val showLanSync by viewModel.showLanSync.collectAsStateWithLifecycle()
+    if (!showLanSync) return
+    val lanSyncState by viewModel.lanSyncState.collectAsStateWithLifecycle()
+    val toast by viewModel.lanSyncToast.collectAsStateWithLifecycle()
+    val snackbarHostState = remember { SnackbarHostState() }
+    LaunchedEffect(toast) {
+        if (!toast.isNullOrBlank()) {
+            snackbarHostState.showSnackbar(toast!!)
+            viewModel.clearLanSyncToast()
+        }
+    }
+    LanSyncDialog(
+        state = lanSyncState,
+        onStart = viewModel::startLanSync,
+        onStop = viewModel::stopLanSync,
+        onDismiss = viewModel::dismissLanSync,
+        onCopy = viewModel::notifyLanSync,
+    )
+}
+
 @Composable
 private fun SettingsSheetHost(
     viewModel: GostViewModel,
     settings: AudioSettings,
     stats: ListeningStats,
     onBackupLibrary: () -> Unit,
+    lanSyncRunning: Boolean = false,
+    onOpenLanSync: () -> Unit = {},
 ) {
     val showSettings by viewModel.showSettings.collectAsStateWithLifecycle()
     if (!showSettings) return
@@ -703,6 +786,8 @@ private fun SettingsSheetHost(
             viewModel.openImporter()
         },
         onCopyFeedback = viewModel::emitMessage,
+        lanSyncRunning = lanSyncRunning,
+        onOpenLanSync = onOpenLanSync,
     )
 }
 
@@ -889,6 +974,7 @@ private fun GostNavigationRail(
                 val (label, icon) = when (tab) {
                     NavTab.HOME -> stringResource(R.string.nav_home) to if (selected) Icons.Rounded.Home else Icons.Outlined.Home
                     NavTab.SEARCH -> stringResource(R.string.nav_search) to if (selected) Icons.Rounded.Search else Icons.Outlined.Search
+                    NavTab.RADIO -> stringResource(R.string.nav_radio) to if (selected) Icons.Rounded.Radio else Icons.Outlined.Radio
                     NavTab.LIBRARY -> stringResource(R.string.nav_library) to if (selected) Icons.Rounded.LibraryMusic else Icons.Outlined.LibraryMusic
                     NavTab.PROFILE -> stringResource(R.string.nav_profile) to if (selected) Icons.Rounded.Person else Icons.Outlined.Person
                 }

@@ -32,7 +32,15 @@ import com.example.data.model.ThemePreset
 import com.example.data.model.Track
 import com.example.data.model.UserProfile
 import com.example.player.AudioEngineController
+import com.example.player.NowPlayingNotification
+import com.example.player.PlaybackRemote
 import com.example.player.PlaybackState
+import com.example.recommend.LocalRecommender
+import com.example.recommend.Mood
+import com.example.recommend.RecommendationFeed
+import com.example.sync.LanSyncController
+import com.example.sync.LanSyncState
+import com.example.sync.SyncCommand
 import com.example.ui.adaptive.PerformanceProfile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -448,7 +456,217 @@ class GostViewModel(application: Application) : AndroidViewModel(application) {
     private var searchJob: Job? = null
     private var playlistObserveJob: Job? = null
 
+    // ---------------------------------------------------------------------------------
+    // On-device recommendations ("Not use api"): mood mixes, top picks and recents are all
+    // computed from local history, likes, the offline vault and the taste profile.
+    // ---------------------------------------------------------------------------------
+
+    private val _selectedMoodId = MutableStateFlow<String?>(null)
+    val selectedMoodId: StateFlow<String?> = _selectedMoodId.asStateFlow()
+
+    val recommendationFeed: StateFlow<RecommendationFeed> = combine(
+        history,
+        likedTracks,
+        offlineTracks,
+        userProfile,
+        homeState,
+    ) { hist, liked, offline, profile, home ->
+        RecsInput(
+            history = hist,
+            liked = liked,
+            offline = offline,
+            profile = profile,
+            pool = home.audiusTracks + home.itunesTracks + home.deezerTracks,
+        )
+    }.combine(_selectedMoodId) { input, moodId ->
+        LocalRecommender.feed(
+            history = input.history,
+            likedTracks = input.liked,
+            offlineTracks = input.offline,
+            profile = input.profile,
+            extraPool = input.pool,
+            selectedMoodId = moodId,
+        )
+    }.flowOn(Dispatchers.Default).stateIn(
+        viewModelScope,
+        SharingStarted.WhileSubscribed(5000),
+        RecommendationFeed(),
+    )
+
+    fun selectMood(mood: Mood?) {
+        _selectedMoodId.value = if (mood == null || _selectedMoodId.value == mood.id) null else mood.id
+    }
+
+    // ---------------------------------------------------------------------------------
+    // "Listen together" / "Connect to PC": a LAN-only sync server (no cloud, no API keys).
+    // ---------------------------------------------------------------------------------
+
+    private val lanSync = LanSyncController(viewModelScope).apply {
+        stateSnapshotProvider = { buildSyncSnapshotJson() }
+        commandHandler = { command -> handleSyncCommand(command) }
+    }
+
+    val lanSyncState: StateFlow<LanSyncState> = lanSync.state
+
+    private val _showLanSync = MutableStateFlow(false)
+    val showLanSync: StateFlow<Boolean> = _showLanSync.asStateFlow()
+
+    private val _lanSyncToast = MutableStateFlow<String?>(null)
+    val lanSyncToast: StateFlow<String?> = _lanSyncToast.asStateFlow()
+
+    // ---------------------------------------------------------------------------------
+    // Rich media notification: title/artist, source-quality subtitle, live seek bar and
+    // five working actions (prev, play/pause, next, favourite, shuffle).
+    // ---------------------------------------------------------------------------------
+
+    private val nowPlayingNotification = NowPlayingNotification(getApplication<Application>())
+
+    private fun bindPlaybackNotification() {
+        PlaybackRemote.onTogglePlayPause = { player.togglePlayPause() }
+        PlaybackRemote.onNext = { player.skipNext() }
+        PlaybackRemote.onPrevious = { player.skipPrevious() }
+        PlaybackRemote.onSeek = { position -> player.seekTo(position) }
+        PlaybackRemote.onToggleShuffle = { player.toggleShuffle() }
+        PlaybackRemote.onToggleFavorite = { player.state.value.currentTrack?.let(::toggleLike) }
+
+        viewModelScope.launch {
+            combine(player.state, likedIds) { playback, likes ->
+                val track = playback.currentTrack
+                playback to (track != null && (track.id in likes || track.isLiked))
+            }.collect { (playback, favorite) ->
+                nowPlayingNotification.update(playback, favorite, positionMs.value)
+            }
+        }
+        // One cheap session-only tick per second keeps the shade's seek bar moving without
+        // re-posting the notification.
+        viewModelScope.launch {
+            while (true) {
+                val playback = player.state.value
+                if (playback.isPlaying && playback.currentTrack != null) {
+                    nowPlayingNotification.updateProgress(positionMs.value)
+                }
+                delay(1_000L)
+            }
+        }
+    }
+
+    private var lanSyncTicker: Job? = null
+
+    fun openLanSync() {
+        _showLanSync.value = true
+    }
+
+    fun dismissLanSync() {
+        _showLanSync.value = false
+    }
+
+    fun notifyLanSync(message: String) {
+        _lanSyncToast.value = message
+    }
+
+    fun clearLanSyncToast() {
+        _lanSyncToast.value = null
+    }
+
+    fun startLanSync() {
+        val state = lanSync.start()
+        if (state.error != null) {
+            _lanSyncToast.value = state.error
+            return
+        }
+        lanSyncTicker?.cancel()
+        lanSyncTicker = viewModelScope.launch {
+            while (true) {
+                lanSync.broadcast()
+                delay(1500L)
+            }
+        }
+        _lanSyncToast.value = "Pairing code ${state.pairCode}"
+    }
+
+    fun stopLanSync() {
+        lanSyncTicker?.cancel()
+        lanSyncTicker = null
+        lanSync.stop()
+    }
+
+    private fun handleSyncCommand(command: SyncCommand) {
+        val playing = player.state.value.isPlaying
+        when (command) {
+            SyncCommand.Play -> if (!playing) player.togglePlayPause()
+            SyncCommand.Pause -> if (playing) player.togglePlayPause()
+            SyncCommand.Toggle -> player.togglePlayPause()
+            SyncCommand.Next -> player.skipNext()
+            SyncCommand.Previous -> player.skipPrevious()
+            SyncCommand.Shuffle -> player.toggleShuffle()
+            SyncCommand.Repeat -> player.cycleRepeatMode()
+            is SyncCommand.Seek -> player.seekTo(command.positionMs)
+            SyncCommand.Unknown -> Unit
+        }
+    }
+
+    private fun buildSyncSnapshotJson(): String {
+        val state = player.state.value
+        val track = state.currentTrack
+        val position = positionMs.value
+        return buildString {
+            append("{\"title\":").append(jsonEscape(track?.title.orEmpty()))
+            append(",\"artist\":").append(jsonEscape(track?.artist.orEmpty()))
+            append(",\"album\":").append(jsonEscape(track?.album.orEmpty()))
+            append(",\"artwork\":").append(jsonEscape(track?.artworkUrl.orEmpty()))
+            append(",\"source\":").append(jsonEscape(track?.source?.label.orEmpty()))
+            append(",\"codec\":").append(jsonEscape(track?.codec.orEmpty()))
+            append(",\"bitrateKbps\":").append(track?.bitrateKbps ?: 0)
+            append(",\"isPlaying\":").append(state.isPlaying)
+            append(",\"isBuffering\":").append(state.isBuffering)
+            append(",\"positionMs\":").append(position)
+            append(",\"durationMs\":").append(track?.durationMs ?: 0L)
+            append(",\"shuffle\":").append(state.shuffleEnabled)
+            append(",\"repeat\":").append(jsonEscape(state.repeatMode.name))
+            append(",\"queueSize\":").append(state.queue.size)
+            append(",\"pairCode\":").append(jsonEscape(lanSync.state.value.pairCode))
+            append("}")
+        }
+    }
+
+    private fun jsonEscape(value: String): String = buildString {
+        append('"')
+        value.forEach { ch ->
+            when (ch) {
+                '"' -> append("\\\"")
+                '\\' -> append("\\\\")
+                '\n', '\r', '\t' -> append(' ')
+                else -> append(ch)
+            }
+        }
+        append('"')
+    }
+
+    private data class RecsInput(
+        val history: List<HistoryItem>,
+        val liked: List<Track>,
+        val offline: List<Track>,
+        val profile: UserProfile,
+        val pool: List<Track>,
+    )
+
+    /**
+     * Explore grid — the BitChord-style mood/region/category tiles. Every entry is a local
+     * search recipe (query + accent), so tapping one only queries the app's own zero-key
+     * catalog sources; no accounts or recommendation API are involved.
+     */
     val browseGenres = listOf(
+        BrowseGenre("Chill", "lofi chill", 0xFF3BA4F0),
+        BrowseGenre("Commute", "pop hits road", 0xFFB99A4B),
+        BrowseGenre("Energize", "edm dance energy", 0xFF19C37D),
+        BrowseGenre("Feel good", "feel good pop", 0xFFF5B325),
+        BrowseGenre("Focus", "instrumental focus study", 0xFF4A90D9),
+        BrowseGenre("Gaming", "gaming epic electro", 0xFF7A5CF0),
+        BrowseGenre("Party", "party dance remix", 0xFFB14CF0),
+        BrowseGenre("Romance", "romance love ballad", 0xFFD7263D),
+        BrowseGenre("Sad", "sad acoustic melancholy", 0xFF6E7B8B),
+        BrowseGenre("Sleep", "sleep ambient soft", 0xFF5B5BD6),
+        BrowseGenre("Workout", "workout gym hip hop", 0xFFE57449),
         BrowseGenre("Dark Synth", "synthwave dark", 0xFFE5193B),
         BrowseGenre("Metal & Rust", "heavy metal rock", 0xFFC85A32),
         BrowseGenre("Phonk", "phonk drift", 0xFF9E162B),
@@ -457,6 +675,17 @@ class GostViewModel(application: Application) : AndroidViewModel(application) {
         BrowseGenre("Electronic", "electronic techno", 0xFFA64924),
         BrowseGenre("Indie", "indie alternative", 0xFF7D2430),
         BrowseGenre("Ambient", "ambient atmospheric", 0xFF6B3C2B),
+        BrowseGenre("African", "afrobeats african", 0xFFE08A2B),
+        BrowseGenre("Arabic", "arabic pop", 0xFFC49A3A),
+        BrowseGenre("Bengali", "bengali songs", 0xFF2E9E7A),
+        BrowseGenre("Bhojpuri", "bhojpuri", 0xFFD06A2C),
+        BrowseGenre("Carnatic", "carnatic classical", 0xFF9A6BD6),
+        BrowseGenre("Classical", "classical orchestra", 0xFF8C7A5A),
+        BrowseGenre("Country", "country americana", 0xFFA6763B),
+        BrowseGenre("Dance", "dance electronic", 0xFF28B0C2),
+        BrowseGenre("Decades", "80s 90s retro", 0xFFB45A8C),
+        BrowseGenre("Desi hip-hop", "desi hip hop punjabi", 0xFFE5193B),
+        BrowseGenre("Family", "family kids singalong", 0xFF5AA0C8),
     )
 
     init {
@@ -475,6 +704,7 @@ class GostViewModel(application: Application) : AndroidViewModel(application) {
                 )
             }
         }
+        bindPlaybackNotification()
         refreshHome()
         refreshCacheSize()
         viewModelScope.launch {
@@ -1279,6 +1509,10 @@ class GostViewModel(application: Application) : AndroidViewModel(application) {
     fun emitMessage(msg: String) { _messages.tryEmit(msg) }
 
     override fun onCleared() {
+        PlaybackRemote.clear()
+        nowPlayingNotification.release()
+        stopLanSync()
+        lanSync.close()
         player.release()
         super.onCleared()
     }

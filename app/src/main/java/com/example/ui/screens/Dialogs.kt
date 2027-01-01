@@ -20,6 +20,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CloudDownload
 import androidx.compose.material.icons.outlined.ContentCopy
@@ -34,7 +36,10 @@ import androidx.compose.material.icons.outlined.Speed
 import androidx.compose.material.icons.outlined.SwapHoriz
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Computer
+import androidx.compose.material.icons.rounded.Podcasts
 import androidx.compose.material.icons.rounded.LibraryAdd
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -384,6 +389,9 @@ fun SettingsPluginsSheet(
     onTogglePrefetchNext: (Boolean) -> Unit,
     onOpenImporter: () -> Unit = {},
     onCopyFeedback: (String) -> Unit,
+    lanSyncRunning: Boolean = false,
+    onOpenLanSync: () -> Unit = {},
+    recommendationsSummary: String = "On-device · no API",
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val clipboard = LocalClipboardManager.current
@@ -415,6 +423,28 @@ fun SettingsPluginsSheet(
                 Text(stringResource(R.string.settings_title), style = MaterialTheme.typography.headlineMedium, color = BoneWhite, modifier = Modifier.weight(1f))
                 IconButton(onClick = onDismiss) { Icon(Icons.Rounded.Close, stringResource(R.string.cd_close), tint = AshRose) }
             }
+
+            SettingsConnectRow(
+                icon = Icons.Rounded.Podcasts,
+                title = "Listen together",
+                subtitle = if (lanSyncRunning) "LAN sync is on — tap to manage devices" else "Sync playback with a PC or another device on your Wi-Fi",
+                badge = if (lanSyncRunning) "ACTIVE" else "LOCAL",
+                onClick = onOpenLanSync,
+            )
+            SettingsConnectRow(
+                icon = Icons.Rounded.Computer,
+                title = "Connect to PC",
+                subtitle = "Pair a BitChord-style desktop client — pair code only, no account",
+                badge = "LAN",
+                onClick = onOpenLanSync,
+            )
+            SettingsConnectRow(
+                icon = Icons.Rounded.AutoAwesome,
+                title = "Recommendations",
+                subtitle = "Top picks, mixes and Radio are ranked on this device from your own history",
+                badge = "ON-DEVICE",
+                onClick = onOpenLanSync,
+            )
 
             // BitChord-style Listening Stats Snapshot Card
             Column(
@@ -1170,4 +1200,52 @@ fun EditPlaylistDialog(
             TextButton(onClick = onDismiss) { Text("Cancel", color = AshRose) }
         },
     )
+}
+
+/** Compact settings row used by the Connect / Recommendations section. */
+@Composable
+private fun SettingsConnectRow(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    badge: String,
+    onClick: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .background(EmberContainerHigh)
+            .border(0.5.dp, RustHairline, RoundedCornerShape(14.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(36.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .background(RustContainer),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(icon, null, tint = RustGlow, modifier = Modifier.size(18.dp))
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(title, style = MaterialTheme.typography.titleSmall, color = BoneWhite, maxLines = 1)
+                Spacer(Modifier.width(8.dp))
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(5.dp))
+                        .background(BloodCrimson.copy(alpha = 0.18f))
+                        .padding(horizontal = 5.dp, vertical = 1.dp),
+                ) {
+                    Text(badge, style = MaterialTheme.typography.labelSmall, color = BloodGlow)
+                }
+            }
+            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = AshRose, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = AshRose, modifier = Modifier.size(18.dp))
+    }
 }

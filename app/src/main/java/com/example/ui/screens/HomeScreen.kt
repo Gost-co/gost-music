@@ -45,6 +45,13 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.model.HistoryItem
 import com.example.data.model.Track
+import com.example.recommend.Mood
+import com.example.recommend.RecommendationFeed
+import com.example.ui.components.CompactTrackTile
+import com.example.ui.components.HeroPickCard
+import com.example.ui.components.MoodChipRow
+import com.example.ui.components.MoodTile
+import com.example.ui.components.ShowcaseSectionHeader
 import com.example.player.PlaybackState
 import com.example.ui.HomeUiState
 import com.example.ui.components.GostBrandTopBar
@@ -84,6 +91,9 @@ fun HomeScreen(
     onShare: (Track) -> Unit,
     onSwitchSource: (Track) -> Unit,
     onInspectTrack: (Track) -> Unit,
+    recommendationFeed: RecommendationFeed = RecommendationFeed(),
+    onSelectMood: (Mood?) -> Unit = {},
+    onOpenHistory: () -> Unit = {},
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -94,6 +104,18 @@ fun HomeScreen(
                 subtitle = stringResource(R.string.app_tagline),
                 onSettingsClick = onOpenSettings,
             )
+        }
+
+        item(key = "mood_chips") {
+            if (recommendationFeed.moods.isNotEmpty()) {
+                Spacer(Modifier.height(2.dp))
+                MoodChipRow(
+                    moods = recommendationFeed.moods,
+                    selectedId = recommendationFeed.selectedMoodId,
+                    onSelect = onSelectMood,
+                )
+                Spacer(Modifier.height(4.dp))
+            }
         }
 
         if (homeState.isLoading) {
@@ -146,6 +168,121 @@ fun HomeScreen(
                 }
             }
         } else {
+            // --- On-device recommendations (no API): mood mixed, top picks, recents ---------
+            val selectedMoodLabel = recommendationFeed.moods
+                .firstOrNull { it.id == recommendationFeed.selectedMoodId }?.label
+
+            if (recommendationFeed.selectedMoodTracks.isNotEmpty() && selectedMoodLabel != null) {
+                item(key = "mood_shelf", contentType = "shelf") {
+                    ShowcaseSectionHeader(
+                        title = "$selectedMoodLabel mix",
+                        actionText = "Shuffle",
+                        onAction = { onPlayFromList(recommendationFeed.selectedMoodTracks.shuffled(), 0) },
+                    )
+                    LazyRow(
+                        contentPadding = PaddingValues(horizontal = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        itemsIndexed(
+                            items = recommendationFeed.selectedMoodTracks.take(14),
+                            key = { _, t -> "mood_${t.id}" },
+                            contentType = { _, _ -> "album" },
+                        ) { idx, track ->
+                            HeroPickCard(
+                                track = track,
+                                isCurrent = playback.currentTrack?.id == track.id,
+                                eyebrow = selectedMoodLabel,
+                                onClick = { onPlayFromList(recommendationFeed.selectedMoodTracks, idx) },
+                            )
+                        }
+                    }
+                }
+            }
+
+            if (recommendationFeed.topPicks.isNotEmpty()) {
+                item(key = "top_picks", contentType = "shelf") {
+                    ShowcaseSectionHeader(title = "Top Picks for You", actionText = "On-device")
+                    LazyRow(
+                        contentPadding = PaddingValues(horizontal = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        modifier = Modifier.testTag("home_top_picks_row"),
+                    ) {
+                        itemsIndexed(
+                            items = recommendationFeed.topPicks,
+                            key = { _, t -> "toppick_${t.id}" },
+                            contentType = { _, _ -> "album" },
+                        ) { idx, track ->
+                            HeroPickCard(
+                                track = track,
+                                isCurrent = playback.currentTrack?.id == track.id,
+                                eyebrow = "Made for you",
+                                onClick = { onPlayFromList(recommendationFeed.topPicks, idx) },
+                            )
+                        }
+                    }
+                }
+            }
+
+            if (recommendationFeed.recents.isNotEmpty()) {
+                item(key = "recents_header") {
+                    ShowcaseSectionHeader(
+                        title = "Recents",
+                        actionText = "History",
+                        onAction = onOpenHistory,
+                    )
+                }
+                item(key = "recents_grid", contentType = "grid") {
+                    Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+                        recommendationFeed.recents.take(8).chunked(2).forEach { rowTracks ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            ) {
+                                rowTracks.forEach { track ->
+                                    CompactTrackTile(
+                                        track = track,
+                                        isCurrent = playback.currentTrack?.id == track.id,
+                                        isPlaying = playback.isPlaying,
+                                        onClick = {
+                                            val list = recommendationFeed.recents
+                                            val index = list.indexOfFirst { it.id == track.id }
+                                            onPlayFromList(list, index.coerceAtLeast(0))
+                                        },
+                                        onMenu = { onAddToPlaylist(track) },
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                }
+                                if (rowTracks.size == 1) Spacer(Modifier.weight(1f))
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (recommendationFeed.moods.isNotEmpty()) {
+                item(key = "find_your_mood") {
+                    ShowcaseSectionHeader(title = "Find Your Mood")
+                    Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+                        recommendationFeed.moods.chunked(3).forEach { rowMoods ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
+                                rowMoods.forEach { mood ->
+                                    MoodTile(
+                                        mood = mood,
+                                        onClick = { onSelectMood(mood) },
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                }
+                                repeat(3 - rowMoods.size) { Spacer(Modifier.weight(1f)) }
+                            }
+                            Spacer(Modifier.height(10.dp))
+                        }
+                    }
+                }
+            }
+
             // Recently Played carousel if history exists
             if (history.isNotEmpty()) {
                 item(key = "recently_played", contentType = "shelf") {

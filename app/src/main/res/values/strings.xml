@@ -8,6 +8,7 @@
     <string name="nav_search">Search</string>
     <string name="nav_library">Library</string>
     <string name="nav_profile">Profile</string>
+    <string name="nav_radio">Radio</string>
 
     <!-- Content descriptions -->
     <string name="cd_app_logo">Gost Music logo</string>
@@ -44,7 +45,7 @@
 
     <!-- Search -->
     <string name="search_placeholder">Search songs, artists, albums...</string>
-    <string name="search_browse_moods">Browse by Sound</string>
+    <string name="search_browse_moods">Explore moods, regions &amp; genres</string>
     <string name="search_no_results">No tracks matched your query.</string>
 
     <!-- Library -->

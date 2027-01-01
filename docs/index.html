@@ -166,6 +166,7 @@
         <a href="#features">Features</a>
         <a href="#audiofx">AudioFX</a>
         <a href="#security">Security</a>
+        <a href="#about">About</a>
         <a href="#faq">FAQ</a>
       </nav>
       <div class="nav-actions">
@@ -191,6 +192,7 @@
     <a href="#audiofx">AudioFX Equalizer</a>
     <a href="#versions">Versions &amp; What's Next</a>
     <a href="#security">Security &amp; Privacy</a>
+    <a href="#about">About &amp; Contact</a>
     <a href="#faq">FAQ</a>
     <a href="https://github.com/Gost-co/gost-music" target="_blank" rel="noopener noreferrer">GitHub Repository ↗</a>
   </nav>
@@ -215,6 +217,24 @@
             <a class="btn btn-glass" id="hero-github-btn" href="https://github.com/Gost-co/gost-music" target="_blank" rel="noopener noreferrer">
               View Source on GitHub
             </a>
+          </div>
+          <div class="hero-live">
+            <div class="live-downloads glass" id="live-downloads" aria-live="polite">
+              <span class="live-dot" aria-hidden="true"></span>
+              <div class="live-downloads-text">
+                <strong id="live-download-count">—</strong>
+                <span id="live-download-label">APK downloads counted from GitHub releases</span>
+              </div>
+              <span class="live-downloads-meta" id="live-download-meta">loading&hellip;</span>
+            </div>
+            <div class="live-downloads glass" id="live-visits" aria-live="polite">
+              <span class="live-dot live-dot-rust" aria-hidden="true"></span>
+              <div class="live-downloads-text">
+                <strong id="live-visit-count">—</strong>
+                <span id="live-visit-label">Visitors counted on this site</span>
+              </div>
+              <span class="live-downloads-meta" id="live-visit-meta">live</span>
+            </div>
           </div>
           <div class="hero-meta">
             <span><strong class="meta-version" id="hero-version">v1.0.1</strong></span>
@@ -324,11 +344,11 @@
               </p>
 
               <div class="download-actions">
-                <a class="btn btn-primary" id="dl-apk-btn" href="https://github.com/Gost-co/gost-music/releases/latest" target="_blank" rel="noopener noreferrer">
+                <a class="btn btn-primary" id="dl-apk-btn" href="https://github.com/Gost-co/gost-music/releases/latest/download/gost-music-debug.apk" download target="_blank" rel="noopener noreferrer">
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <path d="M12 3v12m0 0-4-4m4 4 4-4M4 19h16"/>
                   </svg>
-                  <span id="dl-apk-label">Download APK (Latest)</span>
+                  <span id="dl-apk-label">Direct download APK</span>
                 </a>
                 <a class="btn btn-glass" id="dl-notes-btn" href="https://github.com/Gost-co/gost-music/releases" target="_blank" rel="noopener noreferrer">
                   Release Notes
@@ -431,6 +451,36 @@
 
         <div class="version-grid">
           <!-- v1.0.1 -->
+          <article class="version-card glass reveal" id="version-card-next" style="border-color: rgba(255,56,90,0.35);">
+            <div class="version-head">
+              <div>
+                <h3 class="version-name">v1.1.0 <span class="version-badge">In development</span></h3>
+                <p class="version-meta">Unreleased &middot; on <code>main</code> branch, verified by CI</p>
+              </div>
+            </div>
+            <div class="version-cols">
+              <div class="version-col">
+                <h4>Why download it</h4>
+                <ul class="version-list">
+                  <li>A whole new Radio tab: mood stations, Top Picks and Recents ranked on-device — no recommendation API, no account.</li>
+                  <li>Listen together / Connect to PC over your own Wi-Fi with a 4-digit pair code; off by default.</li>
+                  <li>Library opens with "Your listening experience" stat cards, Downloads &amp; Local music rows, and Playlists / Artists carousels.</li>
+                  <li>Explore rebuilt as a 30-tile mood, region and genre grid.</li>
+                  <li>A rich media notification with a live seek bar, favourite star and shuffle, plus lock-screen and headset controls.</li>
+                  <li>Direct APK download from this site — one tap, no release page detour.</li>
+                </ul>
+              </div>
+              <div class="version-col">
+                <h4>What we fixed</h4>
+                <ul class="version-list">
+                  <li>"1 songs" now reads "1 song" across Library counts.</li>
+                  <li>Recommendation scoring moved off the main thread, cached by <code>distinctUntilChanged</code>.</li>
+                  <li>New shelves reuse cached artwork and avoid extra LaunchedEffects, keeping scroll FPS at the v1.0.1 level.</li>
+                </ul>
+              </div>
+            </div>
+          </article>
+
           <article class="version-card glass reveal" id="version-card-latest">
             <header class="version-head">
               <div class="version-head-text">
@@ -612,6 +662,51 @@
             <p>On-device modal stats covering total &amp; rolling 7-day plays, listening minutes, like ratio, combined favorite ranking, and a Canvas repeat-intensity chart.</p>
             <div class="feature-tags">
               <span>Weekly Plays</span><span>Repeat Chart</span><span>On-Device</span>
+            </div>
+          </article>
+
+          <article class="feature-card glass reveal">
+            <span class="feature-index">07 / RADIO &amp; RECS</span>
+            <h3>On-Device Radio &amp; Mood Mixes</h3>
+            <p>A dedicated Radio tab with mood stations, Top Picks and Recents scored on this device from your own plays, likes and offline vault. No recommendation API, no account, no upload — the mixes work with the phone in airplane mode.</p>
+            <div class="feature-tags">
+              <span>No API</span><span>Mood Mixes</span><span>Top Picks</span>
+            </div>
+          </article>
+
+          <article class="feature-card glass reveal">
+            <span class="feature-index">08 / LISTEN TOGETHER</span>
+            <h3>LAN Sync &amp; Connect to PC</h3>
+            <p>The phone hosts a tiny local endpoint on your Wi-Fi. Pair with a 4-digit code, then play, pause, skip or seek from a desktop or web companion — BitChord-style remote clients work out of the box. Nothing leaves the LAN and the server is off by default.</p>
+            <div class="feature-tags">
+              <span>LAN Only</span><span>Pair Code</span><span>Off by Default</span>
+            </div>
+          </article>
+
+          <article class="feature-card glass reveal">
+            <span class="feature-index">09 / LIBRARY</span>
+            <h3>Your Listening Experience</h3>
+            <p>Library opens with stat cards for minutes listened, your top song by plays and top artist, plus Downloads / Local music rows and Playlists &amp; Artists carousels — the BitChord layout, backed entirely by your local history.</p>
+            <div class="feature-tags">
+              <span>Stat Cards</span><span>Carousels</span><span>Offline Numbers</span>
+            </div>
+          </article>
+
+          <article class="feature-card glass reveal">
+            <span class="feature-index">11 / NOTIFICATION</span>
+            <h3>Rich Media Notification</h3>
+            <p>Source and quality up top, title and artist, a live seek bar, and five working buttons — previous, play/pause, next, favourite star and shuffle. Lock-screen controls, headset buttons and Bluetooth/car media keys are wired too.</p>
+            <div class="feature-tags">
+              <span>Seek Bar</span><span>Star</span><span>MediaSession</span>
+            </div>
+          </article>
+
+          <article class="feature-card glass reveal">
+            <span class="feature-index">10 / EXPLORE</span>
+            <h3>Mood, Region &amp; Genre Grid</h3>
+            <p>Thirty Explore tiles — Chill, Commute, Energize, Feel good, Focus, Gaming, Party, Romance, Sad, Sleep, Workout, plus African, Arabic, Bengali, Bhojpuri, Carnatic, Classical, Country, Dance, Decades, Desi hip-hop and Family — each one a local search recipe over zero-key sources.</p>
+            <div class="feature-tags">
+              <span>30 Tiles</span><span>3-Column Grid</span><span>Zero Key</span>
             </div>
           </article>
 
@@ -804,6 +899,74 @@
     </section>
 
     <!-- FAQ -->
+    <!-- About & Contact -->
+    <section class="section" id="about">
+      <div class="container">
+        <div class="section-header reveal">
+          <span class="section-kicker">About</span>
+          <h2 class="section-title">Built in the open, by a listener</h2>
+          <p class="section-lead">
+            Gost Music exists because a music player should play your music — not sell your attention.
+            It is written and maintained as an independent open-source project, with every build published
+            straight from CI on GitHub.
+          </p>
+        </div>
+
+        <div class="about-grid">
+          <article class="about-card glass reveal">
+            <h3>What it is</h3>
+            <p>
+              A strictly audio-only Android player: open full-length streams and live radio, an offline vault,
+              zero-key playlist imports, synced lyrics, a 5-band equalizer, on-device Radio mixes and a local
+              Wi-Fi bridge for listening together. No video tab, no shorts, no feed.
+            </p>
+            <ul class="about-list">
+              <li>Kotlin 2.4 &amp; Jetpack Compose, Material 3</li>
+              <li>Android 7.0+ (API 24&ndash;37), one APK for phone, tablet and desktop</li>
+              <li>MIT licensed — fork it, audit it, ship it</li>
+            </ul>
+          </article>
+
+          <article class="about-card glass reveal">
+            <h3>How it stays private</h3>
+            <p>
+              There are no accounts, no analytics and no recommendation service. Mixes are ranked on the phone
+              from your own history; listen-together sync runs only on your Wi-Fi with a pairing code, and is off
+              by default.
+            </p>
+            <ul class="about-list">
+              <li>No recommendation API &mdash; recommendations stay on-device</li>
+              <li>No tracking SDKs, no ad IDs, no telemetry upload</li>
+              <li>Site counters are an anonymous page-load tally &mdash; no cookies, no profiles</li>
+              <li>Zero API keys: only public, keyless catalogue endpoints</li>
+            </ul>
+          </article>
+
+          <article class="about-card glass reveal" id="contact">
+            <h3>Contact</h3>
+            <p>
+              Bugs, feature requests, a broken source, or a playlist import that misbehaves — email is the
+              fastest way to reach the maintainer. Please include the app version and your Android version.
+            </p>
+            <a class="contact-email" href="mailto:amitmishra986077@gmail.com?subject=Gost%20Music%20feedback">
+              <span class="contact-email-label">Email</span>
+              <span class="contact-email-value">amitmishra986077@gmail.com</span>
+            </a>
+            <div class="contact-links">
+              <a class="btn btn-glass btn-sm" href="mailto:amitmishra986077@gmail.com?subject=Gost%20Music%20bug%20report">Report a bug</a>
+              <a class="btn btn-glass btn-sm" href="https://github.com/Gost-co/gost-music/issues" target="_blank" rel="noopener noreferrer">Open an issue</a>
+            </div>
+          </article>
+        </div>
+
+        <p class="about-footnote reveal">
+          Read the source, the changelog and every release note on
+          <a href="https://github.com/Gost-co/gost-music" target="_blank" rel="noopener noreferrer">github.com/Gost-co/gost-music</a>.
+          Gost Music is independent software and is not affiliated with Spotify, Apple, Google/YouTube or Deezer.
+        </p>
+      </div>
+    </section>
+
     <section class="section" id="faq">
       <div class="container">
         <div class="section-header reveal">
@@ -914,6 +1077,8 @@
           <a href="https://github.com/Gost-co/gost-music/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Contributing</a>
           <a href="https://github.com/Gost-co/gost-music/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer">Security</a>
           <a href="https://github.com/Gost-co/gost-music/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT License</a>
+          <a href="#about">About</a>
+          <a href="mailto:amitmishra986077@gmail.com">amitmishra986077@gmail.com</a>
         </div>
       </div>
       <p class="footer-note">
