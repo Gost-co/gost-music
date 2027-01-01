@@ -264,6 +264,9 @@ fun LibraryScreen(
     val filteredHistory = remember(history, q) {
         if (q.isBlank()) history else history.filter { it.track.title.contains(q, ignoreCase = true) || it.track.artist.contains(q, ignoreCase = true) }
     }
+    // Row chunking is remembered so scrolling never re-splits the collections.
+    val albumRows = remember(filteredAlbums, collectionColumns) { filteredAlbums.chunked(collectionColumns) }
+    val artistRows = remember(filteredArtists, collectionColumns) { filteredArtists.chunked(collectionColumns) }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -439,7 +442,7 @@ fun LibraryScreen(
                         }
                     } else {
                         items(
-                            items = filteredAlbums.chunked(collectionColumns),
+                            items = albumRows,
                             key = { row -> "al_row_${row.first().key}" },
                             contentType = { "album_row_grid" },
                         ) { rowAlbums ->
@@ -473,7 +476,7 @@ fun LibraryScreen(
                         }
                     } else {
                         items(
-                            items = filteredArtists.chunked(collectionColumns),
+                            items = artistRows,
                             key = { row -> "ar_row_${row.first().key}" },
                             contentType = { "artist_row_grid" },
                         ) { rowArtists ->
