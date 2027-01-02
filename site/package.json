@@ -1,0 +1,38 @@
+{
+  "name": "ghost-music-landing",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "fetch-lyrics": "node scripts/fetch-lyrics.mjs",
+    "predev": "node scripts/fetch-lyrics.mjs",
+    "dev": "next dev -p 3100",
+    "prebuild": "node scripts/fetch-lyrics.mjs",
+    "build": "next build",
+    "start": "next start -p 3100",
+    "pretypecheck": "node scripts/fetch-lyrics.mjs",
+    "typecheck": "tsc --noEmit",
+    "lint": "next lint",
+    "build:cf": "opennextjs-cloudflare build",
+    "preview:cf": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
+    "deploy:cf": "opennextjs-cloudflare build && opennextjs-cloudflare deploy"
+  },
+  "dependencies": {
+    "@opennextjs/cloudflare": "^1.20.15",
+    "clsx": "^2.1.1",
+    "framer-motion": "^12.23.12",
+    "lucide-react": "^0.469.0",
+    "next": "^16.4.4",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "tailwind-merge": "^2.6.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.1.13",
+    "@types/node": "^22.10.5",
+    "@types/react": "^19.0.7",
+    "@types/react-dom": "^19.0.3",
+    "tailwindcss": "^4.1.13",
+    "typescript": "^5.7.3",
+    "wrangler": "^4.151.1"
+  }
+}

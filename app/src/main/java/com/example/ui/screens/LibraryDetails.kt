@@ -54,14 +54,14 @@ import com.example.data.model.Track
 import com.example.player.PlaybackState
 import com.example.ui.components.TrackArtwork
 import com.example.ui.components.TrackRow
-import com.example.ui.theme.AshRose
-import com.example.ui.theme.BloodCrimson
-import com.example.ui.theme.BloodGlow
-import com.example.ui.theme.BoneWhite
-import com.example.ui.theme.EmberContainerHigh
-import com.example.ui.theme.OxidizedRust
-import com.example.ui.theme.RustGlow
-import com.example.ui.theme.RustHairline
+import com.example.ui.theme.GhostTextMuted
+import com.example.ui.theme.GhostAccent
+import com.example.ui.theme.GhostAccentGlow
+import com.example.ui.theme.GhostText
+import com.example.ui.theme.GhostContainerHigh
+import com.example.ui.theme.GhostAccentAlt
+import com.example.ui.theme.GhostAccentAltGlow
+import com.example.ui.theme.GhostHairline
 
 @Composable
 fun AlbumDetailView(
@@ -98,12 +98,12 @@ fun AlbumDetailView(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 IconButton(onClick = onBack, modifier = Modifier.testTag("album_back_button")) {
-                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.cd_back), tint = BoneWhite)
+                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.cd_back), tint = GhostText)
                 }
                 Spacer(Modifier.weight(1f))
                 if (album.tracks.isNotEmpty()) {
                     IconButton(onClick = { onDownloadAll(album.tracks) }) {
-                        Icon(Icons.Outlined.CloudDownload, "Cache album offline", tint = OxidizedRust)
+                        Icon(Icons.Outlined.CloudDownload, "Cache album offline", tint = GhostAccentAlt)
                     }
                 }
             }
@@ -118,12 +118,12 @@ fun AlbumDetailView(
             ) {
                 TrackArtwork(album.artworkUrl, album.title, size = 160.dp, cornerRadius = 22.dp)
                 Spacer(Modifier.height(14.dp))
-                Text(album.title, style = MaterialTheme.typography.headlineMedium, color = BoneWhite, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(album.title, style = MaterialTheme.typography.headlineMedium, color = GhostText, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Spacer(Modifier.height(4.dp))
                 Text(
                     text = album.artist,
                     style = MaterialTheme.typography.titleSmall,
-                    color = BloodGlow,
+                    color = GhostAccentGlow,
                     modifier = Modifier
                         .clip(RoundedCornerShape(8.dp))
                         .clickable { onOpenArtist(album.artist) }
@@ -132,18 +132,18 @@ fun AlbumDetailView(
                 Text(
                     text = "${album.tracks.size} track(s) • ${album.primarySource.label}",
                     style = MaterialTheme.typography.bodySmall,
-                    color = AshRose,
+                    color = GhostTextMuted,
                 )
                 if (batchDownloadLabel != null) {
                     Spacer(Modifier.height(6.dp))
-                    Text(batchDownloadLabel, style = MaterialTheme.typography.labelMedium, color = RustGlow)
+                    Text(batchDownloadLabel, style = MaterialTheme.typography.labelMedium, color = GhostAccentAltGlow)
                 }
                 Spacer(Modifier.height(14.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Button(
                         onClick = { if (album.tracks.isNotEmpty()) onPlayFromList(album.tracks, 0) },
                         enabled = album.tracks.isNotEmpty(),
-                        colors = ButtonDefaults.buttonColors(containerColor = BloodCrimson),
+                        colors = ButtonDefaults.buttonColors(containerColor = GhostAccent),
                     ) {
                         Icon(Icons.Rounded.PlayArrow, null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
@@ -152,22 +152,22 @@ fun AlbumDetailView(
                     OutlinedButton(
                         onClick = { if (album.tracks.isNotEmpty()) onShuffleList(album.tracks) },
                         enabled = album.tracks.isNotEmpty(),
-                        border = BorderStroke(1.dp, RustHairline),
+                        border = BorderStroke(1.dp, GhostHairline),
                     ) {
-                        Icon(Icons.Rounded.Shuffle, null, tint = OxidizedRust, modifier = Modifier.size(18.dp))
+                        Icon(Icons.Rounded.Shuffle, null, tint = GhostAccentAlt, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text(stringResource(R.string.action_shuffle_all), color = BoneWhite)
+                        Text(stringResource(R.string.action_shuffle_all), color = GhostText)
                     }
                 }
                 if (album.tracks.isNotEmpty()) {
                     Spacer(Modifier.height(6.dp))
                     OutlinedButton(
                         onClick = { onStartRadio(album.tracks.first()) },
-                        border = BorderStroke(1.dp, OxidizedRust.copy(alpha = 0.5f)),
+                        border = BorderStroke(1.dp, GhostAccentAlt.copy(alpha = 0.5f)),
                     ) {
-                        Icon(Icons.Rounded.Radio, null, tint = RustGlow, modifier = Modifier.size(16.dp))
+                        Icon(Icons.Rounded.Radio, null, tint = GhostAccentAltGlow, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("Start Album Radio", color = RustGlow)
+                        Text("Start Album Radio", color = GhostAccentAltGlow)
                     }
                 }
             }
@@ -232,7 +232,7 @@ fun ArtistDetailView(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 IconButton(onClick = onBack, modifier = Modifier.testTag("artist_back_button")) {
-                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.cd_back), tint = BoneWhite)
+                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.cd_back), tint = GhostText)
                 }
             }
         }
@@ -248,30 +248,30 @@ fun ArtistDetailView(
                     modifier = Modifier
                         .size(136.dp)
                         .clip(CircleShape)
-                        .background(EmberContainerHigh)
-                        .border(2.dp, BloodCrimson.copy(alpha = 0.7f), CircleShape),
+                        .background(GhostContainerHigh)
+                        .border(2.dp, GhostAccent.copy(alpha = 0.7f), CircleShape),
                     contentAlignment = Alignment.Center,
                 ) {
                     if (heroArt.isNotBlank()) {
                         TrackArtwork(heroArt, artist.name, size = 132.dp, cornerRadius = 66.dp)
                     } else {
-                        Icon(Icons.Rounded.Person, null, tint = OxidizedRust, modifier = Modifier.size(56.dp))
+                        Icon(Icons.Rounded.Person, null, tint = GhostAccentAlt, modifier = Modifier.size(56.dp))
                     }
                 }
                 Spacer(Modifier.height(14.dp))
-                Text(artist.name, style = MaterialTheme.typography.headlineMedium, color = BoneWhite, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(artist.name, style = MaterialTheme.typography.headlineMedium, color = GhostText, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Spacer(Modifier.height(4.dp))
                 Text(
                     text = "${artist.tracks.size} saved • ${artist.albumCount} album(s)",
                     style = MaterialTheme.typography.bodySmall,
-                    color = AshRose,
+                    color = GhostTextMuted,
                 )
                 Spacer(Modifier.height(14.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Button(
                         onClick = { if (combined.isNotEmpty()) onPlayFromList(combined, 0) },
                         enabled = combined.isNotEmpty(),
-                        colors = ButtonDefaults.buttonColors(containerColor = BloodCrimson),
+                        colors = ButtonDefaults.buttonColors(containerColor = GhostAccent),
                     ) {
                         Icon(Icons.Rounded.PlayArrow, null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
@@ -280,22 +280,22 @@ fun ArtistDetailView(
                     OutlinedButton(
                         onClick = { if (combined.isNotEmpty()) onShuffleList(combined) },
                         enabled = combined.isNotEmpty(),
-                        border = BorderStroke(1.dp, RustHairline),
+                        border = BorderStroke(1.dp, GhostHairline),
                     ) {
-                        Icon(Icons.Rounded.Shuffle, null, tint = OxidizedRust, modifier = Modifier.size(18.dp))
+                        Icon(Icons.Rounded.Shuffle, null, tint = GhostAccentAlt, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text(stringResource(R.string.action_shuffle_all), color = BoneWhite)
+                        Text(stringResource(R.string.action_shuffle_all), color = GhostText)
                     }
                 }
                 if (combined.isNotEmpty()) {
                     Spacer(Modifier.height(6.dp))
                     OutlinedButton(
                         onClick = { onStartRadio(combined.first()) },
-                        border = BorderStroke(1.dp, OxidizedRust.copy(alpha = 0.5f)),
+                        border = BorderStroke(1.dp, GhostAccentAlt.copy(alpha = 0.5f)),
                     ) {
-                        Icon(Icons.Rounded.Radio, null, tint = RustGlow, modifier = Modifier.size(16.dp))
+                        Icon(Icons.Rounded.Radio, null, tint = GhostAccentAltGlow, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("Start Artist Radio", color = RustGlow)
+                        Text("Start Artist Radio", color = GhostAccentAltGlow)
                     }
                 }
             }
@@ -306,7 +306,7 @@ fun ArtistDetailView(
                 Text(
                     text = "In Your Library",
                     style = MaterialTheme.typography.titleMedium,
-                    color = BoneWhite,
+                    color = GhostText,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
                 )
             }
@@ -336,9 +336,9 @@ fun ArtistDetailView(
                     .padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("Top Tracks (Zero-Key Live Catalog)", style = MaterialTheme.typography.titleMedium, color = BoneWhite, modifier = Modifier.weight(1f))
+                Text("Top Tracks (Zero-Key Live Catalog)", style = MaterialTheme.typography.titleMedium, color = GhostText, modifier = Modifier.weight(1f))
                 if (isLoadingOnline) {
-                    CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp, color = BloodCrimson)
+                    CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp, color = GhostAccent)
                 }
             }
         }
@@ -385,20 +385,20 @@ fun LibraryAlbumRow(
                 modifier = Modifier
                     .size(54.dp)
                     .clip(RoundedCornerShape(12.dp))
-                    .background(EmberContainerHigh),
+                    .background(GhostContainerHigh),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(Icons.Rounded.Album, null, tint = OxidizedRust, modifier = Modifier.size(28.dp))
+                Icon(Icons.Rounded.Album, null, tint = GhostAccentAlt, modifier = Modifier.size(28.dp))
             }
         }
         Spacer(Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
-            Text(album.title, style = MaterialTheme.typography.titleSmall, color = BoneWhite, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(album.title, style = MaterialTheme.typography.titleSmall, color = GhostText, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(2.dp))
             Text(
                 text = "${album.artist} • ${album.tracks.size} track(s)",
                 style = MaterialTheme.typography.bodySmall,
-                color = AshRose,
+                color = GhostTextMuted,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -424,24 +424,24 @@ fun LibraryArtistRow(
             modifier = Modifier
                 .size(52.dp)
                 .clip(CircleShape)
-                .background(EmberContainerHigh)
-                .border(1.dp, RustHairline, CircleShape),
+                .background(GhostContainerHigh)
+                .border(1.dp, GhostHairline, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
             if (artist.artworkUrl.isNotBlank()) {
                 TrackArtwork(artist.artworkUrl, artist.name, size = 50.dp, cornerRadius = 25.dp)
             } else {
-                Icon(Icons.Rounded.Person, null, tint = OxidizedRust, modifier = Modifier.size(26.dp))
+                Icon(Icons.Rounded.Person, null, tint = GhostAccentAlt, modifier = Modifier.size(26.dp))
             }
         }
         Spacer(Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
-            Text(artist.name, style = MaterialTheme.typography.titleSmall, color = BoneWhite, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(artist.name, style = MaterialTheme.typography.titleSmall, color = GhostText, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(2.dp))
             Text(
                 text = "${artist.tracks.size} track(s) • ${artist.albumCount} album(s)",
                 style = MaterialTheme.typography.bodySmall,
-                color = AshRose,
+                color = GhostTextMuted,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )

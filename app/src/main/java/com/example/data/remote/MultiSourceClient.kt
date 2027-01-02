@@ -790,8 +790,8 @@ class MultiSourceClient(cacheDir: File? = null) {
                                     put(
                                         "additional_info",
                                         JSONObject().apply {
-                                            put("media_player", "Gost Music")
-                                            put("submission_client", "Gost Music Android")
+                                            put("media_player", "Ghost Music")
+                                            put("submission_client", "Ghost Music Android")
                                         }
                                     )
                                 }

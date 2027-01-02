@@ -1,12 +1,12 @@
 <div align="center">
 
 <a href="#quick-start">
-  <img src="docs/assets/banner.png" alt="Gost Music — Open-source, audio-only Android music player in Blood & Rust" width="100%" />
+  <img src="docs/assets/banner.png" alt="Ghost Music — open-source, audio-only Android music player" width="100%" />
 </a>
 
 <br />
 
-<h1>Gost Music <sub><em>(Ghost Music)</em></sub></h1>
+<h1>Ghost Music</h1>
 
 <p>
   <strong>Free, audio-only, privacy-first open-source music player for Android — built natively with Kotlin &amp; Jetpack Compose.</strong>
@@ -26,12 +26,12 @@
   <a href="https://github.com/Gost-co/gost-music/actions/workflows/android-ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/Gost-co/gost-music/android-ci.yml?branch=main&style=for-the-badge&label=CI&logo=githubactions&logoColor=white" alt="Android CI" /></a>
   <a href="https://github.com/Gost-co/gost-music/stargazers"><img src="https://img.shields.io/github/stars/Gost-co/gost-music?style=for-the-badge&color=E5193B&logo=github" alt="GitHub Stars" /></a>
   <a href="https://github.com/Gost-co/gost-music/issues"><img src="https://img.shields.io/github/issues/Gost-co/gost-music?style=for-the-badge&color=C85A32" alt="Open Issues" /></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-D99559?style=for-the-badge" alt="MIT License" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPLv3-D99559?style=for-the-badge" alt="GPL-3.0 License" /></a>
 </p>
 
 <p>
   <a href="https://gost-co.github.io/gost-music/"><strong>Download Website</strong></a> &bull;
-  <a href="#why-gost-music">Why Gost Music</a> &bull;
+  <a href="#why-ghost-music">Why Ghost Music</a> &bull;
   <a href="#features">Features</a> &bull;
   <a href="#architecture">Architecture</a> &bull;
   <a href="#quick-start">Quick Start</a> &bull;
@@ -44,9 +44,9 @@
 
 ---
 
-## Why Gost Music?
+## Why Ghost Music?
 
-Most modern music apps are bloated with video feeds, mandatory accounts, ads, and tracking SDKs. **Gost Music** fuses the best ideas from **[BitChord](https://github.com/TeamBitChord/BitChord)**, **[Nuclear](https://github.com/nukeop/nuclear)**, and **[Spotube](https://github.com/team-spotube/spotube)** into one sleek, strictly **audio-only** native Android client.
+Most modern music apps are bloated with video feeds, mandatory accounts, ads, and tracking SDKs. **Ghost Music** fuses the best ideas from **[BitChord](https://github.com/TeamBitChord/BitChord)**, **[Nuclear](https://github.com/nukeop/nuclear)**, and **[Spotube](https://github.com/team-spotube/spotube)** into one sleek, strictly **audio-only** native Android client.
 
 | Principle | What It Means for You |
 | :--- | :--- |
@@ -54,7 +54,7 @@ Most modern music apps are bloated with video feeds, mandatory accounts, ads, an
 | **Zero API Keys Needed** | Stream open audio, live radio, synced lyrics, and import public Spotify / Deezer / YouTube Music playlists out of the box. |
 | **Privacy-First & Local-First** | Playlists, likes, play history, offline vault, and preferences stay on-device in Room SQLite & DataStore. Zero ads or telemetry. |
 | **Zero Broad Storage Permissions** | Local audio (`FLAC`, `MP3`, `M4A`, `OGG`, `WAV`), playlist imports, and avatars use Android SAF and the zero-permission Photo Picker. |
-| **Blood & Rust Obsidian UI** | Deep obsidian canvas (`#080607`), Blood Crimson (`#E5193B`), Oxidized Rust (`#C85A32`), Liquid Glass surfaces, and bundled typography. |
+| **BitChord’s Interface** | The floating glass tab bar with its travelling selection pill, liquid glass surfaces that sample the app’s own pixels, Apple’s continuous squircle corners, a pure black-and-white canvas, and Inter standing in for SF Pro. |
 | **Every Screen, One Binary** | Adaptive Material 3 window classes: phone dock or tablet/desktop navigation rail, centred columns, 2-4 column library grids, an inset player panel on large windows, desktop `Ctrl+Space`/`Ctrl+←→` shortcuts, and low-RAM aware decoration. |
 | **High-FPS Engineering** | Isolated `positionMs` playback clock, cached GPU-composited ambient backdrop, blur-free painted glass elevation, recomposition-isolated screens & sheets, hardware-bitmap artwork caching, and `@Immutable` Compose models. |
 
@@ -77,7 +77,7 @@ Kept cleanly inside the **Profile** tab so Home, Search, and Library stay clutte
 - **Deezer Public Playlists & Albums** — Paste any `deezer.com/playlist/...` or `album/...` URL (or numeric ID) with 1-tap re-sync.
 - **YouTube Music Public Playlists** — Audio-only track list import from public `music.youtube.com` / YouTube playlists with 1-tap re-sync.
 - **Universal File & Text Import** — **Exportify CSV**, **Nuclear/Gost JSON**, **M3U/M3U8**, or plain `Artist - Title` text lines.
-- **Share Sheet Capture** — Share playlist links directly into Gost Music via Android's `ACTION_SEND` menu.
+- **Share Sheet Capture** — Share playlist links directly into Ghost Music via Android's `ACTION_SEND` menu.
 - **Full Ownership & Export** — Export playlists as **JSON** or **M3U**, or create a full library backup JSON.
 - **Offline Audio Vault** — Save individual tracks or batch-cache entire playlists for offline listening.
 - **Organized Library** — Browse Playlists, Albums, Artists (with live Top Tracks), Liked, Offline, and History with Global Library Search, sorting, rename, duplicate, and instant radio.
@@ -108,14 +108,14 @@ Kept cleanly inside the **Profile** tab so Home, Search, and Library stay clutte
 ---
 
 <details>
-<summary><strong>Feature Fusion Matrix — How Gost Music Compares</strong></summary>
+<summary><strong>Feature Fusion Matrix — How Ghost Music Compares</strong></summary>
 
 <br />
 
-| Feature | BitChord / PC | Nuclear | Spotube | **Gost Music** |
+| Feature | BitChord / PC | Nuclear | Spotube | **Ghost Music** |
 | :--- | :---: | :---: | :---: | :---: |
 | Sleek dark UI + floating mini-player + swipe skip | ✅ | — | — | ✅ |
-| Blood & Rust obsidian theme + Liquid Glass surfaces | — | — | — | ✅ |
+| BitChord’s floating glass tab bar + Liquid Glass surfaces | ✅ | — | — | ✅ |
 | Strictly audio-only (zero video) | — | — | ✅ | ✅ |
 | Multi-source plugin hub + live latency ping (`ms`) | — | ✅ | ✅ | ✅ |
 | Audius full-length streams + Radio Browser + Internet Archive | — | — | — | ✅ |
@@ -135,7 +135,7 @@ Kept cleanly inside the **Profile** tab so Home, Search, and Library stay clutte
 
 ## Architecture
 
-Gost Music uses clean **MVVM** with manual `AppContainer` dependency injection, keeping build times fast and dependencies minimal.
+Ghost Music uses clean **MVVM** with manual `AppContainer` dependency injection, keeping build times fast and dependencies minimal.
 
 ```mermaid
 flowchart LR
@@ -161,7 +161,7 @@ flowchart LR
         AE["AudioEngineController\n(EQ • BassBoost • Crossfade)"]
     end
 
-    subgraph UI["Jetpack Compose UI (Blood & Rust)"]
+    subgraph UI["Jetpack Compose UI (BitChord port)"]
         H["Home / Search"]
         L["Library & Details"]
         NP["Now Playing & Lyrics"]
@@ -218,7 +218,7 @@ app/src/main/java/com/example/
     │   ├── ListeningInsightsSheet.kt# Modal analytics dashboard & repeat-intensity Canvas chart
     │   ├── NowPlayingSheet.kt       # Artwork, Synced Lyrics, Up Next Queue & Audio Engine controls
     │   └── Dialogs.kt               # ImportPlaylistSheet, Settings & Source Plugins Hub
-    └── theme/                       # Blood & Rust ColorScheme, Typography & Shapes
+    └── theme/                       # BitChord ColorScheme, Typography & Shapes
 ```
 
 </details>
@@ -295,7 +295,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 ## Security & Privacy
 
-Gost Music is hardened out of the box and backed by automated security tests (`SecurityAndParserUnitTest` & `GostSecurityRobolectricTest`):
+Ghost Music is hardened out of the box and backed by automated security tests (`SecurityAndParserUnitTest` & `GostSecurityRobolectricTest`):
 
 - **HTTPS-Only**: `usesCleartextTraffic="false"`, no `WebView`, and no custom trust managers.
 - **SSRF & Redirect Protection**: [`UrlSafety`](app/src/main/java/com/example/data/remote/UrlSafety.kt) rejects unsafe schemes and blocks loopback, private, link-local, metadata (`169.254.169.254`), CGNAT, multicast, and IPv6-local addresses across custom pings, prefetching, and every redirect hop during downloads.
@@ -336,9 +336,9 @@ Please read [CONTRIBUTING.md](CONTRIBUTING.md) and our [Code of Conduct](CODE_OF
 
 ## Acknowledgements
 
-Gost Music stands on the shoulders of remarkable open-source projects and communities:
+Ghost Music stands on the shoulders of remarkable open-source projects and communities:
 
-- **[TeamBitChord/BitChord](https://github.com/TeamBitChord/BitChord)** & **[BitChord-PC](https://github.com/TeamBitChord/BitChord-PC)** — Sleek dark mobile UX, floating mini-player, crossfade/automix, EQ, and Rich Presence inspiration.
+- **[TeamBitChord/BitChord](https://github.com/TeamBitChord/BitChord)** & **[BitChord-PC](https://github.com/TeamBitChord/BitChord-PC)** — The source of Ghost Music’s interface. The floating glass tab bar, the liquid glass surfaces, the continuous squircle corners, the haptic vocabulary and the type ramp are ported from here, and BitChord’s GPL-3.0 licence is the one this project now carries. See [NOTICE.md](NOTICE.md).
 - **[nukeop/nuclear](https://github.com/nukeop/nuclear)** — Multi-source plugin architecture, live source switching, metadata inspector, lyrics offset, and library ownership inspiration.
 - **[team-spotube/spotube](https://github.com/team-spotube/spotube)** — Spotify playlist matching, open audio resolution, batch offline caching, and endless radio inspiration.
 - **[AudiusProject/audius-protocol](https://github.com/AudiusProject/audius-protocol)** — Zero-key decentralized open music network.
@@ -350,16 +350,16 @@ Gost Music stands on the shoulders of remarkable open-source projects and commun
 
 ## Disclaimer
 
-Gost Music *(Ghost Music)* is an independent open-source audio client and is not affiliated with, endorsed by, or sponsored by Spotify, Apple, Google/YouTube, Deezer, BitChord, Nuclear, or Spotube. Users are responsible for complying with the terms of service and copyright laws applicable to the APIs, streams, and local files they access.
+Ghost Music is an independent open-source audio client and is not affiliated with, endorsed by, or sponsored by Spotify, Apple, Google/YouTube, Deezer, BitChord, Nuclear, or Spotube. Users are responsible for complying with the terms of service and copyright laws applicable to the APIs, streams, and local files they access.
 
 ---
 
 <div align="center">
 
-### Enjoying Gost Music?
+### Enjoying Ghost Music?
 
 If this project saves you time or brings back the joy of fast, ad-free audio, **consider giving it a ⭐ on GitHub** — it helps more developers and music lovers discover the project!
 
-Released under the [MIT License](LICENSE) &bull; Built for pure sound.
+Released under the [GNU General Public License v3.0](LICENSE) &bull; Built for pure sound.
 
 </div>

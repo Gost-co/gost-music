@@ -407,7 +407,7 @@ class MusicRepository(
         dao.clearAllDownloadedPaths()
     }
 
-    suspend fun createPlaylist(name: String, description: String = "", origin: String = "Gost Music"): Playlist {
+    suspend fun createPlaylist(name: String, description: String = "", origin: String = "Ghost Music"): Playlist {
         val entity = PlaylistEntity(
             id = "pl_${UUID.randomUUID().toString().take(8)}",
             name = name.trim().ifBlank { "Untitled Mix" },
@@ -432,7 +432,7 @@ class MusicRepository(
             id = newId,
             name = newName,
             description = playlist.description,
-            origin = "Gost Music",
+            origin = "Ghost Music",
             artworkUrl = playlist.artworkUrl,
             sourceUrl = "",
         )
@@ -488,7 +488,7 @@ class MusicRepository(
         likedTracks: List<Track>,
     ): String = withContext(Dispatchers.IO) {
         val root = JSONObject()
-        root.put("app", "Gost Music")
+        root.put("app", "Ghost Music")
         root.put("exportedAt", System.currentTimeMillis())
         val likedArr = JSONArray()
         likedTracks.forEach { t ->
@@ -843,6 +843,10 @@ class MusicRepository(
     suspend fun updateNormalization(enabled: Boolean) = prefs.updateNormalization(enabled)
     suspend fun updatePrefetchNext(enabled: Boolean) = prefs.updatePrefetchNext(enabled)
     suspend fun updateSourcePriority(priority: SourcePriority) = prefs.updateSourcePriority(priority)
+    suspend fun updateLiquidGlassEnabled(enabled: Boolean) = prefs.updateLiquidGlassEnabled(enabled)
+    suspend fun updateGlassPerformance(enabled: Boolean) = prefs.updateGlassPerformance(enabled)
+    suspend fun updateReduceDynamicBlur(enabled: Boolean) = prefs.updateReduceDynamicBlur(enabled)
+    suspend fun updateReduceAnimation(enabled: Boolean) = prefs.updateReduceAnimation(enabled)
     suspend fun updateThemePreset(preset: ThemePreset) = prefs.updateThemePreset(preset)
     suspend fun updateLastFm(apiKey: String, username: String, enabled: Boolean) =
         prefs.updateLastFm(apiKey, username, enabled)

@@ -47,7 +47,16 @@ data class AudioSettings(
     val youtubeMusicEnabled: Boolean = true,
     val lrclibEnabled: Boolean = true,
     val sourcePriority: SourcePriority = SourcePriority.BALANCED,
-    val themePreset: ThemePreset = ThemePreset.BLOOD_RUST,
+    val themePreset: ThemePreset = ThemePreset.GHOST_RED,
+    // --- Liquid glass & motion, as carried over from BitChord ---
+    /** The floating glass surfaces: nav bar, mini player, sheets. */
+    val liquidGlassEnabled: Boolean = true,
+    /** The travelling glass selection pill's lens refraction. */
+    val glassPerformance: Boolean = false,
+    /** Turns the sampled blur off and fills glass surfaces solid. */
+    val reduceDynamicBlur: Boolean = false,
+    /** Strips the springs out of the pill's travel and the screen transitions. */
+    val reduceAnimation: Boolean = false,
     val listenBrainzToken: String = "",
     val listenBrainzEnabled: Boolean = false,
     val lastFmApiKey: String = "",
@@ -88,6 +97,10 @@ class PreferencesRepository(private val context: Context) {
         val YT_MUSIC_ENABLED = booleanPreferencesKey("yt_music_enabled")
         val SOURCE_PRIORITY = stringPreferencesKey("source_priority")
         val THEME_PRESET = stringPreferencesKey("theme_preset")
+        val LIQUID_GLASS = booleanPreferencesKey("liquid_glass_enabled")
+        val GLASS_PERFORMANCE = booleanPreferencesKey("glass_performance")
+        val REDUCE_DYNAMIC_BLUR = booleanPreferencesKey("reduce_dynamic_blur")
+        val REDUCE_ANIMATION = booleanPreferencesKey("reduce_animation")
         val LASTFM_KEY = stringPreferencesKey("lastfm_api_key")
         val LASTFM_USER = stringPreferencesKey("lastfm_username")
         val LASTFM_ENABLED = booleanPreferencesKey("lastfm_enabled")
@@ -184,8 +197,8 @@ class PreferencesRepository(private val context: Context) {
             SourcePriority.valueOf(prefs[Keys.SOURCE_PRIORITY] ?: SourcePriority.BALANCED.name)
         }.getOrDefault(SourcePriority.BALANCED)
         val theme = runCatching {
-            ThemePreset.valueOf(prefs[Keys.THEME_PRESET] ?: ThemePreset.BLOOD_RUST.name)
-        }.getOrDefault(ThemePreset.BLOOD_RUST)
+            ThemePreset.valueOf(prefs[Keys.THEME_PRESET] ?: ThemePreset.GHOST_RED.name)
+        }.getOrDefault(ThemePreset.GHOST_RED)
 
         AudioSettings(
             crossfadeSeconds = prefs[Keys.CROSSFADE] ?: 3,
@@ -211,6 +224,10 @@ class PreferencesRepository(private val context: Context) {
             lrclibEnabled = prefs[Keys.LRCLIB_ENABLED] ?: true,
             sourcePriority = priority,
             themePreset = theme,
+            liquidGlassEnabled = prefs[Keys.LIQUID_GLASS] ?: true,
+            glassPerformance = prefs[Keys.GLASS_PERFORMANCE] ?: false,
+            reduceDynamicBlur = prefs[Keys.REDUCE_DYNAMIC_BLUR] ?: false,
+            reduceAnimation = prefs[Keys.REDUCE_ANIMATION] ?: false,
             listenBrainzToken = prefs[Keys.LB_TOKEN] ?: "",
             listenBrainzEnabled = prefs[Keys.LB_ENABLED] ?: false,
             lastFmApiKey = prefs[Keys.LASTFM_KEY] ?: "",
@@ -284,6 +301,11 @@ class PreferencesRepository(private val context: Context) {
     suspend fun updatePrefetchNext(enabled: Boolean) = context.gostDataStore.edit { it[Keys.PREFETCH_NEXT] = enabled }
     suspend fun updateSourcePriority(priority: SourcePriority) = context.gostDataStore.edit { it[Keys.SOURCE_PRIORITY] = priority.name }
     suspend fun updateThemePreset(preset: ThemePreset) = context.gostDataStore.edit { it[Keys.THEME_PRESET] = preset.name }
+
+    suspend fun updateLiquidGlassEnabled(enabled: Boolean) = context.gostDataStore.edit { it[Keys.LIQUID_GLASS] = enabled }
+    suspend fun updateGlassPerformance(enabled: Boolean) = context.gostDataStore.edit { it[Keys.GLASS_PERFORMANCE] = enabled }
+    suspend fun updateReduceDynamicBlur(enabled: Boolean) = context.gostDataStore.edit { it[Keys.REDUCE_DYNAMIC_BLUR] = enabled }
+    suspend fun updateReduceAnimation(enabled: Boolean) = context.gostDataStore.edit { it[Keys.REDUCE_ANIMATION] = enabled }
 
     suspend fun updateListenBrainz(token: String, enabled: Boolean) = context.gostDataStore.edit {
         val clean = UrlSafety.stripLineBreaks(token)

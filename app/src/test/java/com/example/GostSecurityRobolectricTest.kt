@@ -226,7 +226,7 @@ class GostSecurityRobolectricTest {
         val copiedTracks = dao.getPlaylistTracksOnce(copy.id)
         val storedCopy = repo.playlistsFlow.first().first { it.id == copy.id }
         assertEquals("Night Drive (Copy)", storedCopy.name)
-        assertEquals("Gost Music", storedCopy.origin)
+        assertEquals("Ghost Music", storedCopy.origin)
         assertEquals("", storedCopy.sourceUrl)
         assertEquals(2, copiedTracks.size)
         assertEquals(listOf("t_1", "t_2"), copiedTracks.map { it.id })

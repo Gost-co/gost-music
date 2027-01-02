@@ -63,19 +63,19 @@ import com.example.data.model.ListeningInsights
 import com.example.data.model.RankedTrack
 import com.example.data.model.Track
 import com.example.ui.components.TrackArtwork
-import com.example.ui.theme.AshRose
-import com.example.ui.theme.BloodContainer
-import com.example.ui.theme.BloodCrimson
-import com.example.ui.theme.BloodGlow
-import com.example.ui.theme.BoneWhite
-import com.example.ui.theme.BurntAmber
-import com.example.ui.theme.EmberContainerHigh
-import com.example.ui.theme.EmberSurface
-import com.example.ui.theme.ObsidianVoid
-import com.example.ui.theme.OxidizedRust
-import com.example.ui.theme.RustContainer
-import com.example.ui.theme.RustGlow
-import com.example.ui.theme.RustHairline
+import com.example.ui.theme.GhostTextMuted
+import com.example.ui.theme.GhostAccentContainer
+import com.example.ui.theme.GhostAccent
+import com.example.ui.theme.GhostAccentGlow
+import com.example.ui.theme.GhostText
+import com.example.ui.theme.GhostTertiary
+import com.example.ui.theme.GhostContainerHigh
+import com.example.ui.theme.GhostSurface
+import com.example.ui.theme.GhostBlack
+import com.example.ui.theme.GhostAccentAlt
+import com.example.ui.theme.GhostAccentAltContainer
+import com.example.ui.theme.GhostAccentAltGlow
+import com.example.ui.theme.GhostHairline
 
 private fun formatMinutesLabel(minutes: Int): String = when {
     minutes >= 60 -> "${minutes / 60}h ${minutes % 60}m"
@@ -100,8 +100,8 @@ fun ListeningInsightsSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = ObsidianVoid,
-        contentColor = BoneWhite,
+        containerColor = GhostBlack,
+        contentColor = GhostText,
     ) {
         Column(
             modifier = Modifier
@@ -121,32 +121,32 @@ fun ListeningInsightsSheet(
                     modifier = Modifier
                         .size(40.dp)
                         .clip(RoundedCornerShape(12.dp))
-                        .background(BloodContainer)
-                        .border(1.dp, BloodCrimson.copy(alpha = 0.55f), RoundedCornerShape(12.dp)),
+                        .background(GhostAccentContainer)
+                        .border(1.dp, GhostAccent.copy(alpha = 0.55f), RoundedCornerShape(12.dp)),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(Icons.Rounded.Insights, contentDescription = null, tint = BloodGlow, modifier = Modifier.size(22.dp))
+                    Icon(Icons.Rounded.Insights, contentDescription = null, tint = GhostAccentGlow, modifier = Modifier.size(22.dp))
                 }
                 Spacer(Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = "Listening Insights",
                         style = MaterialTheme.typography.headlineMedium,
-                        color = BoneWhite,
+                        color = GhostText,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(
                         text = "Ranked by plays + likes • Audio-only stats",
                         style = MaterialTheme.typography.bodySmall,
-                        color = AshRose,
+                        color = GhostTextMuted,
                     )
                 }
                 IconButton(onClick = onShareInsights, modifier = Modifier.testTag("insights_share_top_button")) {
-                    Icon(Icons.Outlined.Share, contentDescription = "Share insights", tint = RustGlow)
+                    Icon(Icons.Outlined.Share, contentDescription = "Share insights", tint = GhostAccentAltGlow)
                 }
                 IconButton(onClick = onDismiss, modifier = Modifier.testTag("insights_close_button")) {
-                    Icon(Icons.Rounded.Close, contentDescription = "Close insights", tint = AshRose)
+                    Icon(Icons.Rounded.Close, contentDescription = "Close insights", tint = GhostTextMuted)
                 }
             }
 
@@ -158,7 +158,7 @@ fun ListeningInsightsSheet(
                         label = "Total Plays",
                         value = insights.totalPlays.toString(),
                         subtext = "${insights.weeklyPlays} this week",
-                        accent = BloodGlow,
+                        accent = GhostAccentGlow,
                         modifier = Modifier.weight(1f),
                     )
                     InsightKpiCard(
@@ -166,7 +166,7 @@ fun ListeningInsightsSheet(
                         label = "Listening Time",
                         value = formatMinutesLabel(insights.estimatedListenMinutes),
                         subtext = "${insights.uniqueTracksCount} unique songs",
-                        accent = RustGlow,
+                        accent = GhostAccentAltGlow,
                         modifier = Modifier.weight(1f),
                     )
                 }
@@ -176,7 +176,7 @@ fun ListeningInsightsSheet(
                         label = "Liked Songs",
                         value = insights.likedCount.toString(),
                         subtext = "Songs you loved",
-                        accent = BloodCrimson,
+                        accent = GhostAccent,
                         modifier = Modifier.weight(1f),
                     )
                     InsightKpiCard(
@@ -184,7 +184,7 @@ fun ListeningInsightsSheet(
                         label = "Like Rate",
                         value = "${insights.likeRatioPercent}%",
                         subtext = "Of songs heard",
-                        accent = BurntAmber,
+                        accent = GhostTertiary,
                         modifier = Modifier.weight(1f),
                     )
                 }
@@ -194,8 +194,8 @@ fun ListeningInsightsSheet(
             SpotlightCard(
                 badge = "FAVORITE SONG",
                 icon = Icons.Rounded.Star,
-                accentColor = BloodCrimson,
-                accentGlow = BloodGlow,
+                accentColor = GhostAccent,
+                accentGlow = GhostAccentGlow,
                 ranked = insights.favoriteSong,
                 statLabel = insights.favoriteSong?.let {
                     buildString {
@@ -214,8 +214,8 @@ fun ListeningInsightsSheet(
             SpotlightCard(
                 badge = "BEST OF THE WEEK",
                 icon = Icons.Rounded.AutoAwesome,
-                accentColor = OxidizedRust,
-                accentGlow = RustGlow,
+                accentColor = GhostAccentAlt,
+                accentGlow = GhostAccentAltGlow,
                 ranked = insights.bestSongOfWeek,
                 statLabel = insights.bestSongOfWeek?.let {
                     buildString {
@@ -234,8 +234,8 @@ fun ListeningInsightsSheet(
             SpotlightCard(
                 badge = "MOST REPEATED",
                 icon = Icons.Rounded.Repeat,
-                accentColor = BurntAmber,
-                accentGlow = BurntAmber,
+                accentColor = GhostTertiary,
+                accentGlow = GhostTertiary,
                 ranked = insights.mostRepeatedSong,
                 statLabel = insights.mostRepeatedSong?.let {
                     "${it.playCount}× repeated • Heavy rotation"
@@ -251,8 +251,8 @@ fun ListeningInsightsSheet(
             if (insights.topRepeatedTracks.isNotEmpty()) {
                 Surface(
                     shape = RoundedCornerShape(18.dp),
-                    color = EmberSurface,
-                    border = BorderStroke(1.dp, RustHairline.copy(alpha = 0.7f)),
+                    color = GhostSurface,
+                    border = BorderStroke(1.dp, GhostHairline.copy(alpha = 0.7f)),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Column(
@@ -260,9 +260,9 @@ fun ListeningInsightsSheet(
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Rounded.Repeat, contentDescription = null, tint = RustGlow, modifier = Modifier.size(18.dp))
+                            Icon(Icons.Rounded.Repeat, contentDescription = null, tint = GhostAccentAltGlow, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(8.dp))
-                            Text("Repeat Breakdown", style = MaterialTheme.typography.titleMedium, color = BoneWhite)
+                            Text("Repeat Breakdown", style = MaterialTheme.typography.titleMedium, color = GhostText)
                         }
                         val maxPlays = (insights.topRepeatedTracks.maxOfOrNull { it.playCount } ?: 1).coerceAtLeast(1)
                         val barTrackList = insights.topRepeatedTracks.map { it.track }
@@ -280,13 +280,13 @@ fun ListeningInsightsSheet(
                                     Text(
                                         text = "${idx + 1}.",
                                         style = MaterialTheme.typography.labelMedium,
-                                        color = RustGlow,
+                                        color = GhostAccentAltGlow,
                                         modifier = Modifier.width(22.dp),
                                     )
                                     Text(
                                         text = "${item.track.title} — ${item.track.artist}",
                                         style = MaterialTheme.typography.bodySmall,
-                                        color = BoneWhite,
+                                        color = GhostText,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                         modifier = Modifier.weight(1f),
@@ -296,17 +296,17 @@ fun ListeningInsightsSheet(
                                         Box(
                                             modifier = Modifier
                                                 .clip(RoundedCornerShape(6.dp))
-                                                .background(BloodContainer)
+                                                .background(GhostAccentContainer)
                                                 .padding(horizontal = 6.dp, vertical = 2.dp),
                                         ) {
-                                            Text("HEAVY", style = MaterialTheme.typography.labelSmall, color = BloodGlow)
+                                            Text("HEAVY", style = MaterialTheme.typography.labelSmall, color = GhostAccentGlow)
                                         }
                                     }
                                     Spacer(Modifier.width(8.dp))
                                     Text(
                                         text = "${item.playCount}×",
                                         style = MaterialTheme.typography.labelMedium,
-                                        color = if (item.playCount >= 3) BloodGlow else RustGlow,
+                                        color = if (item.playCount >= 3) GhostAccentGlow else GhostAccentAltGlow,
                                         fontWeight = FontWeight.Bold,
                                     )
                                 }
@@ -316,13 +316,13 @@ fun ListeningInsightsSheet(
                                         .height(6.dp),
                                 ) {
                                     drawRoundRect(
-                                        color = EmberContainerHigh,
+                                        color = GhostContainerHigh,
                                         size = size,
                                         cornerRadius = CornerRadius(6f, 6f),
                                     )
                                     drawRoundRect(
                                         brush = Brush.horizontalGradient(
-                                            listOf(BloodCrimson, OxidizedRust)
+                                            listOf(GhostAccent, GhostAccentAlt)
                                         ),
                                         size = Size(size.width * ratio, size.height),
                                         cornerRadius = CornerRadius(6f, 6f),
@@ -337,8 +337,8 @@ fun ListeningInsightsSheet(
             // Songs You Like section
             Surface(
                 shape = RoundedCornerShape(18.dp),
-                color = EmberSurface,
-                border = BorderStroke(1.dp, RustHairline.copy(alpha = 0.7f)),
+                color = GhostSurface,
+                border = BorderStroke(1.dp, GhostHairline.copy(alpha = 0.7f)),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(
@@ -346,12 +346,12 @@ fun ListeningInsightsSheet(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Rounded.Favorite, contentDescription = null, tint = BloodCrimson, modifier = Modifier.size(18.dp))
+                        Icon(Icons.Rounded.Favorite, contentDescription = null, tint = GhostAccent, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
                         Text(
                             text = "Songs You Like (${insights.likedTracks.size})",
                             style = MaterialTheme.typography.titleMedium,
-                            color = BoneWhite,
+                            color = GhostText,
                         )
                     }
                     if (insights.likedTracks.isEmpty()) {
@@ -359,12 +359,12 @@ fun ListeningInsightsSheet(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier.padding(vertical = 8.dp),
                         ) {
-                            Icon(Icons.Outlined.MusicNote, contentDescription = null, tint = AshRose, modifier = Modifier.size(20.dp))
+                            Icon(Icons.Outlined.MusicNote, contentDescription = null, tint = GhostTextMuted, modifier = Modifier.size(20.dp))
                             Spacer(Modifier.width(8.dp))
                             Text(
                                 text = "Tap the heart on any song to track what you love here.",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = AshRose,
+                                color = GhostTextMuted,
                             )
                         }
                     } else {
@@ -384,14 +384,14 @@ fun ListeningInsightsSheet(
                                     Text(
                                         text = track.title,
                                         style = MaterialTheme.typography.titleSmall,
-                                        color = BoneWhite,
+                                        color = GhostText,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                     )
                                     Text(
                                         text = track.artist,
                                         style = MaterialTheme.typography.bodySmall,
-                                        color = AshRose,
+                                        color = GhostTextMuted,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                     )
@@ -400,7 +400,7 @@ fun ListeningInsightsSheet(
                                     Icon(
                                         imageVector = if (isLiked) Icons.Rounded.Favorite else Icons.Outlined.FavoriteBorder,
                                         contentDescription = if (isLiked) "Unlike song" else "Like song",
-                                        tint = if (isLiked) BloodCrimson else AshRose,
+                                        tint = if (isLiked) GhostAccent else GhostTextMuted,
                                     )
                                 }
                             }
@@ -413,8 +413,8 @@ fun ListeningInsightsSheet(
             Button(
                 onClick = onShareInsights,
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = BloodCrimson,
-                    contentColor = BoneWhite,
+                    containerColor = GhostAccent,
+                    contentColor = GhostText,
                 ),
                 shape = RoundedCornerShape(14.dp),
                 contentPadding = PaddingValues(vertical = 12.dp),
@@ -442,7 +442,7 @@ private fun InsightKpiCard(
 ) {
     Surface(
         shape = RoundedCornerShape(16.dp),
-        color = EmberSurface,
+        color = GhostSurface,
         border = BorderStroke(0.8.dp, accent.copy(alpha = 0.4f)),
         modifier = modifier,
     ) {
@@ -450,13 +450,13 @@ private fun InsightKpiCard(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(icon, contentDescription = label, tint = accent, modifier = Modifier.size(17.dp))
                 Spacer(Modifier.width(6.dp))
-                Text(label, style = MaterialTheme.typography.labelMedium, color = AshRose, maxLines = 1)
+                Text(label, style = MaterialTheme.typography.labelMedium, color = GhostTextMuted, maxLines = 1)
             }
             Spacer(Modifier.height(8.dp))
             Text(
                 text = value,
                 style = MaterialTheme.typography.headlineMedium,
-                color = BoneWhite,
+                color = GhostText,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -483,7 +483,7 @@ private fun SpotlightCard(
 ) {
     Surface(
         shape = RoundedCornerShape(18.dp),
-        color = EmberSurface,
+        color = GhostSurface,
         border = BorderStroke(1.dp, accentColor.copy(alpha = 0.55f)),
         modifier = Modifier
             .fillMaxWidth()
@@ -494,7 +494,7 @@ private fun SpotlightCard(
                 .fillMaxWidth()
                 .background(
                     Brush.linearGradient(
-                        listOf(accentColor.copy(alpha = 0.16f), EmberSurface, EmberContainerHigh.copy(alpha = 0.55f))
+                        listOf(accentColor.copy(alpha = 0.16f), GhostSurface, GhostContainerHigh.copy(alpha = 0.55f))
                     )
                 )
                 .padding(14.dp),
@@ -518,7 +518,7 @@ private fun SpotlightCard(
                         Text(
                             text = statLabel,
                             style = MaterialTheme.typography.labelSmall,
-                            color = AshRose,
+                            color = GhostTextMuted,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f),
@@ -534,16 +534,16 @@ private fun SpotlightCard(
                         Text(
                             text = emptyHint,
                             style = MaterialTheme.typography.bodySmall,
-                            color = AshRose,
+                            color = GhostTextMuted,
                             modifier = Modifier.weight(1f),
                         )
                         Spacer(Modifier.width(8.dp))
                         OutlinedButton(
                             onClick = onExploreHome,
-                            border = BorderStroke(1.dp, RustHairline),
+                            border = BorderStroke(1.dp, GhostHairline),
                             modifier = Modifier.heightIn(min = 48.dp),
                         ) {
-                            Text("Explore", color = BoneWhite, style = MaterialTheme.typography.labelMedium)
+                            Text("Explore", color = GhostText, style = MaterialTheme.typography.labelMedium)
                         }
                     }
                 } else {
@@ -560,7 +560,7 @@ private fun SpotlightCard(
                             Text(
                                 text = ranked.track.title,
                                 style = MaterialTheme.typography.titleMedium,
-                                color = BoneWhite,
+                                color = GhostText,
                                 fontWeight = FontWeight.Bold,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
@@ -568,7 +568,7 @@ private fun SpotlightCard(
                             Text(
                                 text = ranked.track.artist,
                                 style = MaterialTheme.typography.bodySmall,
-                                color = AshRose,
+                                color = GhostTextMuted,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
@@ -577,7 +577,7 @@ private fun SpotlightCard(
                             Icon(
                                 imageVector = if (ranked.isLiked) Icons.Rounded.Favorite else Icons.Outlined.FavoriteBorder,
                                 contentDescription = if (ranked.isLiked) "Unlike" else "Like",
-                                tint = if (ranked.isLiked) BloodCrimson else AshRose,
+                                tint = if (ranked.isLiked) GhostAccent else GhostTextMuted,
                             )
                         }
                         Box(
@@ -594,7 +594,7 @@ private fun SpotlightCard(
                                     .background(accentColor),
                                 contentAlignment = Alignment.Center,
                             ) {
-                                Icon(Icons.Rounded.PlayArrow, contentDescription = "Play song", tint = BoneWhite, modifier = Modifier.size(20.dp))
+                                Icon(Icons.Rounded.PlayArrow, contentDescription = "Play song", tint = GhostText, modifier = Modifier.size(20.dp))
                             }
                         }
                     }

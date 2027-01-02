@@ -53,13 +53,13 @@ import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.example.data.model.Track
 import com.example.recommend.Mood
-import com.example.ui.theme.AshRose
-import com.example.ui.theme.BloodCrimson
-import com.example.ui.theme.BloodGlow
-import com.example.ui.theme.BoneWhite
-import com.example.ui.theme.EmberContainerHigh
-import com.example.ui.theme.RustGlow
-import com.example.ui.theme.RustHairline
+import com.example.ui.theme.GhostTextMuted
+import com.example.ui.theme.GhostAccent
+import com.example.ui.theme.GhostAccentGlow
+import com.example.ui.theme.GhostText
+import com.example.ui.theme.GhostContainerHigh
+import com.example.ui.theme.GhostAccentAltGlow
+import com.example.ui.theme.GhostHairline
 
 /**
  * BitChord-inspired showcase components used by the new Home / Explore / Radio / Library
@@ -99,7 +99,7 @@ fun MoodChipRow(
                 label = "All",
                 icon = Icons.Rounded.Whatshot,
                 selected = selected,
-                accent = BloodCrimson,
+                accent = GhostAccent,
                 onClick = { onSelect(null) },
             )
         }
@@ -143,14 +143,14 @@ private fun MoodChip(
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = if (selected) accent else AshRose,
+            tint = if (selected) accent else GhostTextMuted,
             modifier = Modifier.size(15.dp),
         )
         Text(
             text = label,
             style = MaterialTheme.typography.labelLarge,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-            color = if (selected) BoneWhite else AshRose,
+            color = if (selected) GhostText else GhostTextMuted,
             maxLines = 1,
         )
     }
@@ -173,10 +173,10 @@ fun HeroPickCard(
             .width(cardWidth)
             .height(cardHeight)
             .clip(shape)
-            .background(EmberContainerHigh)
+            .background(GhostContainerHigh)
             .border(
                 width = if (isCurrent) 1.5.dp else 0.5.dp,
-                color = if (isCurrent) BloodGlow else Color.White.copy(alpha = 0.07f),
+                color = if (isCurrent) GhostAccentGlow else Color.White.copy(alpha = 0.07f),
                 shape = shape,
             )
             .clickable(onClick = onClick)
@@ -208,7 +208,7 @@ fun HeroPickCard(
             Text(
                 text = eyebrow.uppercase(),
                 style = MaterialTheme.typography.labelSmall,
-                color = AshRose,
+                color = GhostTextMuted,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -217,14 +217,14 @@ fun HeroPickCard(
                 text = track.title,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
-                color = BoneWhite,
+                color = GhostText,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = track.artist,
                 style = MaterialTheme.typography.bodySmall,
-                color = AshRose,
+                color = GhostTextMuted,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -307,14 +307,14 @@ fun CompactTrackTile(
                 text = track.title,
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.SemiBold,
-                color = if (isCurrent) BloodGlow else BoneWhite,
+                color = if (isCurrent) GhostAccentGlow else GhostText,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = track.artist,
                 style = MaterialTheme.typography.bodySmall,
-                color = AshRose,
+                color = GhostTextMuted,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -333,7 +333,7 @@ fun CompactTrackTile(
             Icon(
                 imageVector = Icons.Rounded.MoreVert,
                 contentDescription = "More options",
-                tint = AshRose,
+                tint = GhostTextMuted,
                 modifier = Modifier.size(17.dp),
             )
         }
@@ -440,14 +440,14 @@ fun CollectionCard(
             text = title,
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.SemiBold,
-            color = BoneWhite,
+            color = GhostText,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
         Text(
             text = subtitle,
             style = MaterialTheme.typography.bodySmall,
-            color = AshRose,
+            color = GhostTextMuted,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -472,14 +472,14 @@ fun ShowcaseSectionHeader(
             text = title,
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
-            color = BoneWhite,
+            color = GhostText,
             modifier = Modifier.weight(1f),
         )
         if (actionText != null && onAction != null) {
             Text(
                 text = actionText,
                 style = MaterialTheme.typography.labelLarge,
-                color = AshRose,
+                color = GhostTextMuted,
                 modifier = Modifier
                     .clip(RoundedCornerShape(8.dp))
                     .clickable(onClick = onAction)
@@ -491,12 +491,12 @@ fun ShowcaseSectionHeader(
 
 /** Simple pill used for tags such as "IN USE" / "NON-API". */
 @Composable
-fun ShowcasePill(text: String, accent: Color = RustGlow) {
+fun ShowcasePill(text: String, accent: Color = GhostAccentAltGlow) {
     Box(
         modifier = Modifier
             .clip(RoundedCornerShape(6.dp))
             .background(accent.copy(alpha = 0.18f))
-            .border(0.5.dp, RustHairline, RoundedCornerShape(6.dp))
+            .border(0.5.dp, GhostHairline, RoundedCornerShape(6.dp))
             .padding(horizontal = 6.dp, vertical = 2.dp),
     ) {
         Text(text = text, style = MaterialTheme.typography.labelSmall, color = accent)

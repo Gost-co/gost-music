@@ -40,15 +40,15 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.sync.LanSyncState
-import com.example.ui.theme.AshRose
-import com.example.ui.theme.BloodCrimson
-import com.example.ui.theme.BloodGlow
-import com.example.ui.theme.BoneWhite
-import com.example.ui.theme.EmberContainerHigh
-import com.example.ui.theme.EmberSurface
-import com.example.ui.theme.OxidizedRust
-import com.example.ui.theme.RustGlow
-import com.example.ui.theme.RustHairline
+import com.example.ui.theme.GhostTextMuted
+import com.example.ui.theme.GhostAccent
+import com.example.ui.theme.GhostAccentGlow
+import com.example.ui.theme.GhostText
+import com.example.ui.theme.GhostContainerHigh
+import com.example.ui.theme.GhostSurface
+import com.example.ui.theme.GhostAccentAlt
+import com.example.ui.theme.GhostAccentAltGlow
+import com.example.ui.theme.GhostHairline
 
 /**
  * "Listen together" / "Connect to PC" — a zero-cloud LAN bridge.
@@ -74,16 +74,16 @@ fun LanSyncDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = EmberSurface,
+        containerColor = GhostSurface,
         title = {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Rounded.Podcasts, null, tint = BloodGlow, modifier = Modifier.size(22.dp))
+                Icon(Icons.Rounded.Podcasts, null, tint = GhostAccentGlow, modifier = Modifier.size(22.dp))
                 Spacer(Modifier.width(10.dp))
                 Text(
                     text = "Listen together",
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
-                    color = BoneWhite,
+                    color = GhostText,
                 )
             }
         },
@@ -96,7 +96,7 @@ fun LanSyncDialog(
                 Text(
                     text = "Sync this phone with a PC or another device on the same Wi-Fi. No accounts, no cloud, no API keys — the phone hosts a small local endpoint.",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = AshRose,
+                    color = GhostTextMuted,
                 )
                 Spacer(Modifier.height(14.dp))
 
@@ -104,8 +104,8 @@ fun LanSyncDialog(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(14.dp))
-                        .background(EmberContainerHigh)
-                        .border(0.5.dp, RustHairline, RoundedCornerShape(14.dp))
+                        .background(GhostContainerHigh)
+                        .border(0.5.dp, GhostHairline, RoundedCornerShape(14.dp))
                         .padding(horizontal = 14.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -114,7 +114,7 @@ fun LanSyncDialog(
                             text = if (state.isRunning) "Server running" else "Server off",
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold,
-                            color = if (state.isRunning) BloodGlow else AshRose,
+                            color = if (state.isRunning) GhostAccentGlow else GhostTextMuted,
                         )
                         Text(
                             text = if (state.isRunning) {
@@ -123,17 +123,17 @@ fun LanSyncDialog(
                                 "Turn this on to accept remote playback commands"
                             },
                             style = MaterialTheme.typography.bodySmall,
-                            color = AshRose,
+                            color = GhostTextMuted,
                         )
                     }
                     Switch(
                         checked = state.isRunning,
                         onCheckedChange = { enabled -> if (enabled) onStart() else onStop() },
                         colors = SwitchDefaults.colors(
-                            checkedThumbColor = BoneWhite,
-                            checkedTrackColor = BloodCrimson,
-                            uncheckedThumbColor = AshRose,
-                            uncheckedTrackColor = EmberContainerHigh,
+                            checkedThumbColor = GhostText,
+                            checkedTrackColor = GhostAccent,
+                            uncheckedThumbColor = GhostTextMuted,
+                            uncheckedTrackColor = GhostContainerHigh,
                         ),
                         modifier = Modifier.testTag("lan_sync_switch"),
                     )
@@ -167,23 +167,23 @@ fun LanSyncDialog(
                     text = "Desktop / web client",
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
-                    color = BoneWhite,
+                    color = GhostText,
                 )
                 Spacer(Modifier.height(6.dp))
                 Text(
                     text = "Point a BitChord-style remote client at the endpoint above and send PAIR <code> first, then STATE, PLAY, PAUSE, NEXT, PREV or SEEK <ms>.\n\nClient project: github.com/Bntagaaa/BitChord-Android-Connect\nWeb player: sayan201.github.io/YouPlay",
                     style = MaterialTheme.typography.bodySmall,
-                    color = AshRose,
+                    color = GhostTextMuted,
                 )
 
                 Spacer(Modifier.height(14.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Rounded.Computer, null, tint = OxidizedRust, modifier = Modifier.size(16.dp))
+                    Icon(Icons.Rounded.Computer, null, tint = GhostAccentAlt, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(8.dp))
                     Text(
                         text = "Both devices must share the same Wi-Fi network.",
                         style = MaterialTheme.typography.labelMedium,
-                        color = RustGlow,
+                        color = GhostAccentAltGlow,
                     )
                 }
             }
@@ -194,7 +194,7 @@ fun LanSyncDialog(
             } else {
                 Button(
                     onClick = onStart,
-                    colors = ButtonDefaults.buttonColors(containerColor = BloodCrimson),
+                    colors = ButtonDefaults.buttonColors(containerColor = GhostAccent),
                     modifier = Modifier.testTag("lan_sync_start"),
                 ) {
                     Text("Start server")
@@ -211,7 +211,7 @@ fun LanSyncDialog(
                     onDismiss()
                 },
             ) {
-                Text("Close", color = AshRose)
+                Text("Close", color = GhostTextMuted)
             }
         },
     )
@@ -224,22 +224,22 @@ private fun InfoRow(label: String, value: String, onCopy: () -> Unit) {
             .fillMaxWidth()
             .padding(vertical = 4.dp)
             .clip(RoundedCornerShape(10.dp))
-            .background(EmberContainerHigh.copy(alpha = 0.7f))
+            .background(GhostContainerHigh.copy(alpha = 0.7f))
             .padding(start = 12.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Text(text = label, style = MaterialTheme.typography.labelSmall, color = AshRose)
+            Text(text = label, style = MaterialTheme.typography.labelSmall, color = GhostTextMuted)
             Text(
                 text = value,
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
-                color = BoneWhite,
+                color = GhostText,
             )
         }
         IconButton(onClick = onCopy) {
-            Icon(Icons.Rounded.ContentCopy, "Copy $label", tint = AshRose, modifier = Modifier.size(17.dp))
+            Icon(Icons.Rounded.ContentCopy, "Copy $label", tint = GhostTextMuted, modifier = Modifier.size(17.dp))
         }
     }
 }

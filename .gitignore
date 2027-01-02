@@ -64,3 +64,13 @@ firebase-debug.log
 Thumbs.db
 desktop.ini
 ehthumbs.db
+
+# Node (the landing site)
+node_modules/
+.next/
+.open-next/
+.wrangler/
+.vercel/
+
+# Site build output
+site/out/

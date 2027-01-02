@@ -48,13 +48,13 @@ import com.example.ui.components.HeroPickCard
 import com.example.ui.components.MoodChipRow
 import com.example.ui.components.ShowcaseSectionHeader
 import com.example.ui.components.TrackRow
-import com.example.ui.theme.AshRose
-import com.example.ui.theme.BloodCrimson
-import com.example.ui.theme.BloodGlow
-import com.example.ui.theme.BoneWhite
-import com.example.ui.theme.OxidizedRust
-import com.example.ui.theme.RustGlow
-import com.example.ui.theme.RustHairline
+import com.example.ui.theme.GhostTextMuted
+import com.example.ui.theme.GhostAccent
+import com.example.ui.theme.GhostAccentGlow
+import com.example.ui.theme.GhostText
+import com.example.ui.theme.GhostAccentAlt
+import com.example.ui.theme.GhostAccentAltGlow
+import com.example.ui.theme.GhostHairline
 
 /**
  * Radio tab — BitChord-style mix stations built **entirely on-device** from the listener's
@@ -105,14 +105,14 @@ fun RadioScreen(
                         text = "Radio",
                         style = MaterialTheme.typography.headlineLarge,
                         fontWeight = FontWeight.Bold,
-                        color = BoneWhite,
+                        color = GhostText,
                         modifier = Modifier.weight(1f),
                     )
                     IconButton(onClick = onOpenSettings, modifier = Modifier.testTag("radio_settings_button")) {
                         Icon(
                             imageVector = Icons.Rounded.Settings,
                             contentDescription = "Settings",
-                            tint = AshRose,
+                            tint = GhostTextMuted,
                             modifier = Modifier.size(20.dp),
                         )
                     }
@@ -120,7 +120,7 @@ fun RadioScreen(
                 Text(
                     text = "On-device stations · built from your library, no API",
                     style = MaterialTheme.typography.bodySmall,
-                    color = AshRose,
+                    color = GhostTextMuted,
                 )
             }
         }
@@ -280,13 +280,13 @@ private fun MixCard(
                 .padding(10.dp)
                 .size(34.dp)
                 .clip(RoundedCornerShape(17.dp))
-                .background(BloodCrimson.copy(alpha = 0.85f)),
+                .background(GhostAccent.copy(alpha = 0.85f)),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 imageVector = Icons.Rounded.PlayArrow,
                 contentDescription = "Play ${mix.mood.label} mix",
-                tint = BoneWhite,
+                tint = GhostText,
                 modifier = Modifier.size(19.dp),
             )
         }
@@ -305,29 +305,29 @@ private fun EmptyRadioState() {
             text = "Radio needs a little listening data",
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
-            color = BoneWhite,
+            color = GhostText,
         )
         Spacer(Modifier.height(8.dp))
         Text(
             text = "Like a few tracks, save something offline or just play music — your mixes are built on this device and appear here instantly. No accounts, no recommendation API.",
             style = MaterialTheme.typography.bodyMedium,
-            color = AshRose,
+            color = GhostTextMuted,
         )
         Spacer(Modifier.height(16.dp))
         Row(
             modifier = Modifier
                 .clip(RoundedCornerShape(12.dp))
-                .background(RustGlow.copy(alpha = 0.12f))
-                .border(0.5.dp, RustHairline, RoundedCornerShape(12.dp))
+                .background(GhostAccentAltGlow.copy(alpha = 0.12f))
+                .border(0.5.dp, GhostHairline, RoundedCornerShape(12.dp))
                 .padding(horizontal = 14.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(Icons.Rounded.Shuffle, null, tint = OxidizedRust, modifier = Modifier.size(16.dp))
+            Icon(Icons.Rounded.Shuffle, null, tint = GhostAccentAlt, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(8.dp))
             Text(
                 text = "Tip: the Explore tab can seed your library",
                 style = MaterialTheme.typography.labelMedium,
-                color = RustGlow,
+                color = GhostAccentAltGlow,
             )
         }
     }

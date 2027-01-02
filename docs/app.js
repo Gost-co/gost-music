@@ -2,11 +2,16 @@
   const REPO = "Gost-co/gost-music";
   const RELEASES_API = `https://api.github.com/repos/${REPO}/releases?per_page=10`;
   const FALLBACK_RELEASES_URL = `https://github.com/${REPO}/releases`;
+  // The name every download hands people. The release publishes its APK under
+  // exactly this name, and GitHub serves release assets with
+  // `Content-Disposition: attachment; filename="Ghost Music.apk"`, so the file
+  // lands on disk with this name whatever the link's own query string says.
+  const APK_FILENAME = "Ghost Music.apk";
   // Mirrors the asset the markup points at; keeps every Download button working when the
   // GitHub API is rate-limited, offline, or blocked.
-  // releases/latest/download/... always resolves to the newest asset, so this never needs a bump
-  // (rename it here if a release ever publishes a differently named APK).
-  const FALLBACK_APK_URL = `https://github.com/${REPO}/releases/latest/download/gost-music-debug.apk`;
+  // releases/latest/download/... always resolves to the newest asset, so this never needs a bump.
+  // The name is URL-encoded because it contains a space.
+  const FALLBACK_APK_URL = `https://github.com/${REPO}/releases/latest/download/${encodeURIComponent(APK_FILENAME)}`;
 
   const $ = (id) => document.getElementById(id);
 
@@ -35,14 +40,18 @@
   // Every Download CTA is a plain <a download> aimed straight at the APK asset. GitHub serves
   // release assets with Content-Disposition: attachment, so the browser saves the file instead of
   // opening the release page; `download` + a removed target keep it from opening a tab first.
+  //
+  // The `download` attribute is set to "Ghost Music.apk" whatever the asset on the release is
+  // called: the name is the product's promise to whoever clicks the button, and the release
+  // publishes the asset under that name anyway.
   function applyApkTargets(apk, fallbackUrl) {
     const url = apk ? apk.browser_download_url : fallbackUrl || FALLBACK_APK_URL;
     document.querySelectorAll("[data-apk-download]").forEach((link) => {
       link.setAttribute("href", url);
       link.removeAttribute("target");
       if (apk) {
-        link.setAttribute("download", apk.name || "");
-        link.setAttribute("title", `${apk.name} · ${formatBytes(apk.size)}`);
+        link.setAttribute("download", APK_FILENAME);
+        link.setAttribute("title", `${APK_FILENAME} · ${formatBytes(apk.size)}`);
       } else {
         // No APK asset on the latest release: send people to the release page instead of a 404.
         link.removeAttribute("download");
@@ -58,7 +67,7 @@
         if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
         const href = link.getAttribute("href") || "";
         if (!/\.apk(\?|$)/i.test(href)) return; // release-page fallback: let it navigate
-        showToast(`Downloading ${link.getAttribute("download") || "Gost Music APK"}…`);
+        showToast(`Downloading ${link.getAttribute("download") || "Ghost Music APK"}…`);
         const label = link.querySelector("span");
         if (!label || label.dataset.busy === "1") return;
         const original = label.textContent;
@@ -260,6 +269,8 @@
   function findApkAsset(release) {
     if (!release || !Array.isArray(release.assets)) return null;
     return (
+      // The asset published under the product's own name, when there is one.
+      release.assets.find((a) => a.name === APK_FILENAME) ||
       release.assets.find((a) => /release.*\.apk$/i.test(a.name)) ||
       release.assets.find((a) => /\.apk$/i.test(a.name)) ||
       null
@@ -915,7 +926,7 @@
     syncPlayerUI();
   }, 1000);
 
-  // Interactive 5-Band Equalizer matching Gost Music Track.kt EqPreset values
+  // Interactive 5-Band Equalizer matching Ghost Music Track.kt EqPreset values
   const EQ_BANDS = ["60 Hz", "230 Hz", "910 Hz", "3.6 kHz", "14 kHz"];
   const EQ_PRESETS = [
     { name: "Blood Bass", values: [0.8, 0.45, -0.1, 0.15, 0.3], bass: 750 },
@@ -1153,12 +1164,12 @@
       button.hidden = true;
       prompt.prompt();
       const choice = await prompt.userChoice.catch(() => null);
-      if (choice && choice.outcome === "accepted") showToast("Installing Gost Music…");
+      if (choice && choice.outcome === "accepted") showToast("Installing Ghost Music…");
     });
 
     window.addEventListener("appinstalled", () => {
       button.hidden = true;
-      showToast("Gost Music installed");
+      showToast("Ghost Music installed");
     });
   }
 
@@ -1167,7 +1178,7 @@
     const copyBtn = $("copy-link");
     const shareData = () => ({
       title: document.title,
-      text: "Gost Music - zero-key, ad-free, open-source Android music player",
+      text: "Ghost Music - zero-key, ad-free, open-source Android music player",
       url: window.location.href,
     });
 
@@ -1252,19 +1263,19 @@
   // Two complete palettes live in CSS behind <html data-theme>. The choice is stored so the
   // next visit opens in the same look, and it never blocks first paint (the attribute is
   // already in the HTML markup).
-  const THEME_KEY = "gost-theme";
+  const THEME_KEY = "ghost-theme";
   const THEMES = {
-    violet: { label: "Aurora", metaColor: "#05050b" },
+    ghost: { label: "Ghost", metaColor: "#000000" },
     rust: { label: "Ember", metaColor: "#080607" },
   };
 
   function currentTheme() {
     const attr = document.documentElement.getAttribute("data-theme");
-    return attr === "rust" ? "rust" : "violet";
+    return attr === "rust" ? "rust" : "ghost";
   }
 
   function applyTheme(theme, announce) {
-    const next = THEMES[theme] ? theme : "violet";
+    const next = THEMES[theme] ? theme : "ghost";
     document.documentElement.setAttribute("data-theme", next);
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute("content", THEMES[next].metaColor);
@@ -1287,14 +1298,14 @@
     } catch {
       stored = null;
     }
-    if (stored === "rust" || stored === "violet") {
+    if (stored === "rust" || stored === "ghost") {
       document.documentElement.setAttribute("data-theme", stored);
     }
     applyTheme(currentTheme(), false);
 
     document.querySelectorAll(".theme-toggle").forEach((button) => {
       button.addEventListener("click", () => {
-        applyTheme(currentTheme() === "rust" ? "violet" : "rust", true);
+        applyTheme(currentTheme() === "rust" ? "ghost" : "rust", true);
       });
     });
   }

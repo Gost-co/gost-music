@@ -49,7 +49,7 @@ data class Playlist(
     val id: String,
     val name: String,
     val description: String = "",
-    val origin: String = "Gost Music",
+    val origin: String = "Ghost Music",
     val artworkUrl: String = "",
     val trackCount: Int = 0,
     val createdAt: Long = System.currentTimeMillis(),
@@ -316,7 +316,19 @@ object ProfilePresets {
     )
 }
 
+/**
+ * The accent ramps the app can be tinted with.
+ *
+ * The first entry is BitChord's own red, carried over exactly, so an app that
+ * has never been touched in Settings looks like the thing it was ported from.
+ * The rest are the same ramp in other hues, on the app's black-and-white
+ * canvas.
+ *
+ * The constant *names* are persisted by name in the settings store, so they
+ * are kept as they were even where the label has moved on.
+ */
 enum class ThemePreset(val label: String, val primaryHex: Long, val secondaryHex: Long, val glowHex: Long) {
+    GHOST_RED("Ghost Red", 0xFFFA2D48, 0xFFFA2D48, 0xFFFF5C73),
     BLOOD_RUST("Blood & Rust", 0xFFE5193B, 0xFFC85A32, 0xFFFF4D67),
     CRIMSON_NOIR("Crimson Noir", 0xFFD91E36, 0xFF8C2D42, 0xFFFF5C73),
     OXIDIZED_COPPER("Oxidized Copper", 0xFFD45D2A, 0xFF9E6B43, 0xFFFF8F66),
