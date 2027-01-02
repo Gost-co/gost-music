@@ -59,7 +59,7 @@ jobs:
           # under "* What went wrong:", so those are matched too; without them the
           # annotation only ever says that something went wrong. The "> Task ..." lines
           # are dropped: there are hundreds of them and they bury the error.
-          LC_ALL=C grep -a -m 400 -E "^(e: |w: |error: |FAILURE:|What went wrong|\* |Caused by:|> )" /tmp/gradle-test.log \
+          LC_ALL=C grep -a -m 400 -E "^(e: |error: |FAILURE:|What went wrong|\* |Caused by:|> )" /tmp/gradle-test.log \
             | grep -av "^> Task " \
             | head -25 \
             | sed -e 's/\/home\/runner\/work\/gost-music\/gost-music\///' -e 's|file://||' \
