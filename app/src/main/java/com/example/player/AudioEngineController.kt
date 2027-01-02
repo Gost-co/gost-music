@@ -11,6 +11,7 @@ import android.media.audiofx.BassBoost
 import android.media.audiofx.Equalizer
 import android.media.audiofx.LoudnessEnhancer
 import android.net.Uri
+import android.util.Log
 import android.os.Build
 import com.example.data.model.AudioOutputRoute
 import com.example.data.model.EqPreset
@@ -18,6 +19,8 @@ import com.example.data.model.RepeatMode
 import com.example.data.model.SleepTimerOption
 import com.example.data.model.Track
 import com.example.data.remote.UrlSafety
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -62,7 +65,22 @@ class AudioEngineController(
     private val onNeedMoreTracks: (Track) -> Unit,
     private val onPrefetchNext: (Track) -> Unit = {},
 ) {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    /**
+     * Playback housekeeping (fade, progress clock, sleep timer) runs in this scope. A throw in one of
+     * those loops used to reach the default uncaught-exception handler and kill the app mid-track.
+     */
+    private val engineCrashGuard = CoroutineExceptionHandler { _, throwable ->
+        if (throwable is CancellationException) return@CoroutineExceptionHandler
+        Log.w("AudioEngineController", "Playback task failed", throwable)
+        _state.update {
+            it.copy(
+                isBuffering = false,
+                errorMessage = "Playback error: ${throwable.message ?: "unexpected error"}",
+            )
+        }
+    }
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate + engineCrashGuard)
     private val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
 
     private val _state = MutableStateFlow(PlaybackState())
@@ -463,10 +481,13 @@ class AudioEngineController(
         eqBands: List<Float>,
         bassBoostStrength: Int,
     ) {
+        // Automix is "always blend": it guarantees a short crossfade even when the slider is at 0,
+        // so the switch is not decorative.
+        val effectiveCrossfade = if (automixEnabled) maxOf(crossfadeSeconds, AUTOMIX_MIN_BLEND_SECONDS) else crossfadeSeconds
         _state.update {
             it.copy(
                 speed = speed,
-                crossfadeSeconds = crossfadeSeconds,
+                crossfadeSeconds = effectiveCrossfade,
                 gaplessEnabled = gaplessEnabled,
                 automixEnabled = automixEnabled,
                 karaokeModeEnabled = karaokeModeEnabled,
@@ -710,5 +731,10 @@ class AudioEngineController(
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             focusRequest?.let { audioManager.abandonAudioFocusRequest(it) }
         }
+    }
+
+    private companion object {
+        /** Automix keeps at least a two-second blend, even with the crossfade slider at zero. */
+        private const val AUTOMIX_MIN_BLEND_SECONDS = 2
     }
 }
