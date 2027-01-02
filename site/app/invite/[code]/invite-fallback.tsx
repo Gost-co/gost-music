@@ -5,7 +5,7 @@ import { Check, Copy, ExternalLink, Music2 } from 'lucide-react'
 import { Backdrop } from '@/components/site/backdrop'
 import { LogoWordmark } from '@/components/ui/logo'
 
-const GITHUB_REPOSITORY = 'https://github.com/kushagrasinghx/Ghost Music/'
+const GITHUB_REPOSITORY = 'https://github.com/Gost-co/gost-music/'
 
 export function InviteFallback({ code }: { code: string }) {
   const [copied, setCopied] = useState(false)

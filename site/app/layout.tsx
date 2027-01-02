@@ -1,38 +1,58 @@
 import type { Metadata, Viewport } from 'next'
-import { Inter, JetBrains_Mono, Plus_Jakarta_Sans } from 'next/font/google'
+import localFont from 'next/font/local'
 import './globals.css'
 import { SITE_URL } from '@/lib/site'
 
-const jakarta = Plus_Jakarta_Sans({
-  subsets: ['latin'],
+/**
+ * The site's three typefaces, served from the app's own copies rather than
+ * fetched from Google Fonts at build time.
+ *
+ * Self-hosting keeps the build reproducible — a build machine that cannot
+ * reach fonts.googleapis.com used to fail outright — and it means the site and
+ * the Android app are set in the very same files, so the wordmark on the page
+ * and the one in the app are the same drawing.
+ *
+ * Inter stands in for SF Pro Display, the Ghost Music app's typeface, exactly
+ * as it does in the app: SF Pro is Apple's, and its licence does not allow
+ * serving it as a web font.
+ */
+const jakarta = localFont({
+  src: [
+    { path: './fonts/plus-jakarta-sans-latin-400-normal.woff2', weight: '400' },
+    { path: './fonts/plus-jakarta-sans-latin-500-normal.woff2', weight: '500' },
+    { path: './fonts/plus-jakarta-sans-latin-600-normal.woff2', weight: '600' },
+    { path: './fonts/plus-jakarta-sans-latin-700-normal.woff2', weight: '700' },
+    { path: './fonts/plus-jakarta-sans-latin-800-normal.woff2', weight: '800' },
+  ],
   display: 'swap',
   variable: '--font-jakarta',
-  weight: ['400', '500', '600', '700', '800'],
 })
 
-/**
- * The docs page's typeface, and the stand-in for SF Pro Display (the Ghost Music
- * app's typeface) on the hero's phone screen. SF Pro itself is only used where
- * the OS provides it (Apple devices); its license does not allow serving it as
- * a web font.
- */
-const inter = Inter({
-  subsets: ['latin'],
+const inter = localFont({
+  src: [
+    { path: './fonts/inter-latin-400-normal.woff2', weight: '400' },
+    { path: './fonts/inter-latin-500-normal.woff2', weight: '500' },
+    { path: './fonts/inter-latin-600-normal.woff2', weight: '600' },
+    { path: './fonts/inter-latin-700-normal.woff2', weight: '700' },
+    { path: './fonts/inter-latin-800-normal.woff2', weight: '800' },
+  ],
   display: 'swap',
   variable: '--font-inter',
-  weight: ['400', '500', '600', '700', '800'],
 })
 
-const jetbrains = JetBrains_Mono({
-  subsets: ['latin'],
+const jetbrains = localFont({
+  src: [
+    { path: './fonts/jetbrains-mono-latin-400-normal.woff2', weight: '400' },
+    { path: './fonts/jetbrains-mono-latin-500-normal.woff2', weight: '500' },
+    { path: './fonts/jetbrains-mono-latin-600-normal.woff2', weight: '600' },
+  ],
   display: 'swap',
   variable: '--font-mono-jb',
-  weight: ['400', '500', '600'],
 })
 
-const TITLE = 'Ghost Music - Aesthetic Music Streaming'
+const TITLE = 'Ghost Music — Aesthetic Music Streaming'
 const DESCRIPTION =
-  'The open-source YouTube Music client for Android. Beat-matched Automix, character-synced lyrics, Discord Rich Presence and a monthly Replay of everything you played. Free, GPLv3, no ads, no tracking.'
+  'The open-source music player for Android, in the interface of BitChord. Beat-matched Automix, character-synced lyrics, Discord Rich Presence and a monthly Replay of everything you played. Free, GPLv3, no ads, no tracking.'
 
 export const metadata: Metadata = {
   // Resolves every relative URL below — and the generated OG image — against
@@ -60,9 +80,9 @@ export const metadata: Metadata = {
     'Last.fm scrobbler',
     'APK download',
   ],
-  authors: [{ name: 'kushagrasinghx', url: 'https://github.com/kushagrasinghx' }],
-  creator: 'kushagrasinghx',
-  publisher: 'kushagrasinghx',
+  authors: [{ name: 'Gost-co', url: 'https://github.com/Gost-co' }],
+  creator: 'Gost-co',
+  publisher: 'Gost-co',
   // One page, one canonical. Stops preview deployments and any ?query variant
   // from competing with production in the index.
   alternates: { canonical: '/' },
@@ -91,7 +111,7 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: TITLE,
     description: DESCRIPTION,
-    creator: '@kushagrasinghx',
+    creator: '@Gost-co',
   },
   // Icons come from the file conventions in `app/`: `favicon.ico` (16/32/48,
   // served at the root where Google's favicon crawler always looks),

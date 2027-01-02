@@ -52,8 +52,8 @@ export default async function Page() {
     offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
     author: {
       '@type': 'Person',
-      name: 'kushagrasinghx',
-      url: 'https://github.com/kushagrasinghx',
+      name: 'Gost-co',
+      url: 'https://github.com/Gost-co',
     },
     ...(telemetry.latest?.tag ? { softwareVersion: telemetry.latest.tag } : {}),
     ...(telemetry.latest?.publishedAt ? { datePublished: telemetry.latest.publishedAt } : {}),

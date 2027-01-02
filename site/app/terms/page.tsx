@@ -11,7 +11,6 @@ export const metadata: Metadata = {
 }
 
 const UPDATED = 'November 19, 2026'
-const DISCORD_URL = 'https://discord.gg/pSafNTyKZx'
 
 /** The terms of service for the Ghost Music apps, the services they use, and this site. */
 export default function TermsPage() {
@@ -21,8 +20,7 @@ export default function TermsPage() {
       updated={UPDATED}
       intro={
         <p>
-          These terms apply when you use the Ghost Music apps for Android, Android TV and Wear OS,
-          the Ghost Music web player, the servers Ghost Music runs for them, and this website
+          These terms apply when you use the Ghost Music app for Android, and this website
           (together, &ldquo;Ghost Music&rdquo;). By using Ghost Music you agree to them. If you do
           not agree, do not use Ghost Music.
         </p>
@@ -220,9 +218,8 @@ export default function TermsPage() {
 
       <Section id="contact" title="13. Contact">
         <p>
-          Questions about these terms: open an issue on <a href={ISSUES_URL}>GitHub</a> or ask
-          on <a href={DISCORD_URL}>Discord</a>. See also the{' '}
-          <Link href="/privacy">Privacy Policy</Link>.
+          Questions about these terms: open an issue on <a href={ISSUES_URL}>GitHub</a>. See
+          also the <Link href="/privacy">Privacy Policy</Link>.
         </p>
       </Section>
     </LegalPage>

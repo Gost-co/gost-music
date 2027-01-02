@@ -12,11 +12,10 @@ import { cn } from '@/lib/utils'
 /**
  * The mark on its own, for anywhere a small Ghost Music icon is needed.
  *
- * Points at `logo-mark.svg` rather than `LogoTransparent.png`, because that
- * file is misnamed: its bytes are SVG. Next's image optimizer refuses SVG
- * unless `dangerouslyAllowSVG` is set, so the mislabelled path rendered
- * nothing. `unoptimized` skips the optimizer entirely — there is nothing to
- * optimize about a 1 KB vector anyway.
+ * The wave comes from the app's own launcher icon, drawn from the same vector
+ * as the Android adaptive icon, so the site and the app wear the same mark.
+ * `unoptimized` skips the image optimizer — there is nothing to optimize
+ * about a 1 KB vector anyway.
  */
 export function LogoMark({ className }: { className?: string }) {
   return (
@@ -35,21 +34,17 @@ export function LogoMark({ className }: { className?: string }) {
 /**
  * The full lockup — mark plus wordmark — for the header and footer.
  *
- * The source file carries ~26% transparent padding above and below the
- * artwork, so the box is roughly twice the height of what you actually see.
- * Callers that need the *visible* mark to be N px tall should ask for about
- * 2N, and pull the surplus back with a negative margin so the padding does not
- * silently inflate the row it sits in.
+ * The wordmark is live text set in the site's own typeface rather than
+ * outlined paths, so it stays crisp at every size and picks up the font the
+ * rest of the page uses.
  */
 export function LogoWordmark({ className }: { className?: string }) {
   return (
-    <Image
-      src="/FullLogoTransparent.png"
-      alt="Ghost Music"
-      width={1651}
-      height={512}
-      priority
-      className={cn('w-auto', className)}
-    />
+    <span className={cn('flex items-center gap-2.5', className)}>
+      <LogoMark className="w-8" />
+      <span className="text-[15px] font-semibold tracking-[-0.01em] text-white">
+        Ghost Music
+      </span>
+    </span>
   )
 }

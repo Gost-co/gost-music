@@ -11,7 +11,6 @@ export const metadata: Metadata = {
 }
 
 const UPDATED = 'November 19, 2026'
-const DISCORD_URL = 'https://discord.gg/pSafNTyKZx'
 
 /**
  * The privacy policy for the Ghost Music apps (phone, TV, Wear OS, web) and this
@@ -26,15 +25,15 @@ export default function PrivacyPage() {
       intro={
         <>
           <p>
-            Ghost Music is a free, open-source music player for Android and Android TV, with a Wear
-            OS companion and a web player. It is an independent client for YouTube Music, built
-            and maintained by one developer,{' '}
-            <a href="https://github.com/kushagrasinghx" className="underline underline-offset-4">
-              @kushagrasinghx
+            Ghost Music is a free, open-source music player for Android. It is an independent
+            client for the audio catalogues it supports, built and maintained by one
+            developer,{' '}
+            <a href="https://github.com/Gost-co" className="underline underline-offset-4">
+              @Gost-co
             </a>
             . Its source code is public at{' '}
             <a href={REPO_URL} className="underline underline-offset-4">
-              github.com/kushagrasinghx/Ghost Music
+              github.com/Gost-co/gost-music
             </a>
             , so everything below can be checked against the code.
           </p>
@@ -104,55 +103,42 @@ export default function PrivacyPage() {
 
       <Section id="developer" title="3. What reaches Ghost Music's own servers">
         <p>
-          Ghost Music runs a small number of servers. They never receive your name, email,
-          listening history, YouTube cookies or any account credentials, except where stated
-          below for features you choose to use.
+          <strong>None.</strong> Ghost Music runs no server of its own. There is no account to
+          have, no telemetry endpoint to call, no crash reporting and no analytics. Everything
+          the app knows about you stays on your device, and the app talks directly to the
+          services you choose to use.
+        </p>
+        <p>
+          Two features do involve a server, and both are ones you turn on deliberately and can
+          point elsewhere:
         </p>
 
-        <h3>Presence count</h3>
+        <h3>Listen Together, over your own network</h3>
         <p>
-          While the app is open, it sends a small message about every five minutes to{' '}
-          <code>api.ghostmusic.kushagrasingh.in</code> containing a random install ID, the
-          platform (for example &ldquo;android&rdquo;) and whether the app is open or closing.
-          This is used only to show how many people are using Ghost Music right now. The ID is not
-          linked to you, your accounts or your listening. Like any web server, it also sees your
-          IP address while handling the request; it is not used to identify you.
+          If you start a Listen Together session, the app hosts a small endpoint on your own
+          Wi-Fi and pairs with a four-digit code. The session is between the devices on that
+          network: the phone that hosts it sees the display name or nickname and avatar you show
+          in the session, and the tracks in the shared queue and the playback position, so
+          everyone stays in sync. Nothing is stored beyond the life of the session, and nothing
+          leaves the local network. The feature is off by default.
         </p>
 
-        <h3>Listen Together</h3>
-        <p>
-          If you start or join a Listen Together session (a &ldquo;Jam&rdquo;), the app
-          connects to Ghost Music&apos;s party server. It sends:
-        </p>
-        <ul>
-          <li>a pseudonymous user ID (a one-way hash of your YouTube account and profile IDs);</li>
-          <li>a random device ID;</li>
-          <li>the display name or nickname and avatar you show in the session;</li>
-          <li>the tracks in the shared queue and the playback position, so everyone stays in sync.</li>
-        </ul>
-        <p>
-          Other people in the session see your display name, avatar and the music being played.
-          Sessions are held in the server&apos;s memory only and disappear when they end; there
-          is no database. You can point the app at a different party server in its settings.
-          Invite links open on this website at <code>/invite/…</code>.
-        </p>
-
-        <h3>Addon authentication</h3>
+        <h3>Addon authentication (BitChord&apos;s service)</h3>
         <p>
           Some addons (<a href="#addons">section 7</a>) ask that only genuine copies of the app
           use them. For those addons only, the app creates a key in your device&apos;s secure
           hardware and sends its attestation certificate chain to{' '}
-          <code>bitchord-auth.kushagrasingh.in</code>, in return for a short-lived token. The
+          <code>bitchord-auth.kushagrasingh.in</code> &mdash; BitChord&apos;s own service,
+          inherited with the addon system &mdash; in return for a short-lived token. The
           certificate chain shows the app&apos;s package name and signing certificate and
           whether your device&apos;s software is verified. It does not contain personal
           information. Addons that do not ask for this never trigger it.
         </p>
 
-        <h3>Updates and Automix models (GitHub)</h3>
+        <h3>Updates (GitHub)</h3>
         <p>
           When the app starts it asks GitHub for the latest Ghost Music release, and offers to
-          download it if there is one. The Automix feature downloads its models from the same
-          GitHub releases the first time it is used. These requests go to GitHub, under{' '}
+          download it if there is one. These requests go to GitHub, under{' '}
           <a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement">
             GitHub&apos;s privacy statement
           </a>
@@ -357,9 +343,9 @@ export default function PrivacyPage() {
 
       <Section id="website" title="9. This website">
         <p>
-          ghostmusic.kushagrasingh.in has no cookies, analytics or ad trackers. It is served
-          through Cloudflare, which processes standard request data such as your IP address to
-          deliver and protect the site. Download buttons link to GitHub.
+          This site has no cookies, analytics or ad trackers. It is served as static files,
+          which means the host that delivers it processes standard request data such as your
+          IP address to serve the page. Download buttons link to GitHub.
         </p>
       </Section>
 
@@ -393,7 +379,7 @@ export default function PrivacyPage() {
         </p>
         <p>
           Questions or requests: open an issue on{' '}
-          <a href={ISSUES_URL}>GitHub</a> or ask on <a href={DISCORD_URL}>Discord</a>. See also
+          <a href={ISSUES_URL}>GitHub</a>. See also
           the <Link href="/terms">Terms of Service</Link>.
         </p>
       </Section>

@@ -1,7 +1,7 @@
 /**
  * The Ghost Music app's lyric timing maths, ported from its Kotlin source.
  *
- * Sources (github.com/kushagrasinghx/Ghost Music):
+ * Sources (github.com/Gost-co/gost-music):
  * - shared/.../data/lyrics/LyricLine.kt — revealedChars, wordLift, wordFall,
  *   liftHeight, growingWords / GrowingWord.sampleInto, animatesFrom/UntilMs
  * - sharedUi/.../ui/player/LyricFocus.kt — activeLyricRows

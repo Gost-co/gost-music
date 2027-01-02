@@ -3,7 +3,7 @@ import { Star } from 'lucide-react'
 import { LogoWordmark } from '@/components/ui/logo'
 import { RELEASES_URL, REPO_URL } from '@/lib/github'
 
-const PROFILE_URL = 'https://github.com/kushagrasinghx'
+const PROFILE_URL = 'https://github.com/Gost-co'
 
 type FooterLink = { label: string; href: string; external?: boolean; star?: boolean }
 
@@ -23,7 +23,7 @@ export function Footer({ stars }: { stars: number | null }) {
     { label: 'GitHub', href: REPO_URL, external: true },
     { label: 'Addon Docs', href: '/docs' },
     { label: 'Discord', href: 'https://discord.gg/pSafNTyKZx', external: true },
-    { label: 'Ko-fi', href: 'https://ko-fi.com/kushagrasinghx', external: true },
+    { label: 'GitHub', href: 'https://github.com/Gost-co/gost-music', external: true },
     { label: 'PayPal', href: 'https://paypal.me/kuxhagrasingh', external: true },
     { label: 'GPL-3.0', href: `${REPO_URL}/blob/main/LICENSE`, external: true },
     { label: 'Privacy Policy', href: '/privacy' },
@@ -86,7 +86,7 @@ export function Footer({ stars }: { stars: number | null }) {
             rel="noopener noreferrer"
             className="text-white/70 underline-offset-4 transition-colors hover:text-white hover:underline"
           >
-            @kushagrasinghx
+            @Gost-co
           </a>
         </p>
       </div>

@@ -23,21 +23,17 @@ const MESH = [
 ]
 
 /**
- * A Google font as TrueType, which is what the image renderer takes. Asked
- * for only the characters actually drawn, so each request is tiny. Null when
- * Google cannot be reached; the card then falls back to the default face.
+ * A typeface as TrueType, which is what the image renderer takes.
+ *
+ * Read from the app's own copies rather than fetched from Google Fonts: a
+ * build machine that cannot reach fonts.googleapis.com would otherwise fail
+ * the whole prerender, and the cards should be set in the same faces as the
+ * rest of the product anyway.
  */
-async function googleFont(family: string, weight: number, text: string): Promise<ArrayBuffer | null> {
+async function localFont(file: string): Promise<ArrayBuffer | null> {
   try {
-    const css = await (
-      await fetch(
-        `https://fonts.googleapis.com/css2?family=${family.replace(/ /g, '+')}:wght@${weight}&text=${encodeURIComponent(text)}`,
-      )
-    ).text()
-    const url = css.match(/src: url\((.+?)\) format\('(?:opentype|truetype)'\)/)?.[1]
-    if (!url) return null
-    const res = await fetch(url)
-    return res.ok ? await res.arrayBuffer() : null
+    const data = await readFile(join(process.cwd(), 'app', 'og-fonts', file))
+    return data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength) as ArrayBuffer
   } catch {
     return null
   }
@@ -50,14 +46,14 @@ export async function ogFonts(text: string, monoText = ''): Promise<OgFont[]> {
   const wanted = [
     ...(text
       ? ([
-          ['Plus Jakarta Sans', 500, text],
-          ['Plus Jakarta Sans', 700, text],
-          ['Plus Jakarta Sans', 800, text],
+          ['Plus Jakarta Sans', 500, 'PlusJakartaSans-Medium.ttf'],
+          ['Plus Jakarta Sans', 700, 'PlusJakartaSans-Bold.ttf'],
+          ['Plus Jakarta Sans', 800, 'PlusJakartaSans-ExtraBold.ttf'],
         ] as const)
       : []),
-    ...(monoText ? ([['JetBrains Mono', 600, monoText]] as const) : []),
+    ...(monoText ? ([['JetBrains Mono', 600, 'JetBrainsMono-SemiBold.ttf']] as const) : []),
   ]
-  const loaded = await Promise.all(wanted.map(([family, weight, chars]) => googleFont(family, weight, chars)))
+  const loaded = await Promise.all(wanted.map(([, , file]) => localFont(file)))
   return loaded.flatMap((data, i) =>
     data
       ? [{ name: wanted[i]![0], data, weight: wanted[i]![1] as OgFont['weight'], style: 'normal' as const }]
