@@ -75,14 +75,30 @@ jobs:
       - name: Verify APK signature
         run: |
           APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner 2>/dev/null | sort -V | tail -n 1)
+          SIGNING_STATE=release
           if [ -n "$APKSIGNER" ]; then
             for apk in dist/*.apk; do
               echo "Signature of $(basename "$apk"):"
-              "$APKSIGNER" verify --print-certs "$apk" | head -n 5
+              CERT=$("$APKSIGNER" verify --print-certs "$apk" 2>/dev/null | head -n 5)
+              echo "$CERT"
+              # The debug key names itself in the certificate's DN, so the
+              # build's signing state can be read off the artifact rather than
+              # assumed from which task produced it.
+              if echo "$CERT" | grep -qi "Android Debug"; then
+                SIGNING_STATE=debug
+              fi
             done
           else
             echo "apksigner not found; skipping verification"
+            SIGNING_STATE=unknown
           fi
+          echo "SIGNING_STATE=$SIGNING_STATE" >> "$GITHUB_ENV"
+          case "$SIGNING_STATE" in
+            debug) echo "SIGNING_LINE=**Signing:** Test-signed (Android debug key) — sideload only." ;;
+            release) echo "SIGNING_LINE=**Signing:** Release-signed." ;;
+            *) echo "SIGNING_LINE=**Signing:** Not verified." ;;
+          esac
+          echo "SIGNING_LINE=$SIGNING_LINE" >> "$GITHUB_ENV"
 
       - name: Clean up keystore
         if: always()
@@ -93,6 +109,12 @@ jobs:
         with:
           tag_name: ${{ github.event.inputs.tag || github.ref_name }}
           generate_release_notes: true
+          # The signing state goes into the notes, where the website can read
+          # it. The asset's name cannot carry it — the published file is called
+          # "Ghost Music.apk" either way — so without this the site has to
+          # guess, and guessing here means telling people a debug-signed
+          # build is release-signed.
+          body_suffix: ${{ env.SIGNING_LINE }}
           files: |
             dist/*.apk
             dist/SHA256SUMS.txt

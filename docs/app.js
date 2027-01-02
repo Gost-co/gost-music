@@ -61,8 +61,17 @@
   //
   // The release's own asset is the fallback: when the local copy is missing the button still
   // downloads the build, under GitHub's spelling of the name.
+  let apkFallbackUrl = FALLBACK_APK_URL;
+
+  function pointAtFallback() {
+    document.querySelectorAll("[data-apk-download]").forEach((link) => {
+      link.setAttribute("href", apkFallbackUrl);
+      link.removeAttribute("download");
+    });
+  }
+
   function applyApkTargets(apk, fallbackUrl) {
-    const fallback = fallbackUrl || FALLBACK_APK_URL;
+    apkFallbackUrl = fallbackUrl || FALLBACK_APK_URL;
     document.querySelectorAll("[data-apk-download]").forEach((link) => {
       link.setAttribute("href", LOCAL_APK_URL);
       link.removeAttribute("target");
@@ -80,9 +89,7 @@
     fetch(LOCAL_APK_URL, { method: "HEAD" })
       .then((res) => {
         if (res.ok) return;
-        document.querySelectorAll("[data-apk-download]").forEach((link) => {
-          link.setAttribute("href", fallback);
-        });
+        pointAtFallback();
       })
       .catch(() => {
         // Offline or blocked; leave the local copy in place and hope for it.
@@ -90,23 +97,28 @@
   }
 
   function setupDirectDownload() {
-    document.querySelectorAll("[data-apk-download]").forEach((link) => {
-      link.addEventListener("click", (event) => {
-        // Modified clicks and middle-clicks stay native.
-        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-        const href = link.getAttribute("href") || "";
-        if (!/\.apk(\?|$)/i.test(href)) return; // release-page fallback: let it navigate
-        showToast(`Downloading ${link.getAttribute("download") || "Ghost Music APK"}…`);
-        const label = link.querySelector("span");
-        if (!label || label.dataset.busy === "1") return;
-        const original = label.textContent;
-        label.dataset.busy = "1";
-        label.textContent = "Starting download…";
-        setTimeout(() => {
-          label.textContent = original;
-          delete label.dataset.busy;
-        }, 3200);
-      });
+    // Delegated, so the links the version history adds later are covered too.
+    document.addEventListener("click", (event) => {
+      const target = event.target;
+      const link =
+        target && typeof target.closest === "function"
+          ? target.closest("[data-apk-download]")
+          : null;
+      if (!link) return;
+      // Modified clicks and middle-clicks stay native.
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const href = link.getAttribute("href") || "";
+      if (!/\.apk(\?|$)/i.test(href)) return; // release-page fallback: let it navigate
+      showToast(`Downloading ${link.getAttribute("download") || "Ghost Music APK"}…`);
+      const label = link.querySelector("span");
+      if (!label || label.dataset.busy === "1") return;
+      const original = label.textContent;
+      label.dataset.busy = "1";
+      label.textContent = "Starting download…";
+      setTimeout(() => {
+        label.textContent = original;
+        delete label.dataset.busy;
+      }, 3200);
     });
   }
 
@@ -306,6 +318,21 @@
     );
   }
 
+  // How the published APK is signed.
+  //
+  // The release notes carry the answer, because the asset's name cannot: the
+  // published file is called "Ghost Music.apk" whether it was signed with the
+  // release key or with the debug one. Reading it off the name would tell
+  // people a debug-signed build is release-signed, so the notes are asked
+  // first and the name is only a last resort for older releases.
+  function signingLabel(release, apk) {
+    const body = String((release && release.body) || "");
+    if (/test[- ]signed|debug key/i.test(body)) return "Test-signed · sideload";
+    if (/release[- ]signed/i.test(body)) return "Release-signed";
+    if (/not verified/i.test(body)) return "Signing not verified";
+    return apk && /debug/i.test(apk.name) ? "Test-signed · sideload" : "Release-signed";
+  }
+
   function renderVersionHistory(releases) {
     const list = $("history-list");
     const count = $("history-count");
@@ -349,9 +376,19 @@
 
       const link = document.createElement("a");
       link.className = idx === 0 ? "btn btn-primary btn-sm" : "btn btn-glass btn-sm";
-      link.href = apk ? apk.browser_download_url : rel.html_url;
-      link.target = "_blank";
-      link.rel = "noopener noreferrer";
+      if (idx === 0 && apk) {
+        // The newest release is the one the site holds a copy of, so its row
+        // downloads from here and lands under the name the product promises.
+        // Older releases are only on GitHub, so those rows go to the release.
+        link.href = LOCAL_APK_URL;
+        link.setAttribute("download", APK_FILENAME);
+        link.setAttribute("data-apk-download", "");
+        link.setAttribute("title", `${APK_FILENAME} · ${formatBytes(apk.size)}`);
+      } else {
+        link.href = apk ? apk.browser_download_url : rel.html_url;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+      }
       link.textContent = apk ? "Download APK" : "View Release";
 
       row.appendChild(meta);
@@ -406,7 +443,7 @@
         $("dl-apk-label").textContent = "Direct download APK";
         const signingEl = $("spec-signing");
         if (signingEl) {
-          signingEl.textContent = /debug/i.test(apk.name) ? "Test-signed · sideload" : "Release-signed";
+          signingEl.textContent = signingLabel(latest, apk);
         }
         $("cta-download-btn").textContent = `Download ${tag} APK`;
         applyApkTargets(apk);
@@ -432,12 +469,12 @@
       }
       const versionDl = $("version-dl-latest");
       if (versionDl) {
+        // The href, the download name and the tooltip are all set by
+        // applyApkTargets, which points every CTA at the site's own copy of
+        // the APK. Setting them here to the release's own address would undo
+        // that: the release is cross-origin, so the browser ignores the
+        // download attribute and files the APK under GitHub's dotted name.
         versionDl.textContent = "Download APK";
-        if (apk) {
-          versionDl.setAttribute("href", apk.browser_download_url);
-          versionDl.setAttribute("download", apk.name || "");
-          versionDl.setAttribute("title", `${apk.name} · ${formatBytes(apk.size)}`);
-        }
       }
 
       const summary = stripMarkdownSummary(latest.body);
@@ -1280,14 +1317,6 @@
     });
   }
 
-  setupThemeSwitch();
-  setupDirectDownload();
-  setupScrollChrome();
-  setupSectionHighlighting();
-  setupInstallButton();
-  setupShareButtons();
-  setupFaqSearch();
-
   // ---------------------------------------------------------------- Theme switch
   // Two complete palettes live in CSS behind <html data-theme>. The choice is stored so the
   // next visit opens in the same look, and it never blocks first paint (the attribute is
@@ -1338,6 +1367,17 @@
       });
     });
   }
+
+  // Every setup call comes after the declarations it reads. The theme switch
+  // was called before its THEMES table existed, which threw on load and took
+  // the rest of the page's behaviour down with it.
+  setupThemeSwitch();
+  setupDirectDownload();
+  setupScrollChrome();
+  setupSectionHighlighting();
+  setupInstallButton();
+  setupShareButtons();
+  setupFaqSearch();
 
   renderEqControls();
   drawEqCurve();

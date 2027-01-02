@@ -53,15 +53,41 @@ jobs:
           set -euo pipefail
           mkdir -p docs/downloads
 
+          # The mobile build only. A release may also carry a TV APK, and
+          # that is not what the phone download button is for, so anything
+          # marked as a TV variant is ruled out before the mobile asset is
+          # picked.
           asset_url=$(gh api "repos/${{ github.repository }}/releases/latest" \
-            --jq '[.assets[] | select(.name | test("\\.apk$"; "i"))][0].browser_download_url // empty')
+            --jq '
+              [
+                .assets[]
+                | select(.name | test("\\.apk$"; "i"))
+                | select(.name | test("tv|television|leanback"; "i") | not)
+              ]
+              | sort_by(
+                  if (.name | test("^ghost[ ._-]?music\\.apk$"; "i")) then 0
+                  elif (.name | test("gost[- ._]?music"; "i")) then 1
+                  else 2 end
+                )
+              | .[0].browser_download_url // empty
+            ')
 
           if [ -z "$asset_url" ]; then
-            echo "::notice::The latest release publishes no APK; the download button will point at the release page."
+            echo "::notice::The latest release publishes no mobile APK; the download button will point at the release page."
             exit 0
           fi
 
+          echo "::notice::Fetching $asset_url"
           curl -fsSL --retry 3 -o docs/downloads/ghost-music.apk "$asset_url"
+
+          # An HTML error page would be served happily as an APK, so check
+          # that what arrived is actually a zip — which is what an APK is.
+          if ! head -c 2 docs/downloads/ghost-music.apk | grep -q "PK"; then
+            echo "::error::The downloaded file is not an APK (bad magic bytes); refusing to publish it."
+            rm -f docs/downloads/ghost-music.apk
+            exit 1
+          fi
+
           echo "::notice::Published docs/downloads/ghost-music.apk ($(wc -c < docs/downloads/ghost-music.apk) bytes)"
 
       - name: Upload site artifact

@@ -46,7 +46,11 @@ export function DownloadButtons({
 
       <a
         href={download.url}
-        target="_blank"
+        // The direct download is served from this origin, so the browser
+        // saves it and the page stays where it is — there is nothing to open
+        // in another tab. The fallback points at the release page, which is
+        // worth a new tab of its own.
+        target={download.isDirect ? undefined : '_blank'}
         rel="noopener noreferrer"
         download={download.isDirect ? (download.fileName ?? undefined) : undefined}
         aria-label={
