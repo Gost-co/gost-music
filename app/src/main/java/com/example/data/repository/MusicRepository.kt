@@ -407,7 +407,7 @@ class MusicRepository(
         dao.clearAllDownloadedPaths()
     }
 
-    suspend fun createPlaylist(name: String, description: String = "", origin: String = "Gost Music"): Playlist {
+    suspend fun createPlaylist(name: String, description: String = "", origin: String = "Ghost Music"): Playlist {
         val entity = PlaylistEntity(
             id = "pl_${UUID.randomUUID().toString().take(8)}",
             name = name.trim().ifBlank { "Untitled Mix" },
@@ -432,7 +432,7 @@ class MusicRepository(
             id = newId,
             name = newName,
             description = playlist.description,
-            origin = "Gost Music",
+            origin = "Ghost Music",
             artworkUrl = playlist.artworkUrl,
             sourceUrl = "",
         )
@@ -488,7 +488,7 @@ class MusicRepository(
         likedTracks: List<Track>,
     ): String = withContext(Dispatchers.IO) {
         val root = JSONObject()
-        root.put("app", "Gost Music")
+        root.put("app", "Ghost Music")
         root.put("exportedAt", System.currentTimeMillis())
         val likedArr = JSONArray()
         likedTracks.forEach { t ->

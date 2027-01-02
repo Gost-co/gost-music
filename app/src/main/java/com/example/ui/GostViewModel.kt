@@ -1049,7 +1049,7 @@ class GostViewModel(application: Application) : AndroidViewModel(application) {
     fun formatInsightsCard(): String {
         val i = listeningInsights.value
         return buildString {
-            appendLine("Gost Music — My Listening Insights")
+            appendLine("Ghost Music — My Listening Insights")
             appendLine("Plays: ${i.totalPlays} (${i.weeklyPlays} this week) • ~${i.estimatedListenMinutes} min")
             appendLine("Likes: ${i.likedCount} songs (${i.likeRatioPercent}% like rate)")
             i.favoriteSong?.let {
@@ -1334,9 +1334,9 @@ class GostViewModel(application: Application) : AndroidViewModel(application) {
     )
 
     fun formatRichPresence(): String {
-        val t = playback.value.currentTrack ?: return "Idle on Gost Music (Audio-Only)"
+        val t = playback.value.currentTrack ?: return "Idle on Ghost Music (Audio-Only)"
         val route = playback.value.outputRoute.label
-        return "Listening to ${t.title} by ${t.artist} [${t.displayQuality} • $route] via Gost Music"
+        return "Listening to ${t.title} by ${t.artist} [${t.displayQuality} • $route] via Ghost Music"
     }
 
     fun updateCrossfade(sec: Int) = viewModelScope.launch(crashGuard) { repo.updateCrossfade(sec) }
@@ -1523,7 +1523,7 @@ class GostViewModel(application: Application) : AndroidViewModel(application) {
         val singers = p.favoriteSingers.takeIf { it.isNotEmpty() }?.joinToString(", ") ?: "Various"
         val langs = p.languages.takeIf { it.isNotEmpty() }?.joinToString(", ") ?: "Any"
         return buildString {
-            appendLine("${p.displayName} (${p.handle}) — Gost Music Taste Card")
+            appendLine("${p.displayName} (${p.handle}) — Ghost Music Taste Card")
             appendLine("Vibe: ${p.tasteSummaryBadge}")
             appendLine("Categories: $cats")
             appendLine("Favorite Singers: $singers")

@@ -49,7 +49,7 @@ data class Playlist(
     val id: String,
     val name: String,
     val description: String = "",
-    val origin: String = "Gost Music",
+    val origin: String = "Ghost Music",
     val artworkUrl: String = "",
     val trackCount: Int = 0,
     val createdAt: Long = System.currentTimeMillis(),

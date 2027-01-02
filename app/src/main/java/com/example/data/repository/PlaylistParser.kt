@@ -7,7 +7,7 @@ import org.json.JSONObject
 object PlaylistParser {
 
     /**
-     * Parses CSV (Exportify/Spotify), JSON (Nuclear/Gost Music), M3U/M3U8, or plain "Artist - Title" lines
+     * Parses CSV (Exportify/Spotify), JSON (Nuclear/Ghost Music), M3U/M3U8, or plain "Artist - Title" lines
      * into (title, artist) pairs ready for multi-source matching.
      */
     fun parseTrackQueries(rawContent: String, fileNameHint: String = ""): List<Pair<String, String>> {
@@ -145,7 +145,7 @@ object PlaylistParser {
 
     fun exportToJson(playlistName: String, tracks: List<Track>): String {
         val root = JSONObject()
-        root.put("app", "Gost Music")
+        root.put("app", "Ghost Music")
         root.put("version", 1)
         root.put("name", playlistName)
         root.put("exportedAt", System.currentTimeMillis())

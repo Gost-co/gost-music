@@ -92,16 +92,16 @@ import com.example.ui.components.ListeningStatCard
 import com.example.ui.components.ShowcaseSectionHeader
 import com.example.ui.components.TrackArtwork
 import com.example.ui.components.TrackRow
-import com.example.ui.theme.BloodContainer
-import com.example.ui.theme.BloodCrimson
-import com.example.ui.theme.BloodGlow
-import com.example.ui.theme.BoneWhite
-import com.example.ui.theme.EmberContainerHigh
-import com.example.ui.theme.EmberSurface
-import com.example.ui.theme.OxidizedRust
-import com.example.ui.theme.RustContainer
-import com.example.ui.theme.RustGlow
-import com.example.ui.theme.RustHairline
+import com.example.ui.theme.GhostAccentContainer
+import com.example.ui.theme.GhostAccent
+import com.example.ui.theme.GhostAccentGlow
+import com.example.ui.theme.GhostText
+import com.example.ui.theme.GhostContainerHigh
+import com.example.ui.theme.GhostSurface
+import com.example.ui.theme.GhostAccentAlt
+import com.example.ui.theme.GhostAccentAltContainer
+import com.example.ui.theme.GhostAccentAltGlow
+import com.example.ui.theme.GhostHairline
 
 @Composable
 fun LibraryScreen(
@@ -324,21 +324,21 @@ fun LibraryScreen(
                 LibraryActionCard(
                     icon = Icons.Rounded.Add,
                     label = stringResource(R.string.library_new_playlist),
-                    accent = BloodCrimson,
+                    accent = GhostAccent,
                     onClick = onNewPlaylist,
                     modifier = Modifier.weight(1f).testTag("library_new_playlist_button"),
                 )
                 LibraryActionCard(
                     icon = Icons.Outlined.FolderOpen,
                     label = "Local",
-                    accent = OxidizedRust,
+                    accent = GhostAccentAlt,
                     onClick = onPickLocalAudio,
                     modifier = Modifier.weight(1f).testTag("library_local_audio_button"),
                 )
                 LibraryActionCard(
                     icon = Icons.Outlined.FileDownload,
                     label = "Backup",
-                    accent = BloodGlow,
+                    accent = GhostAccentGlow,
                     onClick = onBackupLibrary,
                     modifier = Modifier.weight(1f).testTag("library_backup_button"),
                 )
@@ -350,23 +350,23 @@ fun LibraryScreen(
                 value = libraryQuery,
                 onValueChange = { libraryQuery = it },
                 placeholder = { Text("Search playlists, albums, artists, tracks...") },
-                leadingIcon = { Icon(Icons.Rounded.Search, null, tint = OxidizedRust) },
+                leadingIcon = { Icon(Icons.Rounded.Search, null, tint = GhostAccentAlt) },
                 trailingIcon = {
                     if (libraryQuery.isNotEmpty()) {
                         IconButton(onClick = { libraryQuery = "" }) {
-                            Icon(Icons.Rounded.Close, "Clear search", tint = BoneWhite)
+                            Icon(Icons.Rounded.Close, "Clear search", tint = GhostText)
                         }
                     }
                 },
                 singleLine = true,
                 shape = RoundedCornerShape(14.dp),
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = BloodCrimson,
-                    unfocusedBorderColor = RustHairline,
-                    focusedTextColor = BoneWhite,
-                    unfocusedTextColor = BoneWhite,
-                    focusedContainerColor = EmberSurface,
-                    unfocusedContainerColor = EmberSurface,
+                    focusedBorderColor = GhostAccent,
+                    unfocusedBorderColor = GhostHairline,
+                    focusedTextColor = GhostText,
+                    unfocusedTextColor = GhostText,
+                    focusedContainerColor = GhostSurface,
+                    unfocusedContainerColor = GhostSurface,
                 ),
                 modifier = Modifier
                     .fillMaxWidth()
@@ -387,16 +387,16 @@ fun LibraryScreen(
                         onClick = { onFilterChange(filter) },
                         label = { Text(filter.label, style = MaterialTheme.typography.labelLarge) },
                         colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = BloodContainer,
-                            selectedLabelColor = BloodGlow,
-                            containerColor = EmberSurface,
+                            selectedContainerColor = GhostAccentContainer,
+                            selectedLabelColor = GhostAccentGlow,
+                            containerColor = GhostSurface,
                             labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
                         ),
                         border = FilterChipDefaults.filterChipBorder(
                             enabled = true,
                             selected = selected,
-                            borderColor = RustHairline,
-                            selectedBorderColor = BloodCrimson,
+                            borderColor = GhostHairline,
+                            selectedBorderColor = GhostAccent,
                         ),
                         modifier = Modifier.testTag("library_filter_${filter.name.lowercase()}"),
                     )
@@ -448,7 +448,7 @@ fun LibraryScreen(
                             TrackArtwork(pl.artworkUrl, pl.name, size = 54.dp, cornerRadius = 12.dp)
                             Spacer(Modifier.width(12.dp))
                             Column(modifier = Modifier.weight(1f)) {
-                                Text(pl.name, style = MaterialTheme.typography.titleSmall, color = BoneWhite, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(pl.name, style = MaterialTheme.typography.titleSmall, color = GhostText, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 Spacer(Modifier.height(2.dp))
                                 Text(
                                     text = buildString {
@@ -456,7 +456,7 @@ fun LibraryScreen(
                                         if (pl.sourceUrl.isNotBlank()) append(" • Syncable")
                                     },
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = if (pl.sourceUrl.isNotBlank()) RustGlow else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    color = if (pl.sourceUrl.isNotBlank()) GhostAccentAltGlow else MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
                             IconButton(onClick = { onDeletePlaylist(pl) }) {
@@ -597,12 +597,12 @@ fun LibraryScreen(
                             ) {
                                 OutlinedButton(
                                     onClick = onClearHistory,
-                                    border = androidx.compose.foundation.BorderStroke(0.75.dp, RustHairline),
+                                    border = androidx.compose.foundation.BorderStroke(0.75.dp, GhostHairline),
                                     modifier = Modifier.testTag("clear_history_button"),
                                 ) {
-                                    Icon(Icons.Outlined.DeleteSweep, null, tint = OxidizedRust, modifier = Modifier.size(16.dp))
+                                    Icon(Icons.Outlined.DeleteSweep, null, tint = GhostAccentAlt, modifier = Modifier.size(16.dp))
                                     Spacer(Modifier.width(6.dp))
-                                    Text("Clear History", style = MaterialTheme.typography.labelMedium, color = BoneWhite)
+                                    Text("Clear History", style = MaterialTheme.typography.labelMedium, color = GhostText)
                                 }
                             }
                         }
@@ -628,7 +628,7 @@ fun LibraryScreen(
                             Text(
                                 text = "Played ${item.playCount}×",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = OxidizedRust,
+                                color = GhostAccentAlt,
                                 modifier = Modifier.padding(start = 78.dp, bottom = 4.dp),
                             )
                         }
@@ -701,29 +701,29 @@ private fun PlaylistDetailView(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 IconButton(onClick = onBack, modifier = Modifier.testTag("playlist_back_button")) {
-                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.cd_back), tint = BoneWhite)
+                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.cd_back), tint = GhostText)
                 }
                 Spacer(Modifier.weight(1f))
                 if (playlist.sourceUrl.isNotBlank()) {
                     IconButton(onClick = onResync, enabled = !isSyncingPlaylist, modifier = Modifier.testTag("playlist_resync_button")) {
                         if (isSyncingPlaylist) {
-                            CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = BloodGlow)
+                            CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = GhostAccentGlow)
                         } else {
-                            Icon(Icons.Outlined.Sync, "Re-sync $syncSourceLabel", tint = BloodGlow)
+                            Icon(Icons.Outlined.Sync, "Re-sync $syncSourceLabel", tint = GhostAccentGlow)
                         }
                     }
                 }
                 IconButton(onClick = onEdit, modifier = Modifier.testTag("playlist_edit_button")) {
-                    Icon(Icons.Outlined.Edit, "Rename playlist", tint = BoneWhite)
+                    Icon(Icons.Outlined.Edit, "Rename playlist", tint = GhostText)
                 }
                 IconButton(onClick = onDuplicate, modifier = Modifier.testTag("playlist_duplicate_button")) {
-                    Icon(Icons.Outlined.ContentCopy, "Duplicate playlist", tint = OxidizedRust)
+                    Icon(Icons.Outlined.ContentCopy, "Duplicate playlist", tint = GhostAccentAlt)
                 }
                 IconButton(onClick = onDownloadAll, modifier = Modifier.testTag("playlist_download_all_button")) {
-                    Icon(Icons.Outlined.CloudDownload, "Cache playlist offline", tint = OxidizedRust)
+                    Icon(Icons.Outlined.CloudDownload, "Cache playlist offline", tint = GhostAccentAlt)
                 }
                 IconButton(onClick = onShare) {
-                    Icon(Icons.Outlined.Share, "Share playlist", tint = BoneWhite)
+                    Icon(Icons.Outlined.Share, "Share playlist", tint = GhostText)
                 }
                 IconButton(onClick = onDelete) {
                     Icon(Icons.Outlined.DeleteOutline, "Delete playlist", tint = MaterialTheme.colorScheme.error)
@@ -745,7 +745,7 @@ private fun PlaylistDetailView(
                     cornerRadius = 20.dp,
                 )
                 Spacer(Modifier.height(14.dp))
-                Text(playlist.name, style = MaterialTheme.typography.headlineMedium, color = BoneWhite)
+                Text(playlist.name, style = MaterialTheme.typography.headlineMedium, color = GhostText)
                 Spacer(Modifier.height(4.dp))
                 Text(
                     text = "${tracks.size} tracks • Origin: ${playlist.origin}",
@@ -754,14 +754,14 @@ private fun PlaylistDetailView(
                 )
                 if (batchDownloadLabel != null) {
                     Spacer(Modifier.height(6.dp))
-                    Text(batchDownloadLabel, style = MaterialTheme.typography.labelMedium, color = RustGlow)
+                    Text(batchDownloadLabel, style = MaterialTheme.typography.labelMedium, color = GhostAccentAltGlow)
                 }
                 Spacer(Modifier.height(14.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Button(
                         onClick = { if (tracks.isNotEmpty()) onPlayFromList(tracks, 0) },
                         enabled = tracks.isNotEmpty(),
-                        colors = ButtonDefaults.buttonColors(containerColor = BloodCrimson),
+                        colors = ButtonDefaults.buttonColors(containerColor = GhostAccent),
                     ) {
                         Icon(Icons.Rounded.PlayArrow, null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
@@ -770,11 +770,11 @@ private fun PlaylistDetailView(
                     OutlinedButton(
                         onClick = { if (tracks.isNotEmpty()) onShuffleList(tracks) },
                         enabled = tracks.isNotEmpty(),
-                        border = androidx.compose.foundation.BorderStroke(1.dp, RustHairline),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, GhostHairline),
                     ) {
-                        Icon(Icons.Rounded.Shuffle, null, tint = OxidizedRust, modifier = Modifier.size(18.dp))
+                        Icon(Icons.Rounded.Shuffle, null, tint = GhostAccentAlt, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text(stringResource(R.string.action_shuffle_all), color = BoneWhite)
+                        Text(stringResource(R.string.action_shuffle_all), color = GhostText)
                     }
                 }
                 Spacer(Modifier.height(6.dp))
@@ -782,13 +782,13 @@ private fun PlaylistDetailView(
                     Text(
                         text = "Export JSON",
                         style = MaterialTheme.typography.labelMedium,
-                        color = OxidizedRust,
+                        color = GhostAccentAlt,
                         modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onExportJson).padding(horizontal = 8.dp, vertical = 6.dp),
                     )
                     Text(
                         text = "Export M3U",
                         style = MaterialTheme.typography.labelMedium,
-                        color = OxidizedRust,
+                        color = GhostAccentAlt,
                         modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onExportM3u).padding(horizontal = 8.dp, vertical = 6.dp),
                     )
                     if (tracks.isNotEmpty()) {
@@ -796,16 +796,16 @@ private fun PlaylistDetailView(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { onStartRadio(tracks.first()) }.padding(horizontal = 8.dp, vertical = 6.dp),
                         ) {
-                            Icon(Icons.Rounded.Radio, null, tint = BloodGlow, modifier = Modifier.size(14.dp))
+                            Icon(Icons.Rounded.Radio, null, tint = GhostAccentGlow, modifier = Modifier.size(14.dp))
                             Spacer(Modifier.width(4.dp))
-                            Text("Radio", style = MaterialTheme.typography.labelMedium, color = BloodGlow)
+                            Text("Radio", style = MaterialTheme.typography.labelMedium, color = GhostAccentGlow)
                         }
                     }
                     if (playlist.sourceUrl.isNotBlank()) {
                         Text(
                             text = if (isSyncingPlaylist) "Syncing..." else "Re-sync",
                             style = MaterialTheme.typography.labelMedium,
-                            color = RustGlow,
+                            color = GhostAccentAltGlow,
                             modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(enabled = !isSyncingPlaylist, onClick = onResync).padding(horizontal = 8.dp, vertical = 6.dp),
                         )
                     }
@@ -819,23 +819,23 @@ private fun PlaylistDetailView(
                 value = filterQuery,
                 onValueChange = { filterQuery = it },
                 placeholder = { Text("Filter tracks in playlist...") },
-                leadingIcon = { Icon(Icons.Rounded.Search, null, tint = OxidizedRust) },
+                leadingIcon = { Icon(Icons.Rounded.Search, null, tint = GhostAccentAlt) },
                 trailingIcon = {
                     if (filterQuery.isNotEmpty()) {
                         IconButton(onClick = { filterQuery = "" }) {
-                            Icon(Icons.Rounded.Close, "Clear filter", tint = BoneWhite)
+                            Icon(Icons.Rounded.Close, "Clear filter", tint = GhostText)
                         }
                     }
                 },
                 singleLine = true,
                 shape = RoundedCornerShape(14.dp),
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = BloodCrimson,
-                    unfocusedBorderColor = RustHairline,
-                    focusedTextColor = BoneWhite,
-                    unfocusedTextColor = BoneWhite,
-                    focusedContainerColor = EmberSurface,
-                    unfocusedContainerColor = EmberSurface,
+                    focusedBorderColor = GhostAccent,
+                    unfocusedBorderColor = GhostHairline,
+                    focusedTextColor = GhostText,
+                    unfocusedTextColor = GhostText,
+                    focusedContainerColor = GhostSurface,
+                    unfocusedContainerColor = GhostSurface,
                 ),
                 modifier = Modifier
                     .fillMaxWidth()
@@ -883,15 +883,15 @@ private fun SortChipRow(
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(8.dp))
-                    .background(if (selected) RustContainer else Color.Transparent)
-                    .border(0.5.dp, if (selected) OxidizedRust else RustHairline, RoundedCornerShape(8.dp))
+                    .background(if (selected) GhostAccentAltContainer else Color.Transparent)
+                    .border(0.5.dp, if (selected) GhostAccentAlt else GhostHairline, RoundedCornerShape(8.dp))
                     .clickable { onSortChange(sort) }
                     .padding(horizontal = 10.dp, vertical = 5.dp),
             ) {
                 Text(
                     text = sort.label,
                     style = MaterialTheme.typography.labelSmall,
-                    color = if (selected) RustGlow else MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = if (selected) GhostAccentAltGlow else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
@@ -909,7 +909,7 @@ private fun LibraryActionCard(
     Column(
         modifier = modifier
             .clip(RoundedCornerShape(14.dp))
-            .background(EmberContainerHigh)
+            .background(GhostContainerHigh)
             .border(1.dp, accent.copy(alpha = 0.4f), RoundedCornerShape(14.dp))
             .clickable(onClick = onClick)
             .padding(vertical = 12.dp, horizontal = 8.dp),
@@ -917,7 +917,7 @@ private fun LibraryActionCard(
     ) {
         Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(22.dp))
         Spacer(Modifier.height(4.dp))
-        Text(label, style = MaterialTheme.typography.labelLarge, color = BoneWhite, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(label, style = MaterialTheme.typography.labelLarge, color = GhostText, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -942,17 +942,17 @@ private fun SmartCollectionRow(
                 .clip(RoundedCornerShape(12.dp))
                 .background(
                     Brush.linearGradient(
-                        if (isPrimary) listOf(BloodCrimson, BloodContainer)
-                        else listOf(OxidizedRust, RustContainer)
+                        if (isPrimary) listOf(GhostAccent, GhostAccentContainer)
+                        else listOf(GhostAccentAlt, GhostAccentAltContainer)
                     )
                 ),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(icon, contentDescription = null, tint = BoneWhite, modifier = Modifier.size(26.dp))
+            Icon(icon, contentDescription = null, tint = GhostText, modifier = Modifier.size(26.dp))
         }
         Spacer(Modifier.width(12.dp))
         Column {
-            Text(title, style = MaterialTheme.typography.titleSmall, color = BoneWhite)
+            Text(title, style = MaterialTheme.typography.titleSmall, color = GhostText)
             Spacer(Modifier.height(2.dp))
             Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
@@ -967,7 +967,7 @@ private fun EmptyLibraryMessage(icon: ImageVector, message: String) {
             .padding(horizontal = 32.dp, vertical = 48.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Icon(icon, contentDescription = null, tint = OxidizedRust.copy(alpha = 0.7f), modifier = Modifier.size(40.dp))
+        Icon(icon, contentDescription = null, tint = GhostAccentAlt.copy(alpha = 0.7f), modifier = Modifier.size(40.dp))
         Spacer(Modifier.height(10.dp))
         Text(message, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
@@ -1016,7 +1016,7 @@ private fun LibraryExperienceOverview(
                     value = insights.estimatedListenMinutes.toString(),
                     label = "Minutes",
                     footnote = if (memberSince.isBlank()) "ON THIS DEVICE" else "MEMBER SINCE $memberSince",
-                    accent = BloodCrimson,
+                    accent = GhostAccent,
                 )
             }
             item(key = "exp_top_song") {
@@ -1026,7 +1026,7 @@ private fun LibraryExperienceOverview(
                     value = top?.track?.title ?: "No plays yet",
                     label = top?.track?.artist.orEmpty(),
                     footnote = top?.let { "${trackCountLabel(it.playCount, "play", "plays")} • ${it.track.artist}" } ?: "PLAY SOMETHING",
-                    accent = OxidizedRust,
+                    accent = GhostAccentAlt,
                 )
             }
             item(key = "exp_top_artist") {
@@ -1035,7 +1035,7 @@ private fun LibraryExperienceOverview(
                     value = topArtist,
                     label = "Artist",
                     footnote = "${trackCountLabel(insights.uniqueTracksCount, "track", "tracks")} • ${trackCountLabel(insights.totalPlays, "play", "plays")}",
-                    accent = BloodGlow,
+                    accent = GhostAccentGlow,
                 )
             }
         }
@@ -1135,14 +1135,14 @@ private fun LibraryEntryRow(
             modifier = Modifier
                 .size(38.dp)
                 .clip(RoundedCornerShape(11.dp))
-                .background(RustContainer),
+                .background(GhostAccentAltContainer),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(icon, null, tint = RustGlow, modifier = Modifier.size(19.dp))
+            Icon(icon, null, tint = GhostAccentAltGlow, modifier = Modifier.size(19.dp))
         }
         Spacer(Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleSmall, color = BoneWhite, maxLines = 1)
+            Text(title, style = MaterialTheme.typography.titleSmall, color = GhostText, maxLines = 1)
             Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
@@ -1158,15 +1158,15 @@ private fun LikedMusicCard(count: Int, onClick: () -> Unit) {
                 .clip(RoundedCornerShape(14.dp))
                 .background(
                     Brush.linearGradient(
-                        listOf(BloodCrimson, BloodContainer, EmberContainerHigh)
+                        listOf(GhostAccent, GhostAccentContainer, GhostContainerHigh)
                     )
                 ),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(Icons.Rounded.Favorite, null, tint = BoneWhite, modifier = Modifier.size(40.dp))
+            Icon(Icons.Rounded.Favorite, null, tint = GhostText, modifier = Modifier.size(40.dp))
         }
         Spacer(Modifier.height(8.dp))
-        Text("Liked Music", style = MaterialTheme.typography.titleSmall, color = BoneWhite, maxLines = 1)
+        Text("Liked Music", style = MaterialTheme.typography.titleSmall, color = GhostText, maxLines = 1)
         Text(trackCountLabel(count), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
     }
 }
@@ -1178,14 +1178,14 @@ private fun NewPlaylistCard(onClick: () -> Unit) {
             modifier = Modifier
                 .size(132.dp)
                 .clip(RoundedCornerShape(14.dp))
-                .background(EmberContainerHigh)
-                .border(0.5.dp, RustHairline, RoundedCornerShape(14.dp)),
+                .background(GhostContainerHigh)
+                .border(0.5.dp, GhostHairline, RoundedCornerShape(14.dp)),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(Icons.Rounded.Add, null, tint = RustGlow, modifier = Modifier.size(34.dp))
+            Icon(Icons.Rounded.Add, null, tint = GhostAccentAltGlow, modifier = Modifier.size(34.dp))
         }
         Spacer(Modifier.height(8.dp))
-        Text("New playlist", style = MaterialTheme.typography.titleSmall, color = BoneWhite, maxLines = 1)
+        Text("New playlist", style = MaterialTheme.typography.titleSmall, color = GhostText, maxLines = 1)
         Text("Saved to this device", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
     }
 }

@@ -56,14 +56,14 @@ import com.example.player.PlaybackState
 import com.example.ui.SearchUiState
 import com.example.ui.components.GostBrandTopBar
 import com.example.ui.components.TrackRow
-import com.example.ui.theme.BloodContainer
-import com.example.ui.theme.BloodCrimson
-import com.example.ui.theme.BloodGlow
-import com.example.ui.theme.BoneWhite
-import com.example.ui.theme.EmberContainerHigh
-import com.example.ui.theme.EmberSurface
-import com.example.ui.theme.OxidizedRust
-import com.example.ui.theme.RustHairline
+import com.example.ui.theme.GhostAccentContainer
+import com.example.ui.theme.GhostAccent
+import com.example.ui.theme.GhostAccentGlow
+import com.example.ui.theme.GhostText
+import com.example.ui.theme.GhostContainerHigh
+import com.example.ui.theme.GhostSurface
+import com.example.ui.theme.GhostAccentAlt
+import com.example.ui.theme.GhostHairline
 
 @Composable
 fun SearchScreen(
@@ -112,7 +112,7 @@ fun SearchScreen(
                     )
                 },
                 leadingIcon = {
-                    Icon(Icons.Rounded.Search, contentDescription = null, tint = OxidizedRust)
+                    Icon(Icons.Rounded.Search, contentDescription = null, tint = GhostAccentAlt)
                 },
                 trailingIcon = {
                     if (searchState.query.isNotEmpty()) {
@@ -128,13 +128,13 @@ fun SearchScreen(
                 singleLine = true,
                 shape = RoundedCornerShape(16.dp),
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedContainerColor = EmberContainerHigh,
-                    unfocusedContainerColor = EmberSurface,
-                    focusedBorderColor = BloodCrimson,
-                    unfocusedBorderColor = RustHairline,
-                    focusedTextColor = BoneWhite,
-                    unfocusedTextColor = BoneWhite,
-                    cursorColor = BloodCrimson,
+                    focusedContainerColor = GhostContainerHigh,
+                    unfocusedContainerColor = GhostSurface,
+                    focusedBorderColor = GhostAccent,
+                    unfocusedBorderColor = GhostHairline,
+                    focusedTextColor = GhostText,
+                    unfocusedTextColor = GhostText,
+                    cursorColor = GhostAccent,
                 ),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = {
@@ -169,16 +169,16 @@ fun SearchScreen(
                             )
                         },
                         colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = BloodContainer,
-                            selectedLabelColor = BloodGlow,
-                            containerColor = EmberSurface,
+                            selectedContainerColor = GhostAccentContainer,
+                            selectedLabelColor = GhostAccentGlow,
+                            containerColor = GhostSurface,
                             labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
                         ),
                         border = FilterChipDefaults.filterChipBorder(
                             enabled = true,
                             selected = selected,
-                            borderColor = RustHairline,
-                            selectedBorderColor = BloodCrimson,
+                            borderColor = GhostHairline,
+                            selectedBorderColor = GhostAccent,
                         ),
                         modifier = Modifier.testTag("search_filter_${filter.name.lowercase()}"),
                     )
@@ -194,7 +194,7 @@ fun SearchScreen(
                         .padding(vertical = 56.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    CircularProgressIndicator(color = BloodCrimson, strokeWidth = 2.5.dp)
+                    CircularProgressIndicator(color = GhostAccent, strokeWidth = 2.5.dp)
                 }
             }
         } else if (searchState.hasSearched) {
@@ -209,7 +209,7 @@ fun SearchScreen(
                         Icon(
                             Icons.Rounded.GraphicEq,
                             contentDescription = null,
-                            tint = OxidizedRust.copy(alpha = 0.7f),
+                            tint = GhostAccentAlt.copy(alpha = 0.7f),
                             modifier = Modifier.size(40.dp),
                         )
                         Spacer(Modifier.height(10.dp))
@@ -252,7 +252,7 @@ fun SearchScreen(
                 Text(
                     text = stringResource(R.string.search_browse_moods),
                     style = MaterialTheme.typography.titleLarge,
-                    color = BoneWhite,
+                    color = GhostText,
                     modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 10.dp),
                 )
             }
@@ -274,7 +274,7 @@ fun SearchScreen(
                                 listOf(
                                     accent.copy(alpha = 0.34f),
                                     Color.White.copy(alpha = 0.05f),
-                                    EmberContainerHigh.copy(alpha = 0.72f),
+                                    GhostContainerHigh.copy(alpha = 0.72f),
                                 )
                             )
                         }
@@ -297,7 +297,7 @@ fun SearchScreen(
                             Text(
                                 text = genre.name,
                                 style = MaterialTheme.typography.titleMedium,
-                                color = BoneWhite,
+                                color = GhostText,
                                 modifier = Modifier.align(Alignment.BottomStart),
                             )
                             Icon(

@@ -1,204 +1,302 @@
+/*
+ * The glass rendering itself is Kyant0/backdrop (Apache-2.0), vendored at
+ * [com.example.ui.components.backdrop] — see that package for the upstream
+ * attribution. This file is the integration glue, carried over from BitChord
+ * so the app's glass behaves the same way: the same vibrancy, the same blur
+ * radius, the same lens refraction, the same hairline rim.
+ */
 package com.example.ui.components
 
-import androidx.compose.animation.animateColorAsState
+import android.os.Build
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.LibraryMusic
-import androidx.compose.material.icons.outlined.Person
-import androidx.compose.material.icons.outlined.Radio
-import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.LibraryMusic
-import androidx.compose.material.icons.rounded.Person
-import androidx.compose.material.icons.rounded.Radio
-import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material3.Icon
+import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.graphics.drawscope.translate
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.drawOutline
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.example.R
-import com.example.data.model.NavTab
-import com.example.ui.theme.AshRose
-import com.example.ui.theme.BloodCrimson
-import com.example.ui.theme.BloodGlow
-import com.example.ui.theme.BoneWhite
-import com.example.ui.theme.ObsidianVoid
-import com.example.ui.theme.OxidizedRust
+import com.example.ui.theme.AccentRed
 import kotlin.math.cos
 import kotlin.math.sin
+import com.example.ui.components.backdrop.Backdrop
+import com.example.ui.components.backdrop.backdrops.LayerBackdrop
+import com.example.ui.components.backdrop.drawBackdrop
+import com.example.ui.components.backdrop.effects.blur
+import com.example.ui.components.backdrop.effects.colorControls
+import com.example.ui.components.backdrop.effects.lens
+import com.example.ui.components.backdrop.highlight.Highlight
+import com.example.ui.components.backdrop.highlight.HighlightElement
+import com.example.ui.components.backdrop.internal.ShapeProvider
+import com.example.ui.components.backdrop.shadow.Shadow
 
 /**
- * Painted elevation used instead of `Modifier.shadow`.
- *
- * `Modifier.shadow` with custom ambient/spot colors triggers a RenderEffect Gaussian
- * blur and an offscreen layer on Android 12+, which is re-evaluated on every animation
- * frame for every glass capsule. Three concentric translucent silhouette rings give a
- * comparable soft-shadow read against the obsidian canvas at a fraction of the GPU cost.
+ * Where a [liquidGlass] surface composed under it also records the glass it
+ * draws — the sampled, blurred and tinted backdrop, without its rim or shadow —
+ * so a lens above it can refract that surface rather than the page behind it.
  */
-private fun Modifier.liquidElevation(elevation: Dp, shape: Shape): Modifier = drawWithCache {
-    if (elevation <= 0.dp) {
-        onDrawBehind { }
+internal val LocalGlassExport = compositionLocalOf<LayerBackdrop?> { null }
+
+/**
+ * The backdrop content (the app UI) that a liquid glass surface samples from.
+ */
+val LocalAppBackdrop = staticCompositionLocalOf<Backdrop> { error("No AppBackdrop provided") }
+
+/**
+ * The backdrop blur pipeline requires [android.graphics.RenderEffect] on a
+ * [android.graphics.RenderNode], available from Android 12 (API 31).
+ */
+fun isGlassSupported(sdkInt: Int = Build.VERSION.SDK_INT): Boolean = sdkInt >= Build.VERSION_CODES.S
+
+/** Apple-matched defaults, fixed rather than user sliders. */
+private const val VIBRANCY = 1f
+private const val BLUR_RADIUS_DP = 8f
+private const val LENS_HEIGHT = 0.5f
+private const val LENS_AMOUNT = 0.5f
+private const val LENS_MAX_DP = 48f
+private const val SURFACE_OPACITY = 0.4f
+
+/**
+ * Resolution fraction the glass surface records and processes its backdrop at.
+ *
+ * A third, which is what this blur radius comes to. It is nine times fewer
+ * pixels than full resolution through the colour matrix, the blur and the lens
+ * shader, on as many as six surfaces at once in the middle of a fold, and the
+ * blur is what hides the upscale.
+ */
+private const val GLASS_RESOLUTION_SCALE = 0.33f
+
+/**
+ * The hairline along a bar's edge, and what stands in for the glass rim
+ * wherever the glass itself is not drawn.
+ */
+internal val GLASS_EDGE_WIDTH = 0.5.dp
+internal val GLASS_EDGE_COLOR = Color.White.copy(alpha = 0.10f)
+
+/**
+ * Icon and label colour for content sitting on a glass surface.
+ *
+ * Glass shows whatever is behind it rather than the theme's surface colour, so
+ * the usual onSurface greys have nothing dependable to sit against. Pure black
+ * or white off the theme's luminance is the only tint that holds against
+ * arbitrary artwork.
+ */
+@Composable
+fun glassContentColor(): Color =
+    if (MaterialTheme.colorScheme.surface.luminance() > 0.5f) Color.Black else Color.White
+
+/**
+ * Selected-tab indicator colour for a glass surface: white in both themes.
+ *
+ * In light theme that is the inverse of [glassContentColor], a bright lift
+ * behind a dark glyph. In dark theme it is a faint white lift over the bar's
+ * dark glass rather than a black scrim pressed into it — the selected tab is
+ * raised out of the bar, as on iOS, not sunk.
+ */
+@Composable
+fun glassIndicatorColor(): Color =
+    if (MaterialTheme.colorScheme.surface.luminance() > 0.5f) {
+        Color.White.copy(alpha = 0.5f)
     } else {
-        // Three concentric silhouette rings fade the shadow out instead of a Gaussian
-        // blur, giving a soft falloff with pure fill-rate (no RenderEffect, no offscreen
-        // layer). Outlines are cached and only rebuilt when the size changes.
-        val base = size
-        val lift = elevation.value * 0.22f
-        val ringPads = floatArrayOf(2f, 5.5f, 11f)
-        val ringAlphas = floatArrayOf(0.42f, 0.20f, 0.09f)
-        val rings = Array(ringPads.size) { index ->
-            val pad = ringPads[index].dp.toPx()
-            Triple(
-                shape.createOutline(
-                    Size(base.width + pad * 2f, base.height + pad * 2f),
-                    layoutDirection,
-                    this,
-                ),
-                Offset(-pad, -pad + lift * (index + 1) * 0.34f),
-                Color.Black.copy(alpha = ringAlphas[index]),
-            )
-        }
-        onDrawBehind {
-            rings.forEach { (outline, offset, color) ->
-                translate(left = offset.x, top = offset.y) {
-                    drawOutline(outline = outline, color = color)
-                }
+        Color.White.copy(alpha = DARK_INDICATOR_OPACITY)
+    }
+
+/** The selected tab's pill in dark theme, a step whiter than the bar. */
+private const val DARK_INDICATOR_OPACITY = 0.14f
+
+/**
+ * A lightweight visual match for liquid glass over a stable background.
+ *
+ * This keeps the same translucent tint, directional highlight and hairline as
+ * [liquidGlass], but intentionally performs no backdrop capture, blur, lens
+ * refraction or shadow rendering.
+ */
+@Composable
+fun Modifier.lightweightLiquidGlass(
+    shape: CornerBasedShape,
+    fallbackColor: Color,
+): Modifier {
+    val glassTint = if (MaterialTheme.colorScheme.surface.luminance() > 0.5f) {
+        Color(0xFFFAFAFA)
+    } else {
+        Color(0xFF121212)
+    }
+    val shapeProvider = ShapeProvider { shape }
+
+    return clip(shape)
+        .background(
+            color = glassTint.copy(alpha = SURFACE_OPACITY),
+            shape = shape,
+        )
+        .then(
+            HighlightElement(
+                shapeProvider = shapeProvider,
+                highlight = { Highlight.Default },
+            ),
+        )
+        .border(GLASS_EDGE_WIDTH, GLASS_EDGE_COLOR, shape)
+}
+
+/**
+ * Just the rim of liquid glass — the directional [Highlight] that catches the
+ * light along a glass edge — for a control that keeps its own fill.
+ *
+ * Over a flat, stable page the blur and lens of [liquidGlass] would sample a
+ * single colour and change nothing a reader could see; the rim is the part
+ * that reads as glass.
+ */
+@Composable
+fun Modifier.liquidGlassRim(shape: CornerBasedShape): Modifier {
+    val shapeProvider = remember(shape) { ShapeProvider { shape } }
+    return then(
+        HighlightElement(
+            shapeProvider = shapeProvider,
+            highlight = { Highlight.Default },
+        ),
+    )
+}
+
+/**
+ * Renders this composable as a liquid glass surface sampling [LocalAppBackdrop]:
+ * vibrancy, blur and lens refraction, then a theme-adaptive surface tint (light
+ * glass on light theme, dark on dark). Returns the receiver unchanged on devices
+ * without RenderEffect support.
+ *
+ * [shape] is restricted to [CornerBasedShape] because the backdrop's lens effect
+ * throws for any other shape type.
+ */
+@Composable
+fun Modifier.liquidGlass(
+    shape: CornerBasedShape,
+    /** Drawn over the glass in place of the theme's default tint, when set. */
+    surfaceTint: Color? = null,
+): Modifier {
+    if (!isGlassSupported()) return this
+    val backdrop = LocalAppBackdrop.current
+    val exportedBackdrop = LocalGlassExport.current
+    val density = LocalDensity.current
+    val resolutionScale = GLASS_RESOLUTION_SCALE
+    val blurPx = with(density) { BLUR_RADIUS_DP.dp.toPx() } * resolutionScale
+    val lensHeightPx = with(density) { (LENS_HEIGHT * LENS_MAX_DP).dp.toPx() } * resolutionScale
+    val lensAmountPx = with(density) { (LENS_AMOUNT * LENS_MAX_DP).dp.toPx() } * resolutionScale
+    val themeTint = if (MaterialTheme.colorScheme.surface.luminance() > 0.5f) {
+        Color(0xFFFAFAFA)
+    } else {
+        Color(0xFF121212)
+    }
+    val surfaceTintColor = surfaceTint ?: themeTint.copy(alpha = SURFACE_OPACITY)
+
+    return drawBackdrop(
+        backdrop = backdrop,
+        shape = { shape },
+        effects = {
+            colorControls(saturation = 1f + 0.5f * VIBRANCY)
+            blur(blurPx)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                lens(
+                    refractionHeight = lensHeightPx,
+                    refractionAmount = lensAmountPx,
+                    depthEffect = true,
+                    chromaticAberration = true,
+                )
             }
-        }
+        },
+        highlight = { Highlight.Default },
+        shadow = { Shadow.Default },
+        onDrawSurface = {
+            drawRect(color = surfaceTintColor, size = size)
+        },
+        exportedBackdrop = exportedBackdrop,
+        backdropScale = resolutionScale,
+    )
+}
+
+/**
+ * Provides the backdrop every glass surface in this subtree samples.
+ *
+ * The content is recorded into a graphics layer, which the glass modifiers
+ * then read back, blur and refract.
+ */
+@Composable
+fun ProvideAppBackdrop(
+    backdrop: LayerBackdrop,
+    content: @Composable () -> Unit,
+) {
+    CompositionLocalProvider(LocalAppBackdrop provides backdrop) {
+        content()
     }
 }
 
 /**
- * High-FPS Liquid Glass surface inspired by BitChord / Apple Music.
- * Uses layered translucent fills, diagonal specular highlight sheen, painted
- * elevation, and hairline glass refraction borders — zero blur RenderEffects
- * or per-frame CPU/GPU blur passes.
+ * A glass surface: the sampled, blurred and refracted backdrop behind a
+ * translucent tint, with the hairline rim along its edge.
+ *
+ * On a device without `RenderEffect` support the surface falls back to the
+ * same translucent fill and rim without the blur, so it still reads as glass.
  */
 @Composable
 fun LiquidGlassSurface(
     modifier: Modifier = Modifier,
-    shape: Shape = RoundedCornerShape(24.dp),
-    tintColor: Color = Color(0xCC160F11),
-    accentGlow: Color = BloodCrimson,
-    secondaryGlow: Color = OxidizedRust,
-    borderWidth: Dp = 0.85.dp,
+    shape: CornerBasedShape = ContinuousCornerShape(28),
+    tintColor: Color = Color(0xE6121214),
+    accentGlow: Color = AccentRed,
+    secondaryGlow: Color = AccentRed,
+    borderWidth: Dp = 0.5.dp,
     elevation: Dp = 14.dp,
     contentAlignment: Alignment = Alignment.TopStart,
     content: @Composable BoxScope.() -> Unit,
 ) {
-    val sheenBrush = remember(tintColor, accentGlow) {
-        Brush.verticalGradient(
-            colors = listOf(
-                Color.White.copy(alpha = 0.13f),
-                tintColor.copy(alpha = 0.08f),
-                Color.Transparent,
-                accentGlow.copy(alpha = 0.07f),
-            )
-        )
-    }
-    val rimBrush = remember(accentGlow, secondaryGlow) {
-        Brush.linearGradient(
-            colors = listOf(
-                Color.White.copy(alpha = 0.30f),
-                Color.White.copy(alpha = 0.09f),
-                accentGlow.copy(alpha = 0.28f),
-                secondaryGlow.copy(alpha = 0.22f),
-            )
-        )
-    }
-    val topSpecular = remember {
-        Brush.horizontalGradient(
-            colors = listOf(
-                Color.Transparent,
-                Color.White.copy(alpha = 0.34f),
-                Color.White.copy(alpha = 0.12f),
-                Color.Transparent,
-            )
-        )
-    }
-
+    val supportsGlass = isGlassSupported()
     Box(
         modifier = modifier
-            .liquidElevation(elevation = elevation, shape = shape)
             .clip(shape)
-            .background(tintColor)
-            .background(sheenBrush)
-            .border(width = borderWidth, brush = rimBrush, shape = shape)
-            .drawBehind {
-                // Razor-thin specular refraction line along the upper glass lip
-                drawRect(
-                    brush = topSpecular,
-                    topLeft = Offset(size.width * 0.10f, 0f),
-                    size = Size(size.width * 0.80f, 1.3.dp.toPx()),
-                )
-            },
+            .then(
+                if (supportsGlass) {
+                    Modifier.liquidGlass(shape = shape, surfaceTint = tintColor)
+                } else {
+                    Modifier.background(tintColor, shape)
+                },
+            )
+            .border(borderWidth, GLASS_EDGE_COLOR, shape),
         contentAlignment = contentAlignment,
         content = content,
     )
 }
 
 /**
- * Ambient liquid-glass background orbs with cached GPU-composited motion.
+ * Ambient glass background orbs with cached GPU-composited motion.
  *
  * The radial gradient shaders are built once via [drawWithCache] and rasterized
- * into a single layer; only a tiny `graphicsLayer` translation is updated per frame
- * (read in the draw phase so there is zero recomposition). This avoids re-shading
- * multiple full-screen radial gradients at 60/120 Hz, the biggest GPU fill-rate
- * cost in the old implementation.
+ * into a single layer; only a tiny `graphicsLayer` translation is updated per
+ * frame (read in the draw phase so there is zero recomposition). This avoids
+ * re-shading multiple full-screen radial gradients at 60/120 Hz, the biggest
+ * GPU fill-rate cost in the old implementation.
  */
 @Composable
 fun LiquidAmbientBackdrop(
@@ -224,9 +322,9 @@ fun LiquidAmbientBackdrop(
         Brush.verticalGradient(
             colors = listOf(
                 primaryColor.copy(alpha = 0.18f),
-                ObsidianVoid,
-                ObsidianVoid,
-                Color(0xFF0E0809),
+                Color.Black,
+                Color.Black,
+                Color(0xFF07070A),
             )
         )
     }
@@ -236,8 +334,9 @@ fun LiquidAmbientBackdrop(
             modifier = Modifier
                 .matchParentSize()
                 .graphicsLayer {
-                    // Read the animation state inside the layer block: the orbs move by
-                    // transform only, so per-frame changes never recompose or re-layout.
+                    // Read the animation state inside the layer block: the orbs
+                    // move by transform only, so per-frame changes never
+                    // recompose or re-layout.
                     val p = phase?.value ?: 0.7f
                     translationX = 14f * sin(p)
                     translationY = 10f * cos(p * 0.8f)
@@ -278,146 +377,14 @@ fun LiquidAmbientBackdrop(
 }
 
 /**
- * Floating BitChord / Apple Music-style Liquid Glass capsule bottom navigation dock.
- * Features a spring-animated sliding glass lens behind the active destination.
- */
-@Composable
-fun LiquidGlassBottomDock(
-    activeTab: NavTab,
-    onSelectTab: (NavTab) -> Unit,
-    accentPrimary: Color = BloodCrimson,
-    accentGlow: Color = BloodGlow,
-    modifier: Modifier = Modifier,
-) {
-    val tabs = remember { NavTab.entries }
-    val selectedIndex = tabs.indexOf(activeTab).coerceAtLeast(0)
-    val dockShape = remember { RoundedCornerShape(32.dp) }
-    val lensShape = remember { RoundedCornerShape(26.dp) }
-    val lensBrush = remember(accentPrimary) {
-        Brush.verticalGradient(
-            colors = listOf(
-                Color.White.copy(alpha = 0.20f),
-                accentPrimary.copy(alpha = 0.26f),
-                accentPrimary.copy(alpha = 0.14f),
-            )
-        )
-    }
-    val lensBorder = remember(accentGlow) {
-        Brush.linearGradient(
-            colors = listOf(
-                Color.White.copy(alpha = 0.34f),
-                accentGlow.copy(alpha = 0.32f),
-            )
-        )
-    }
-
-    LiquidGlassSurface(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 18.dp, vertical = 6.dp)
-            .height(64.dp),
-        shape = dockShape,
-        tintColor = Color(0xC9140D0F),
-        accentGlow = accentPrimary,
-        secondaryGlow = OxidizedRust,
-        elevation = 18.dp,
-    ) {
-        BoxWithConstraints(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(5.dp),
-        ) {
-            val slotWidth = maxWidth / tabs.size.toFloat()
-            val indicatorOffset by animateDpAsState(
-                targetValue = slotWidth * selectedIndex,
-                animationSpec = spring(
-                    dampingRatio = 0.72f,
-                    stiffness = Spring.StiffnessMediumLow,
-                ),
-                label = "liquid_nav_lens",
-            )
-
-            // Fluid sliding glass lens indicator
-            Box(
-                modifier = Modifier
-                    .offset(x = indicatorOffset)
-                    .width(slotWidth)
-                    .fillMaxHeight()
-                    .clip(lensShape)
-                    .background(lensBrush)
-                    .border(0.75.dp, lensBorder, lensShape),
-            )
-
-            Row(modifier = Modifier.fillMaxSize()) {
-                tabs.forEach { tab ->
-                    val selected = tab == activeTab
-                    val (label, icon) = when (tab) {
-                        NavTab.HOME -> stringResource(R.string.nav_home) to if (selected) Icons.Rounded.Home else Icons.Outlined.Home
-                        NavTab.SEARCH -> stringResource(R.string.nav_search) to if (selected) Icons.Rounded.Search else Icons.Outlined.Search
-                        NavTab.RADIO -> stringResource(R.string.nav_radio) to if (selected) Icons.Rounded.Radio else Icons.Outlined.Radio
-                        NavTab.LIBRARY -> stringResource(R.string.nav_library) to if (selected) Icons.Rounded.LibraryMusic else Icons.Outlined.LibraryMusic
-                        NavTab.PROFILE -> stringResource(R.string.nav_profile) to if (selected) Icons.Rounded.Person else Icons.Outlined.Person
-                    }
-                    val iconTint by animateColorAsState(
-                        targetValue = if (selected) BoneWhite else AshRose.copy(alpha = 0.85f),
-                        animationSpec = tween(180),
-                        label = "nav_tint_${tab.route}",
-                    )
-                    val labelTint by animateColorAsState(
-                        targetValue = if (selected) accentGlow else AshRose.copy(alpha = 0.78f),
-                        animationSpec = tween(180),
-                        label = "nav_label_${tab.route}",
-                    )
-                    val interactionSource = remember(tab) { MutableInteractionSource() }
-
-                    Column(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight()
-                            .clip(lensShape)
-                            .clickable(
-                                interactionSource = interactionSource,
-                                indication = ripple(bounded = true, color = accentGlow.copy(alpha = 0.3f)),
-                                role = Role.Tab,
-                                onClick = { onSelectTab(tab) },
-                            )
-                            .testTag("nav_${tab.route}"),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center,
-                    ) {
-                        Icon(
-                            imageVector = icon,
-                            contentDescription = label,
-                            tint = iconTint,
-                            modifier = Modifier.size(22.dp),
-                        )
-                        Spacer(Modifier.height(2.dp))
-                        Text(
-                            text = label,
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontSize = 10.sp,
-                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                            ),
-                            color = labelTint,
-                            maxLines = 1,
-                            overflow = TextOverflow.Clip,
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-/**
- * Circular frosted Liquid Glass icon chip enforcing a full 48.dp touch target.
+ * Circular frosted glass icon chip enforcing a full 48.dp touch target.
  */
 @Composable
 fun LiquidGlassIconButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     chipSize: Dp = 40.dp,
-    accentGlow: Color = BloodCrimson,
+    accentGlow: Color = AccentRed,
     content: @Composable BoxScope.() -> Unit,
 ) {
     Box(
@@ -430,10 +397,10 @@ fun LiquidGlassIconButton(
         LiquidGlassSurface(
             modifier = Modifier.size(chipSize),
             shape = CircleShape,
-            tintColor = Color(0x9E1C1315),
+            tintColor = Color(0x9E121214),
             accentGlow = accentGlow,
-            secondaryGlow = OxidizedRust,
-            borderWidth = 0.75.dp,
+            secondaryGlow = accentGlow,
+            borderWidth = 0.5.dp,
             elevation = 6.dp,
             contentAlignment = Alignment.Center,
             content = content,

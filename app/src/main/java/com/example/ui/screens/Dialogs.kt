@@ -98,17 +98,17 @@ import com.example.ui.SourceSwitcherState
 import com.example.ui.components.SourceBadge
 import com.example.ui.components.TrackArtwork
 import com.example.ui.components.formatTime
-import com.example.ui.theme.AshRose
-import com.example.ui.theme.BloodContainer
-import com.example.ui.theme.BloodCrimson
-import com.example.ui.theme.BloodGlow
-import com.example.ui.theme.BoneWhite
-import com.example.ui.theme.EmberContainerHigh
-import com.example.ui.theme.EmberSurface
-import com.example.ui.theme.OxidizedRust
-import com.example.ui.theme.RustContainer
-import com.example.ui.theme.RustGlow
-import com.example.ui.theme.RustHairline
+import com.example.ui.theme.GhostTextMuted
+import com.example.ui.theme.GhostAccentContainer
+import com.example.ui.theme.GhostAccent
+import com.example.ui.theme.GhostAccentGlow
+import com.example.ui.theme.GhostText
+import com.example.ui.theme.GhostContainerHigh
+import com.example.ui.theme.GhostSurface
+import com.example.ui.theme.GhostAccentAlt
+import com.example.ui.theme.GhostAccentAltContainer
+import com.example.ui.theme.GhostAccentAltGlow
+import com.example.ui.theme.GhostHairline
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -134,8 +134,8 @@ fun ImportPlaylistSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = EmberSurface,
-        contentColor = BoneWhite,
+        containerColor = GhostSurface,
+        contentColor = GhostText,
     ) {
         Column(
             modifier = Modifier
@@ -146,10 +146,10 @@ fun ImportPlaylistSheet(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.importer_title), style = MaterialTheme.typography.headlineMedium, color = BoneWhite, modifier = Modifier.weight(1f))
-                IconButton(onClick = onDismiss) { Icon(Icons.Rounded.Close, stringResource(R.string.cd_close), tint = AshRose) }
+                Text(stringResource(R.string.importer_title), style = MaterialTheme.typography.headlineMedium, color = GhostText, modifier = Modifier.weight(1f))
+                IconButton(onClick = onDismiss) { Icon(Icons.Rounded.Close, stringResource(R.string.cd_close), tint = GhostTextMuted) }
             }
-            Text(stringResource(R.string.importer_subtitle), style = MaterialTheme.typography.bodySmall, color = AshRose)
+            Text(stringResource(R.string.importer_subtitle), style = MaterialTheme.typography.bodySmall, color = GhostTextMuted)
 
             OutlinedTextField(
                 value = playlistName,
@@ -157,10 +157,10 @@ fun ImportPlaylistSheet(
                 label = { Text(stringResource(R.string.importer_playlist_name_label)) },
                 singleLine = true,
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = OxidizedRust,
-                    unfocusedBorderColor = RustHairline,
-                    focusedTextColor = BoneWhite,
-                    unfocusedTextColor = BoneWhite,
+                    focusedBorderColor = GhostAccentAlt,
+                    unfocusedBorderColor = GhostHairline,
+                    focusedTextColor = GhostText,
+                    unfocusedTextColor = GhostText,
                 ),
                 modifier = Modifier.fillMaxWidth().testTag("import_name_input"),
             )
@@ -170,15 +170,15 @@ fun ImportPlaylistSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(16.dp))
-                    .background(EmberContainerHigh)
-                    .border(0.5.dp, RustHairline, RoundedCornerShape(16.dp))
+                    .background(GhostContainerHigh)
+                    .border(0.5.dp, GhostHairline, RoundedCornerShape(16.dp))
                     .padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Outlined.Link, null, tint = BloodGlow, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Outlined.Link, null, tint = GhostAccentGlow, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text("Spotify Public Playlist / Album Link", style = MaterialTheme.typography.titleSmall, color = BoneWhite)
+                    Text("Spotify Public Playlist / Album Link", style = MaterialTheme.typography.titleSmall, color = GhostText)
                 }
                 OutlinedTextField(
                     value = url,
@@ -186,17 +186,17 @@ fun ImportPlaylistSheet(
                     placeholder = { Text(stringResource(R.string.importer_url_hint)) },
                     singleLine = true,
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = BloodCrimson,
-                        unfocusedBorderColor = RustHairline,
-                        focusedTextColor = BoneWhite,
-                        unfocusedTextColor = BoneWhite,
+                        focusedBorderColor = GhostAccent,
+                        unfocusedBorderColor = GhostHairline,
+                        focusedTextColor = GhostText,
+                        unfocusedTextColor = GhostText,
                     ),
                     modifier = Modifier.fillMaxWidth().testTag("import_spotify_url_input"),
                 )
                 Button(
                     onClick = { onImportSpotifyUrl(url, playlistName) },
                     enabled = url.isNotBlank() && !importStatus.isImporting,
-                    colors = ButtonDefaults.buttonColors(containerColor = BloodCrimson),
+                    colors = ButtonDefaults.buttonColors(containerColor = GhostAccent),
                     modifier = Modifier.fillMaxWidth().testTag("import_spotify_button"),
                 ) {
                     Text(stringResource(R.string.importer_action_url))
@@ -204,7 +204,7 @@ fun ImportPlaylistSheet(
                 Text(
                     text = "Zero API key or Spotify login required — works with public playlist and album links.",
                     style = MaterialTheme.typography.bodySmall,
-                    color = AshRose,
+                    color = GhostTextMuted,
                 )
             }
 
@@ -213,15 +213,15 @@ fun ImportPlaylistSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(16.dp))
-                    .background(EmberContainerHigh)
-                    .border(0.5.dp, OxidizedRust.copy(alpha = 0.6f), RoundedCornerShape(16.dp))
+                    .background(GhostContainerHigh)
+                    .border(0.5.dp, GhostAccentAlt.copy(alpha = 0.6f), RoundedCornerShape(16.dp))
                     .padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Outlined.Link, null, tint = RustGlow, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Outlined.Link, null, tint = GhostAccentAltGlow, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text("YouTube Music Public Playlist (Audio-Only)", style = MaterialTheme.typography.titleSmall, color = BoneWhite)
+                    Text("YouTube Music Public Playlist (Audio-Only)", style = MaterialTheme.typography.titleSmall, color = GhostText)
                 }
                 OutlinedTextField(
                     value = ytUrl,
@@ -229,20 +229,20 @@ fun ImportPlaylistSheet(
                     placeholder = { Text("https://music.youtube.com/playlist?list=...") },
                     singleLine = true,
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = OxidizedRust,
-                        unfocusedBorderColor = RustHairline,
-                        focusedTextColor = BoneWhite,
-                        unfocusedTextColor = BoneWhite,
+                        focusedBorderColor = GhostAccentAlt,
+                        unfocusedBorderColor = GhostHairline,
+                        focusedTextColor = GhostText,
+                        unfocusedTextColor = GhostText,
                     ),
                     modifier = Modifier.fillMaxWidth().testTag("import_yt_url_input"),
                 )
                 Button(
                     onClick = { onImportYouTubeUrl(ytUrl, playlistName) },
                     enabled = ytUrl.isNotBlank() && !importStatus.isImporting,
-                    colors = ButtonDefaults.buttonColors(containerColor = OxidizedRust),
+                    colors = ButtonDefaults.buttonColors(containerColor = GhostAccentAlt),
                     modifier = Modifier.fillMaxWidth().testTag("import_yt_button"),
                 ) {
-                    Text("Connect & Import YT Music", color = BoneWhite)
+                    Text("Connect & Import YT Music", color = GhostText)
                 }
             }
 
@@ -251,15 +251,15 @@ fun ImportPlaylistSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(16.dp))
-                    .background(EmberContainerHigh)
-                    .border(0.5.dp, RustHairline, RoundedCornerShape(16.dp))
+                    .background(GhostContainerHigh)
+                    .border(0.5.dp, GhostHairline, RoundedCornerShape(16.dp))
                     .padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Outlined.Link, null, tint = BloodGlow, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Outlined.Link, null, tint = GhostAccentGlow, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text("Deezer Public Playlist / Album Link", style = MaterialTheme.typography.titleSmall, color = BoneWhite)
+                    Text("Deezer Public Playlist / Album Link", style = MaterialTheme.typography.titleSmall, color = GhostText)
                 }
                 OutlinedTextField(
                     value = deezerUrl,
@@ -267,43 +267,43 @@ fun ImportPlaylistSheet(
                     placeholder = { Text("https://www.deezer.com/playlist/...") },
                     singleLine = true,
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = BloodCrimson,
-                        unfocusedBorderColor = RustHairline,
-                        focusedTextColor = BoneWhite,
-                        unfocusedTextColor = BoneWhite,
+                        focusedBorderColor = GhostAccent,
+                        unfocusedBorderColor = GhostHairline,
+                        focusedTextColor = GhostText,
+                        unfocusedTextColor = GhostText,
                     ),
                     modifier = Modifier.fillMaxWidth().testTag("import_deezer_url_input"),
                 )
                 Button(
                     onClick = { onImportDeezerUrl(deezerUrl, playlistName) },
                     enabled = deezerUrl.isNotBlank() && !importStatus.isImporting,
-                    colors = ButtonDefaults.buttonColors(containerColor = BloodContainer),
+                    colors = ButtonDefaults.buttonColors(containerColor = GhostAccentContainer),
                     modifier = Modifier.fillMaxWidth().testTag("import_deezer_button"),
                 ) {
-                    Text("Import Deezer Link", color = BoneWhite)
+                    Text("Import Deezer Link", color = GhostText)
                 }
             }
 
             OutlinedButton(
                 onClick = { onPickPlaylistFile(playlistName) },
                 enabled = !importStatus.isImporting,
-                border = androidx.compose.foundation.BorderStroke(1.dp, OxidizedRust),
+                border = androidx.compose.foundation.BorderStroke(1.dp, GhostAccentAlt),
                 modifier = Modifier.fillMaxWidth().testTag("import_file_button"),
             ) {
-                Icon(Icons.Outlined.Description, null, tint = OxidizedRust, modifier = Modifier.size(18.dp))
+                Icon(Icons.Outlined.Description, null, tint = GhostAccentAlt, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.importer_action_file), color = BoneWhite)
+                Text(stringResource(R.string.importer_action_file), color = GhostText)
             }
 
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(16.dp))
-                    .background(EmberContainerHigh)
+                    .background(GhostContainerHigh)
                     .padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Text(stringResource(R.string.importer_text_label), style = MaterialTheme.typography.titleSmall, color = BoneWhite)
+                Text(stringResource(R.string.importer_text_label), style = MaterialTheme.typography.titleSmall, color = GhostText)
                 OutlinedTextField(
                     value = rawLines,
                     onValueChange = { rawLines = it },
@@ -311,10 +311,10 @@ fun ImportPlaylistSheet(
                     minLines = 3,
                     maxLines = 5,
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = OxidizedRust,
-                        unfocusedBorderColor = RustHairline,
-                        focusedTextColor = BoneWhite,
-                        unfocusedTextColor = BoneWhite,
+                        focusedBorderColor = GhostAccentAlt,
+                        unfocusedBorderColor = GhostHairline,
+                        focusedTextColor = GhostText,
+                        unfocusedTextColor = GhostText,
                     ),
                     modifier = Modifier.fillMaxWidth().testTag("import_lines_input"),
                 )
@@ -323,7 +323,7 @@ fun ImportPlaylistSheet(
                     enabled = rawLines.isNotBlank() && !importStatus.isImporting,
                     modifier = Modifier.fillMaxWidth().testTag("import_lines_button"),
                 ) {
-                    Text(stringResource(R.string.importer_action_text), color = RustGlow)
+                    Text(stringResource(R.string.importer_action_text), color = GhostAccentAltGlow)
                 }
             }
 
@@ -333,11 +333,11 @@ fun ImportPlaylistSheet(
                         progress = {
                             if (importStatus.totalCount > 0) importStatus.matchedCount.toFloat() / importStatus.totalCount.toFloat() else 0.15f
                         },
-                        color = BloodCrimson,
-                        trackColor = RustHairline,
+                        color = GhostAccent,
+                        trackColor = GhostHairline,
                         modifier = Modifier.fillMaxWidth(),
                     )
-                    Text(importStatus.message, style = MaterialTheme.typography.bodySmall, color = AshRose)
+                    Text(importStatus.message, style = MaterialTheme.typography.bodySmall, color = GhostTextMuted)
                 }
             } else if (importStatus.error != null) {
                 Text(importStatus.error, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
@@ -346,13 +346,13 @@ fun ImportPlaylistSheet(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(12.dp))
-                        .background(RustContainer)
+                        .background(GhostAccentAltContainer)
                         .padding(12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(Icons.Rounded.CheckCircle, null, tint = RustGlow, modifier = Modifier.size(20.dp))
+                    Icon(Icons.Rounded.CheckCircle, null, tint = GhostAccentAltGlow, modifier = Modifier.size(20.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text(importStatus.message, style = MaterialTheme.typography.bodySmall, color = BoneWhite)
+                    Text(importStatus.message, style = MaterialTheme.typography.bodySmall, color = GhostText)
                 }
             }
         }
@@ -408,8 +408,8 @@ fun SettingsPluginsSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = EmberSurface,
-        contentColor = BoneWhite,
+        containerColor = GhostSurface,
+        contentColor = GhostText,
     ) {
         Column(
             modifier = Modifier
@@ -420,8 +420,8 @@ fun SettingsPluginsSheet(
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.settings_title), style = MaterialTheme.typography.headlineMedium, color = BoneWhite, modifier = Modifier.weight(1f))
-                IconButton(onClick = onDismiss) { Icon(Icons.Rounded.Close, stringResource(R.string.cd_close), tint = AshRose) }
+                Text(stringResource(R.string.settings_title), style = MaterialTheme.typography.headlineMedium, color = GhostText, modifier = Modifier.weight(1f))
+                IconButton(onClick = onDismiss) { Icon(Icons.Rounded.Close, stringResource(R.string.cd_close), tint = GhostTextMuted) }
             }
 
             SettingsConnectRow(
@@ -451,19 +451,19 @@ fun SettingsPluginsSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(16.dp))
-                    .background(BloodContainer.copy(alpha = 0.35f))
-                    .border(0.5.dp, BloodCrimson.copy(alpha = 0.45f), RoundedCornerShape(16.dp))
+                    .background(GhostAccentContainer.copy(alpha = 0.35f))
+                    .border(0.5.dp, GhostAccent.copy(alpha = 0.45f), RoundedCornerShape(16.dp))
                     .padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Text("LISTENING SNAPSHOT", style = MaterialTheme.typography.labelSmall, color = BloodGlow)
+                Text("LISTENING SNAPSHOT", style = MaterialTheme.typography.labelSmall, color = GhostAccentGlow)
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     StatCell("Plays", stats.totalPlays.toString())
                     StatCell("Liked", stats.likedCount.toString())
                     StatCell("Offline", stats.offlineCount.toString())
                     StatCell("Full-Len", stats.fullLengthCount.toString())
                 }
-                Text("Top Artist: ${stats.topArtist}", style = MaterialTheme.typography.bodySmall, color = BoneWhite, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text("Top Artist: ${stats.topArtist}", style = MaterialTheme.typography.bodySmall, color = GhostText, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
 
             // Performance Engine Card
@@ -471,15 +471,15 @@ fun SettingsPluginsSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(14.dp))
-                    .background(EmberContainerHigh)
+                    .background(GhostContainerHigh)
                     .padding(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(Icons.Outlined.Speed, null, tint = RustGlow, modifier = Modifier.size(22.dp))
+                Icon(Icons.Outlined.Speed, null, tint = GhostAccentAltGlow, modifier = Modifier.size(22.dp))
                 Spacer(Modifier.width(10.dp))
                 Column {
-                    Text("High-FPS Audio-Only Engine", style = MaterialTheme.typography.titleSmall, color = BoneWhite)
-                    Text("Isolated 120fps clock • 20MB HTTP cache • 80MB art cache • Zero video", style = MaterialTheme.typography.bodySmall, color = AshRose)
+                    Text("High-FPS Audio-Only Engine", style = MaterialTheme.typography.titleSmall, color = GhostText)
+                    Text("Isolated 120fps clock • 20MB HTTP cache • 80MB art cache • Zero video", style = MaterialTheme.typography.bodySmall, color = GhostTextMuted)
                 }
             }
 
@@ -488,8 +488,8 @@ fun SettingsPluginsSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(14.dp))
-                    .background(BloodContainer.copy(alpha = 0.45f))
-                    .border(0.75.dp, BloodCrimson.copy(alpha = 0.55f), RoundedCornerShape(14.dp))
+                    .background(GhostAccentContainer.copy(alpha = 0.45f))
+                    .border(0.75.dp, GhostAccent.copy(alpha = 0.55f), RoundedCornerShape(14.dp))
                     .clickable {
                         onDismiss()
                         onOpenImporter()
@@ -502,46 +502,46 @@ fun SettingsPluginsSheet(
                     modifier = Modifier
                         .size(40.dp)
                         .clip(RoundedCornerShape(10.dp))
-                        .background(BloodCrimson.copy(alpha = 0.22f)),
+                        .background(GhostAccent.copy(alpha = 0.22f)),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(Icons.Rounded.LibraryAdd, null, tint = BloodGlow, modifier = Modifier.size(20.dp))
+                    Icon(Icons.Rounded.LibraryAdd, null, tint = GhostAccentGlow, modifier = Modifier.size(20.dp))
                 }
                 Spacer(Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("Import & Sync Playlists", style = MaterialTheme.typography.titleSmall, color = BoneWhite)
-                    Text("Spotify, YouTube Music, CSV, M3U & JSON", style = MaterialTheme.typography.bodySmall, color = AshRose)
+                    Text("Import & Sync Playlists", style = MaterialTheme.typography.titleSmall, color = GhostText)
+                    Text("Spotify, YouTube Music, CSV, M3U & JSON", style = MaterialTheme.typography.bodySmall, color = GhostTextMuted)
                 }
-                Icon(Icons.Rounded.ChevronRight, "Open playlist importer", tint = RustGlow, modifier = Modifier.size(20.dp))
+                Icon(Icons.Rounded.ChevronRight, "Open playlist importer", tint = GhostAccentAltGlow, modifier = Modifier.size(20.dp))
             }
 
             // Nuclear-style Multi-Source Plugin Registry + Live Latency Ping
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Outlined.Extension, null, tint = OxidizedRust, modifier = Modifier.size(18.dp))
+                Icon(Icons.Outlined.Extension, null, tint = GhostAccentAlt, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.settings_sources), style = MaterialTheme.typography.titleMedium, color = BoneWhite, modifier = Modifier.weight(1f))
+                Text(stringResource(R.string.settings_sources), style = MaterialTheme.typography.titleMedium, color = GhostText, modifier = Modifier.weight(1f))
                 TextButton(onClick = onPingSources, modifier = Modifier.testTag("ping_sources_button")) {
-                    Icon(Icons.Outlined.NetworkCheck, null, tint = RustGlow, modifier = Modifier.size(16.dp))
+                    Icon(Icons.Outlined.NetworkCheck, null, tint = GhostAccentAltGlow, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(4.dp))
-                    Text("Test All", color = RustGlow, style = MaterialTheme.typography.labelLarge)
+                    Text("Test All", color = GhostAccentAltGlow, style = MaterialTheme.typography.labelLarge)
                 }
             }
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 plugins.forEach { plugin ->
                     val health = healthMap[plugin.id]
                     val statusColor = when {
-                        health == null -> AshRose
-                        health.isChecking -> RustGlow
+                        health == null -> GhostTextMuted
+                        health.isChecking -> GhostAccentAltGlow
                         health.isOnline && health.latencyMs < 600 -> Color(0xFF6EE7B7)
                         health.isOnline -> Color(0xFFFBBF24)
-                        else -> BloodGlow
+                        else -> GhostAccentGlow
                     }
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(14.dp))
-                            .background(EmberContainerHigh)
-                            .border(0.5.dp, RustHairline, RoundedCornerShape(14.dp))
+                            .background(GhostContainerHigh)
+                            .border(0.5.dp, GhostHairline, RoundedCornerShape(14.dp))
                             .padding(12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -552,7 +552,7 @@ fun SettingsPluginsSheet(
                                 Text(
                                     text = plugin.name,
                                     style = MaterialTheme.typography.titleSmall,
-                                    color = BoneWhite,
+                                    color = GhostText,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier.weight(1f, fill = false),
@@ -562,10 +562,10 @@ fun SettingsPluginsSheet(
                                     Box(
                                         modifier = Modifier
                                             .clip(RoundedCornerShape(5.dp))
-                                            .background(RustContainer)
+                                            .background(GhostAccentAltContainer)
                                             .padding(horizontal = 5.dp, vertical = 1.dp),
                                     ) {
-                                        Text("NO KEY", style = MaterialTheme.typography.labelSmall, color = RustGlow)
+                                        Text("NO KEY", style = MaterialTheme.typography.labelSmall, color = GhostAccentAltGlow)
                                     }
                                 }
                                 if (health != null && !health.isChecking && health.isOnline) {
@@ -574,15 +574,15 @@ fun SettingsPluginsSheet(
                                 }
                             }
                             Spacer(Modifier.height(2.dp))
-                            Text("${plugin.originProject} • ${plugin.description}", style = MaterialTheme.typography.bodySmall, color = AshRose)
+                            Text("${plugin.originProject} • ${plugin.description}", style = MaterialTheme.typography.bodySmall, color = GhostTextMuted)
                             if (plugin.repoUrl.startsWith("https://github.com/")) {
                                 Spacer(Modifier.height(6.dp))
                                 Row(
                                     modifier = Modifier
                                         .minimumInteractiveComponentSize()
                                         .clip(RoundedCornerShape(8.dp))
-                                        .background(BloodContainer.copy(alpha = 0.35f))
-                                        .border(0.5.dp, BloodCrimson.copy(alpha = 0.4f), RoundedCornerShape(8.dp))
+                                        .background(GhostAccentContainer.copy(alpha = 0.35f))
+                                        .border(0.5.dp, GhostAccent.copy(alpha = 0.4f), RoundedCornerShape(8.dp))
                                         .clickable {
                                             runCatching {
                                                 context.startActivity(
@@ -598,9 +598,9 @@ fun SettingsPluginsSheet(
                                         .testTag("plugin_repo_${plugin.id}"),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
-                                    Icon(Icons.Outlined.OpenInNew, null, tint = BloodGlow, modifier = Modifier.size(13.dp))
+                                    Icon(Icons.Outlined.OpenInNew, null, tint = GhostAccentGlow, modifier = Modifier.size(13.dp))
                                     Spacer(Modifier.width(5.dp))
-                                    Text("GitHub Repo", style = MaterialTheme.typography.labelSmall, color = BloodGlow)
+                                    Text("GitHub Repo", style = MaterialTheme.typography.labelSmall, color = GhostAccentGlow)
                                 }
                             }
                         }
@@ -609,16 +609,16 @@ fun SettingsPluginsSheet(
                             checked = plugin.enabled,
                             enabled = plugin.id != "local",
                             onCheckedChange = { onTogglePlugin(plugin.id, it) },
-                            colors = SwitchDefaults.colors(checkedThumbColor = BoneWhite, checkedTrackColor = BloodCrimson),
+                            colors = SwitchDefaults.colors(checkedThumbColor = GhostText, checkedTrackColor = GhostAccent),
                         )
                     }
                 }
             }
 
-            HorizontalDivider(color = RustHairline)
+            HorizontalDivider(color = GhostHairline)
 
             // Spotube-style Source Priority Selector
-            Text("Audio Source Priority", style = MaterialTheme.typography.titleMedium, color = BoneWhite)
+            Text("Audio Source Priority", style = MaterialTheme.typography.titleMedium, color = GhostText)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 SourcePriority.entries.forEach { priority ->
                     val selected = settings.sourcePriority == priority
@@ -627,17 +627,17 @@ fun SettingsPluginsSheet(
                         onClick = { onSelectSourcePriority(priority) },
                         label = { Text(priority.label) },
                         colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = BloodContainer,
-                            selectedLabelColor = BloodGlow,
-                            containerColor = EmberContainerHigh,
-                            labelColor = AshRose,
+                            selectedContainerColor = GhostAccentContainer,
+                            selectedLabelColor = GhostAccentGlow,
+                            containerColor = GhostContainerHigh,
+                            labelColor = GhostTextMuted,
                         ),
                     )
                 }
             }
 
             // Nuclear-style Custom Accent Theme Presets
-            Text("Blood & Rust Accent Theme", style = MaterialTheme.typography.titleMedium, color = BoneWhite)
+            Text("Blood & Rust Accent Theme", style = MaterialTheme.typography.titleMedium, color = GhostText)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 ThemePreset.entries.forEach { preset ->
                     val selected = settings.themePreset == preset
@@ -650,49 +650,49 @@ fun SettingsPluginsSheet(
                         },
                         colors = FilterChipDefaults.filterChipColors(
                             selectedContainerColor = Color(preset.primaryHex).copy(alpha = 0.25f),
-                            selectedLabelColor = BoneWhite,
-                            containerColor = EmberContainerHigh,
-                            labelColor = AshRose,
+                            selectedLabelColor = GhostText,
+                            containerColor = GhostContainerHigh,
+                            labelColor = GhostTextMuted,
                         ),
                     )
                 }
             }
 
-            HorizontalDivider(color = RustHairline)
+            HorizontalDivider(color = GhostHairline)
 
             // Playback Flags (BitChord + Nuclear)
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(14.dp))
-                    .background(EmberContainerHigh)
+                    .background(GhostContainerHigh)
                     .padding(12.dp),
             ) {
                 Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Endless Autoplay Radio", style = MaterialTheme.typography.titleSmall, color = BoneWhite, modifier = Modifier.weight(1f))
-                    Switch(checked = settings.endlessRadioEnabled, onCheckedChange = onToggleEndlessRadio, colors = SwitchDefaults.colors(checkedThumbColor = BoneWhite, checkedTrackColor = BloodCrimson))
+                    Text("Endless Autoplay Radio", style = MaterialTheme.typography.titleSmall, color = GhostText, modifier = Modifier.weight(1f))
+                    Switch(checked = settings.endlessRadioEnabled, onCheckedChange = onToggleEndlessRadio, colors = SwitchDefaults.colors(checkedThumbColor = GhostText, checkedTrackColor = GhostAccent))
                 }
                 Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Skip Silence (Audio-Only)", style = MaterialTheme.typography.titleSmall, color = BoneWhite, modifier = Modifier.weight(1f))
-                    Switch(checked = settings.skipSilenceEnabled, onCheckedChange = onToggleSkipSilence, colors = SwitchDefaults.colors(checkedThumbColor = BoneWhite, checkedTrackColor = OxidizedRust))
+                    Text("Skip Silence (Audio-Only)", style = MaterialTheme.typography.titleSmall, color = GhostText, modifier = Modifier.weight(1f))
+                    Switch(checked = settings.skipSilenceEnabled, onCheckedChange = onToggleSkipSilence, colors = SwitchDefaults.colors(checkedThumbColor = GhostText, checkedTrackColor = GhostAccentAlt))
                 }
                 Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Loudness Normalization (Nuclear)", style = MaterialTheme.typography.titleSmall, color = BoneWhite, modifier = Modifier.weight(1f))
-                    Switch(checked = settings.normalizationEnabled, onCheckedChange = onToggleNormalization, colors = SwitchDefaults.colors(checkedThumbColor = BoneWhite, checkedTrackColor = BloodCrimson))
+                    Text("Loudness Normalization (Nuclear)", style = MaterialTheme.typography.titleSmall, color = GhostText, modifier = Modifier.weight(1f))
+                    Switch(checked = settings.normalizationEnabled, onCheckedChange = onToggleNormalization, colors = SwitchDefaults.colors(checkedThumbColor = GhostText, checkedTrackColor = GhostAccent))
                 }
                 Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Prefetch Next Stream (Nuclear)", style = MaterialTheme.typography.titleSmall, color = BoneWhite, modifier = Modifier.weight(1f))
-                    Switch(checked = settings.prefetchNextEnabled, onCheckedChange = onTogglePrefetchNext, colors = SwitchDefaults.colors(checkedThumbColor = BoneWhite, checkedTrackColor = OxidizedRust))
+                    Text("Prefetch Next Stream (Nuclear)", style = MaterialTheme.typography.titleSmall, color = GhostText, modifier = Modifier.weight(1f))
+                    Switch(checked = settings.prefetchNextEnabled, onCheckedChange = onTogglePrefetchNext, colors = SwitchDefaults.colors(checkedThumbColor = GhostText, checkedTrackColor = GhostAccentAlt))
                 }
             }
 
             // Scrobbling & Connected Services (BitChord-PC + Nuclear)
-            Text(stringResource(R.string.settings_scrobbling), style = MaterialTheme.typography.titleMedium, color = BoneWhite)
+            Text(stringResource(R.string.settings_scrobbling), style = MaterialTheme.typography.titleMedium, color = GhostText)
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(14.dp))
-                    .background(EmberContainerHigh)
+                    .background(GhostContainerHigh)
                     .padding(12.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
@@ -702,11 +702,11 @@ fun SettingsPluginsSheet(
                         onCopyFeedback("Now Playing status copied")
                     },
                     modifier = Modifier.fillMaxWidth(),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, OxidizedRust.copy(alpha = 0.6f)),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, GhostAccentAlt.copy(alpha = 0.6f)),
                 ) {
-                    Icon(Icons.Outlined.ContentCopy, null, tint = OxidizedRust, modifier = Modifier.size(16.dp))
+                    Icon(Icons.Outlined.ContentCopy, null, tint = GhostAccentAlt, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("Copy Rich Presence Status", color = BoneWhite)
+                    Text("Copy Rich Presence Status", color = GhostText)
                 }
                 OutlinedTextField(
                     value = lbToken,
@@ -715,32 +715,32 @@ fun SettingsPluginsSheet(
                     visualTransformation = PasswordVisualTransformation(),
                     singleLine = true,
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = OxidizedRust,
-                        unfocusedBorderColor = RustHairline,
-                        focusedTextColor = BoneWhite,
-                        unfocusedTextColor = BoneWhite,
+                        focusedBorderColor = GhostAccentAlt,
+                        unfocusedBorderColor = GhostHairline,
+                        focusedTextColor = GhostText,
+                        unfocusedTextColor = GhostText,
                     ),
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Enable live scrobbling", style = MaterialTheme.typography.bodyMedium, color = BoneWhite, modifier = Modifier.weight(1f))
-                    Switch(checked = lbEnabled, onCheckedChange = { lbEnabled = it }, colors = SwitchDefaults.colors(checkedThumbColor = BoneWhite, checkedTrackColor = BloodCrimson))
+                    Text("Enable live scrobbling", style = MaterialTheme.typography.bodyMedium, color = GhostText, modifier = Modifier.weight(1f))
+                    Switch(checked = lbEnabled, onCheckedChange = { lbEnabled = it }, colors = SwitchDefaults.colors(checkedThumbColor = GhostText, checkedTrackColor = GhostAccent))
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                     OutlinedButton(
                         onClick = { onSaveListenBrainz(lbToken, lbEnabled) },
                         modifier = Modifier.weight(1f),
-                        border = androidx.compose.foundation.BorderStroke(1.dp, RustHairline),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, GhostHairline),
                     ) {
-                        Text("Save LB", color = BoneWhite)
+                        Text("Save LB", color = GhostText)
                     }
                     OutlinedButton(
                         onClick = onSyncPendingScrobbles,
                         enabled = settings.pendingScrobbles.isNotEmpty(),
                         modifier = Modifier.weight(1f),
-                        border = androidx.compose.foundation.BorderStroke(1.dp, BloodCrimson.copy(alpha = 0.6f)),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, GhostAccent.copy(alpha = 0.6f)),
                     ) {
-                        Text("Sync (${settings.pendingScrobbles.size})", color = if (settings.pendingScrobbles.isNotEmpty()) BloodGlow else AshRose)
+                        Text("Sync (${settings.pendingScrobbles.size})", color = if (settings.pendingScrobbles.isNotEmpty()) GhostAccentGlow else GhostTextMuted)
                     }
                 }
             }
@@ -750,14 +750,14 @@ fun SettingsPluginsSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(14.dp))
-                    .background(EmberContainerHigh)
+                    .background(GhostContainerHigh)
                     .padding(12.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Last.fm Scrobbler", style = MaterialTheme.typography.titleSmall, color = BoneWhite, modifier = Modifier.weight(1f))
+                    Text("Last.fm Scrobbler", style = MaterialTheme.typography.titleSmall, color = GhostText, modifier = Modifier.weight(1f))
                     if (!lastFmTestStatus.isNullOrBlank()) {
-                        Text(lastFmTestStatus, style = MaterialTheme.typography.labelSmall, color = RustGlow)
+                        Text(lastFmTestStatus, style = MaterialTheme.typography.labelSmall, color = GhostAccentAltGlow)
                     }
                 }
                 OutlinedTextField(
@@ -765,7 +765,7 @@ fun SettingsPluginsSheet(
                     onValueChange = { lfmUser = it },
                     label = { Text("Last.fm Username") },
                     singleLine = true,
-                    colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = OxidizedRust, unfocusedBorderColor = RustHairline, focusedTextColor = BoneWhite, unfocusedTextColor = BoneWhite),
+                    colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = GhostAccentAlt, unfocusedBorderColor = GhostHairline, focusedTextColor = GhostText, unfocusedTextColor = GhostText),
                     modifier = Modifier.fillMaxWidth(),
                 )
                 OutlinedTextField(
@@ -774,19 +774,19 @@ fun SettingsPluginsSheet(
                     label = { Text("Last.fm API Key") },
                     visualTransformation = PasswordVisualTransformation(),
                     singleLine = true,
-                    colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = OxidizedRust, unfocusedBorderColor = RustHairline, focusedTextColor = BoneWhite, unfocusedTextColor = BoneWhite),
+                    colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = GhostAccentAlt, unfocusedBorderColor = GhostHairline, focusedTextColor = GhostText, unfocusedTextColor = GhostText),
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Enable Last.fm", style = MaterialTheme.typography.bodyMedium, color = BoneWhite, modifier = Modifier.weight(1f))
-                    Switch(checked = lfmEnabled, onCheckedChange = { lfmEnabled = it }, colors = SwitchDefaults.colors(checkedThumbColor = BoneWhite, checkedTrackColor = BloodCrimson))
+                    Text("Enable Last.fm", style = MaterialTheme.typography.bodyMedium, color = GhostText, modifier = Modifier.weight(1f))
+                    Switch(checked = lfmEnabled, onCheckedChange = { lfmEnabled = it }, colors = SwitchDefaults.colors(checkedThumbColor = GhostText, checkedTrackColor = GhostAccent))
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                    OutlinedButton(onClick = { onSaveLastFm(lfmKey, lfmUser, lfmEnabled) }, modifier = Modifier.weight(1f), border = androidx.compose.foundation.BorderStroke(1.dp, RustHairline)) {
-                        Text("Save", color = BoneWhite)
+                    OutlinedButton(onClick = { onSaveLastFm(lfmKey, lfmUser, lfmEnabled) }, modifier = Modifier.weight(1f), border = androidx.compose.foundation.BorderStroke(1.dp, GhostHairline)) {
+                        Text("Save", color = GhostText)
                     }
-                    OutlinedButton(onClick = { onTestLastFm(lfmKey, lfmUser) }, enabled = lfmKey.isNotBlank(), modifier = Modifier.weight(1f), border = androidx.compose.foundation.BorderStroke(1.dp, OxidizedRust)) {
-                        Text("Verify", color = RustGlow)
+                    OutlinedButton(onClick = { onTestLastFm(lfmKey, lfmUser) }, enabled = lfmKey.isNotBlank(), modifier = Modifier.weight(1f), border = androidx.compose.foundation.BorderStroke(1.dp, GhostAccentAlt)) {
+                        Text("Verify", color = GhostAccentAltGlow)
                     }
                 }
             }
@@ -796,15 +796,15 @@ fun SettingsPluginsSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(14.dp))
-                    .background(EmberContainerHigh)
+                    .background(GhostContainerHigh)
                     .padding(12.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Resonance / Self-Hosted Server", style = MaterialTheme.typography.titleSmall, color = BoneWhite, modifier = Modifier.weight(1f))
+                    Text("Resonance / Self-Hosted Server", style = MaterialTheme.typography.titleSmall, color = GhostText, modifier = Modifier.weight(1f))
                     if (resonanceHealth != null && !resonanceHealth.isChecking) {
                         val txt = if (resonanceHealth.isOnline) "${resonanceHealth.latencyMs}ms" else "Offline"
-                        val clr = if (resonanceHealth.isOnline) Color(0xFF6EE7B7) else BloodGlow
+                        val clr = if (resonanceHealth.isOnline) Color(0xFF6EE7B7) else GhostAccentGlow
                         Text(txt, style = MaterialTheme.typography.labelSmall, color = clr)
                     }
                 }
@@ -813,7 +813,7 @@ fun SettingsPluginsSheet(
                     onValueChange = { resUrl = it },
                     label = { Text("Server URL (https://...)") },
                     singleLine = true,
-                    colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = OxidizedRust, unfocusedBorderColor = RustHairline, focusedTextColor = BoneWhite, unfocusedTextColor = BoneWhite),
+                    colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = GhostAccentAlt, unfocusedBorderColor = GhostHairline, focusedTextColor = GhostText, unfocusedTextColor = GhostText),
                     modifier = Modifier.fillMaxWidth(),
                 )
                 OutlinedTextField(
@@ -822,19 +822,19 @@ fun SettingsPluginsSheet(
                     label = { Text("Access Token (optional)") },
                     visualTransformation = PasswordVisualTransformation(),
                     singleLine = true,
-                    colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = OxidizedRust, unfocusedBorderColor = RustHairline, focusedTextColor = BoneWhite, unfocusedTextColor = BoneWhite),
+                    colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = GhostAccentAlt, unfocusedBorderColor = GhostHairline, focusedTextColor = GhostText, unfocusedTextColor = GhostText),
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Enable Server Sync", style = MaterialTheme.typography.bodyMedium, color = BoneWhite, modifier = Modifier.weight(1f))
-                    Switch(checked = resEnabled, onCheckedChange = { resEnabled = it }, colors = SwitchDefaults.colors(checkedThumbColor = BoneWhite, checkedTrackColor = BloodCrimson))
+                    Text("Enable Server Sync", style = MaterialTheme.typography.bodyMedium, color = GhostText, modifier = Modifier.weight(1f))
+                    Switch(checked = resEnabled, onCheckedChange = { resEnabled = it }, colors = SwitchDefaults.colors(checkedThumbColor = GhostText, checkedTrackColor = GhostAccent))
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                    OutlinedButton(onClick = { onSaveResonance(resUrl, resToken, resEnabled) }, modifier = Modifier.weight(1f), border = androidx.compose.foundation.BorderStroke(1.dp, RustHairline)) {
-                        Text("Save", color = BoneWhite)
+                    OutlinedButton(onClick = { onSaveResonance(resUrl, resToken, resEnabled) }, modifier = Modifier.weight(1f), border = androidx.compose.foundation.BorderStroke(1.dp, GhostHairline)) {
+                        Text("Save", color = GhostText)
                     }
-                    OutlinedButton(onClick = { onPingResonance(resUrl) }, enabled = resUrl.isNotBlank(), modifier = Modifier.weight(1f), border = androidx.compose.foundation.BorderStroke(1.dp, BloodCrimson.copy(alpha = 0.6f))) {
-                        Text("Ping", color = BloodGlow)
+                    OutlinedButton(onClick = { onPingResonance(resUrl) }, enabled = resUrl.isNotBlank(), modifier = Modifier.weight(1f), border = androidx.compose.foundation.BorderStroke(1.dp, GhostAccent.copy(alpha = 0.6f))) {
+                        Text("Ping", color = GhostAccentGlow)
                     }
                 }
             }
@@ -842,10 +842,10 @@ fun SettingsPluginsSheet(
             // Full Library Backup (JSON) — Nuclear feature
             OutlinedButton(
                 onClick = onBackupLibrary,
-                border = androidx.compose.foundation.BorderStroke(1.dp, OxidizedRust),
+                border = androidx.compose.foundation.BorderStroke(1.dp, GhostAccentAlt),
                 modifier = Modifier.fillMaxWidth().testTag("settings_backup_library_button"),
             ) {
-                Text("Export Full Library Backup (JSON)", color = BoneWhite)
+                Text("Export Full Library Backup (JSON)", color = GhostText)
             }
 
             // Offline Vault Storage
@@ -853,30 +853,30 @@ fun SettingsPluginsSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(14.dp))
-                    .background(EmberContainerHigh)
+                    .background(GhostContainerHigh)
                     .padding(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(Icons.Outlined.CloudDownload, null, tint = OxidizedRust)
+                Icon(Icons.Outlined.CloudDownload, null, tint = GhostAccentAlt)
                 Spacer(Modifier.width(10.dp))
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(stringResource(R.string.settings_storage), style = MaterialTheme.typography.titleSmall, color = BoneWhite)
-                    Text("%.2f MB cached audio • Zero telemetry".format(cacheSizeMb), style = MaterialTheme.typography.bodySmall, color = AshRose)
+                    Text(stringResource(R.string.settings_storage), style = MaterialTheme.typography.titleSmall, color = GhostText)
+                    Text("%.2f MB cached audio • Zero telemetry".format(cacheSizeMb), style = MaterialTheme.typography.bodySmall, color = GhostTextMuted)
                 }
                 TextButton(onClick = onClearCache) {
-                    Icon(Icons.Outlined.DeleteSweep, null, tint = BloodGlow, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Outlined.DeleteSweep, null, tint = GhostAccentGlow, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(4.dp))
-                    Text("Clear", color = BloodGlow)
+                    Text("Clear", color = GhostAccentGlow)
                 }
             }
 
-            // About Gost Music
+            // About Ghost Music
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(14.dp))
-                    .background(BloodContainer.copy(alpha = 0.35f))
-                    .border(0.5.dp, BloodCrimson.copy(alpha = 0.4f), RoundedCornerShape(14.dp))
+                    .background(GhostAccentContainer.copy(alpha = 0.35f))
+                    .border(0.5.dp, GhostAccent.copy(alpha = 0.4f), RoundedCornerShape(14.dp))
                     .padding(14.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -888,8 +888,8 @@ fun SettingsPluginsSheet(
                 )
                 Spacer(Modifier.width(12.dp))
                 Column {
-                    Text("Gost Music v1.1.0 • MIT Open Source", style = MaterialTheme.typography.titleSmall, color = BoneWhite)
-                    Text("UI inspired by BitChord • Plugins & lyrics from Nuclear • Spotify import & source-matching from Spotube.", style = MaterialTheme.typography.bodySmall, color = AshRose)
+                    Text("Ghost Music vB 1.1.1.1 • MIT Open Source", style = MaterialTheme.typography.titleSmall, color = GhostText)
+                    Text("UI ported from BitChord • Plugins & lyrics from Nuclear • Spotify import & source-matching from Spotube.", style = MaterialTheme.typography.bodySmall, color = GhostTextMuted)
                 }
             }
         }
@@ -899,8 +899,8 @@ fun SettingsPluginsSheet(
 @Composable
 private fun StatCell(label: String, value: String) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(value, style = MaterialTheme.typography.titleLarge, color = BoneWhite)
-        Text(label, style = MaterialTheme.typography.labelSmall, color = AshRose)
+        Text(value, style = MaterialTheme.typography.titleLarge, color = GhostText)
+        Text(label, style = MaterialTheme.typography.labelSmall, color = GhostTextMuted)
     }
 }
 
@@ -913,25 +913,25 @@ fun SourceSwitcherDialog(
     val target = state.targetTrack ?: return
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = EmberSurface,
+        containerColor = GhostSurface,
         title = {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Outlined.SwapHoriz, null, tint = BloodGlow, modifier = Modifier.size(22.dp))
+                Icon(Icons.Outlined.SwapHoriz, null, tint = GhostAccentGlow, modifier = Modifier.size(22.dp))
                 Spacer(Modifier.width(8.dp))
-                Text("Switch Audio Source", color = BoneWhite, style = MaterialTheme.typography.titleLarge)
+                Text("Switch Audio Source", color = GhostText, style = MaterialTheme.typography.titleLarge)
             }
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.verticalScroll(rememberScrollState())) {
-                Text("Current: ${target.title} (${target.source.label})", style = MaterialTheme.typography.bodySmall, color = AshRose)
+                Text("Current: ${target.title} (${target.source.label})", style = MaterialTheme.typography.bodySmall, color = GhostTextMuted)
                 when {
                     state.isLoading -> {
                         Box(modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp), contentAlignment = Alignment.Center) {
-                            CircularProgressIndicator(color = BloodCrimson, strokeWidth = 2.dp)
+                            CircularProgressIndicator(color = GhostAccent, strokeWidth = 2.dp)
                         }
                     }
                     state.alternates.isEmpty() -> {
-                        Text("No alternate audio matches found right now.", style = MaterialTheme.typography.bodyMedium, color = AshRose)
+                        Text("No alternate audio matches found right now.", style = MaterialTheme.typography.bodyMedium, color = GhostTextMuted)
                     }
                     else -> {
                         state.alternates.forEach { alt ->
@@ -939,8 +939,8 @@ fun SourceSwitcherDialog(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clip(RoundedCornerShape(12.dp))
-                                    .background(EmberContainerHigh)
-                                    .border(0.5.dp, RustHairline, RoundedCornerShape(12.dp))
+                                    .background(GhostContainerHigh)
+                                    .border(0.5.dp, GhostHairline, RoundedCornerShape(12.dp))
                                     .clickable { onSelect(target, alt) }
                                     .padding(10.dp),
                                 verticalAlignment = Alignment.CenterVertically,
@@ -948,11 +948,11 @@ fun SourceSwitcherDialog(
                                 TrackArtwork(alt.artworkUrl, alt.title, size = 40.dp, cornerRadius = 8.dp)
                                 Spacer(Modifier.width(10.dp))
                                 Column(modifier = Modifier.weight(1f)) {
-                                    Text(alt.title, style = MaterialTheme.typography.titleSmall, color = BoneWhite, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text(alt.title, style = MaterialTheme.typography.titleSmall, color = GhostText, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         SourceBadge(alt)
                                         Spacer(Modifier.width(6.dp))
-                                        Text("${alt.artist} • ${formatTime(alt.durationMs)}", style = MaterialTheme.typography.bodySmall, color = AshRose, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Text("${alt.artist} • ${formatTime(alt.durationMs)}", style = MaterialTheme.typography.bodySmall, color = GhostTextMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     }
                                 }
                             }
@@ -962,7 +962,7 @@ fun SourceSwitcherDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text("Close", color = BoneWhite) }
+            TextButton(onClick = onDismiss) { Text("Close", color = GhostText) }
         },
     )
 }
@@ -984,19 +984,19 @@ fun TrackInspectorDialog(
     }
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = EmberSurface,
-        title = { Text("Track Details", color = BoneWhite, style = MaterialTheme.typography.titleLarge) },
+        containerColor = GhostSurface,
+        title = { Text("Track Details", color = GhostText, style = MaterialTheme.typography.titleLarge) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     TrackArtwork(track.artworkUrl, track.title, size = 56.dp, cornerRadius = 12.dp)
                     Spacer(Modifier.width(12.dp))
                     Column {
-                        Text(track.title, style = MaterialTheme.typography.titleSmall, color = BoneWhite)
-                        Text(track.artist, style = MaterialTheme.typography.bodySmall, color = AshRose)
+                        Text(track.title, style = MaterialTheme.typography.titleSmall, color = GhostText)
+                        Text(track.artist, style = MaterialTheme.typography.bodySmall, color = GhostTextMuted)
                     }
                 }
-                HorizontalDivider(color = RustHairline)
+                HorizontalDivider(color = GhostHairline)
                 InspectorRow("Album", track.album.ifBlank { "—" })
                 InspectorRow("Genre", track.genre.ifBlank { "—" })
                 InspectorRow("Provider", track.source.label)
@@ -1004,8 +1004,8 @@ fun TrackInspectorDialog(
                 InspectorRow("Duration", if (track.durationMs > 0) formatTime(track.durationMs) else "Stream")
                 InspectorRow("Offline Vault", if (track.isOfflineAvailable) "Cached locally" else "Streaming")
                 if (splitArtists.isNotEmpty()) {
-                    HorizontalDivider(color = RustHairline.copy(alpha = 0.6f))
-                    Text("Explore Artist", style = MaterialTheme.typography.labelMedium, color = RustGlow)
+                    HorizontalDivider(color = GhostHairline.copy(alpha = 0.6f))
+                    Text("Explore Artist", style = MaterialTheme.typography.labelMedium, color = GhostAccentAltGlow)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         splitArtists.forEach { artistName ->
                             FilterChip(
@@ -1016,8 +1016,8 @@ fun TrackInspectorDialog(
                                 },
                                 label = { Text(artistName) },
                                 colors = FilterChipDefaults.filterChipColors(
-                                    containerColor = EmberContainerHigh,
-                                    labelColor = BoneWhite,
+                                    containerColor = GhostContainerHigh,
+                                    labelColor = GhostText,
                                 ),
                             )
                         }
@@ -1026,12 +1026,12 @@ fun TrackInspectorDialog(
             }
         },
         confirmButton = {
-            Button(onClick = { onDismiss(); onSwitchSource() }, colors = ButtonDefaults.buttonColors(containerColor = BloodCrimson)) {
+            Button(onClick = { onDismiss(); onSwitchSource() }, colors = ButtonDefaults.buttonColors(containerColor = GhostAccent)) {
                 Text("Switch Source")
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Close", color = AshRose) }
+            TextButton(onClick = onDismiss) { Text("Close", color = GhostTextMuted) }
         },
     )
 }
@@ -1039,8 +1039,8 @@ fun TrackInspectorDialog(
 @Composable
 private fun InspectorRow(label: String, value: String) {
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(label, style = MaterialTheme.typography.labelMedium, color = AshRose)
-        Text(value, style = MaterialTheme.typography.bodySmall, color = BoneWhite, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(label, style = MaterialTheme.typography.labelMedium, color = GhostTextMuted)
+        Text(value, style = MaterialTheme.typography.bodySmall, color = GhostText, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -1054,8 +1054,8 @@ fun CreatePlaylistDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = EmberSurface,
-        title = { Text("New Playlist", color = BoneWhite) },
+        containerColor = GhostSurface,
+        title = { Text("New Playlist", color = GhostText) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedTextField(
@@ -1064,10 +1064,10 @@ fun CreatePlaylistDialog(
                     label = { Text("Playlist name") },
                     singleLine = true,
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = BloodCrimson,
-                        unfocusedBorderColor = RustHairline,
-                        focusedTextColor = BoneWhite,
-                        unfocusedTextColor = BoneWhite,
+                        focusedBorderColor = GhostAccent,
+                        unfocusedBorderColor = GhostHairline,
+                        focusedTextColor = GhostText,
+                        unfocusedTextColor = GhostText,
                     ),
                     modifier = Modifier.testTag("create_playlist_name_input"),
                 )
@@ -1077,10 +1077,10 @@ fun CreatePlaylistDialog(
                     label = { Text("Description (optional)") },
                     singleLine = true,
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = OxidizedRust,
-                        unfocusedBorderColor = RustHairline,
-                        focusedTextColor = BoneWhite,
-                        unfocusedTextColor = BoneWhite,
+                        focusedBorderColor = GhostAccentAlt,
+                        unfocusedBorderColor = GhostHairline,
+                        focusedTextColor = GhostText,
+                        unfocusedTextColor = GhostText,
                     ),
                 )
             }
@@ -1089,12 +1089,12 @@ fun CreatePlaylistDialog(
             Button(
                 onClick = { onCreate(name, desc); onDismiss() },
                 enabled = name.isNotBlank(),
-                colors = ButtonDefaults.buttonColors(containerColor = BloodCrimson),
+                colors = ButtonDefaults.buttonColors(containerColor = GhostAccent),
                 modifier = Modifier.testTag("create_playlist_confirm"),
             ) { Text("Create") }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel", color = AshRose) }
+            TextButton(onClick = onDismiss) { Text("Cancel", color = GhostTextMuted) }
         },
     )
 }
@@ -1109,11 +1109,11 @@ fun AddToPlaylistDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = EmberSurface,
-        title = { Text("Add \"${track.title}\"", color = BoneWhite, maxLines = 1) },
+        containerColor = GhostSurface,
+        title = { Text("Add \"${track.title}\"", color = GhostText, maxLines = 1) },
         text = {
             if (playlists.isEmpty()) {
-                Text("No playlists yet. Create your first one below.", color = AshRose)
+                Text("No playlists yet. Create your first one below.", color = GhostTextMuted)
             } else {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     playlists.forEach { pl ->
@@ -1121,16 +1121,16 @@ fun AddToPlaylistDialog(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(10.dp))
-                                .background(EmberContainerHigh)
+                                .background(GhostContainerHigh)
                                 .clickable { onSelectPlaylist(pl); onDismiss() }
                                 .padding(horizontal = 12.dp, vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Icon(Icons.Outlined.QueueMusic, null, tint = OxidizedRust, modifier = Modifier.size(20.dp))
+                            Icon(Icons.Outlined.QueueMusic, null, tint = GhostAccentAlt, modifier = Modifier.size(20.dp))
                             Spacer(Modifier.width(10.dp))
                             Column {
-                                Text(pl.name, style = MaterialTheme.typography.titleSmall, color = BoneWhite)
-                                Text("${pl.trackCount} tracks", style = MaterialTheme.typography.bodySmall, color = AshRose)
+                                Text(pl.name, style = MaterialTheme.typography.titleSmall, color = GhostText)
+                                Text("${pl.trackCount} tracks", style = MaterialTheme.typography.bodySmall, color = GhostTextMuted)
                             }
                         }
                     }
@@ -1138,10 +1138,10 @@ fun AddToPlaylistDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = { onDismiss(); onCreateNew() }) { Text("+ New Playlist", color = BloodGlow) }
+            TextButton(onClick = { onDismiss(); onCreateNew() }) { Text("+ New Playlist", color = GhostAccentGlow) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Close", color = AshRose) }
+            TextButton(onClick = onDismiss) { Text("Close", color = GhostTextMuted) }
         },
     )
 }
@@ -1157,8 +1157,8 @@ fun EditPlaylistDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = EmberSurface,
-        title = { Text("Edit Playlist", color = BoneWhite) },
+        containerColor = GhostSurface,
+        title = { Text("Edit Playlist", color = GhostText) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedTextField(
@@ -1167,10 +1167,10 @@ fun EditPlaylistDialog(
                     label = { Text("Playlist name") },
                     singleLine = true,
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = BloodCrimson,
-                        unfocusedBorderColor = RustHairline,
-                        focusedTextColor = BoneWhite,
-                        unfocusedTextColor = BoneWhite,
+                        focusedBorderColor = GhostAccent,
+                        unfocusedBorderColor = GhostHairline,
+                        focusedTextColor = GhostText,
+                        unfocusedTextColor = GhostText,
                     ),
                     modifier = Modifier.testTag("edit_playlist_name_input"),
                 )
@@ -1180,10 +1180,10 @@ fun EditPlaylistDialog(
                     label = { Text("Description (optional)") },
                     singleLine = true,
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = OxidizedRust,
-                        unfocusedBorderColor = RustHairline,
-                        focusedTextColor = BoneWhite,
-                        unfocusedTextColor = BoneWhite,
+                        focusedBorderColor = GhostAccentAlt,
+                        unfocusedBorderColor = GhostHairline,
+                        focusedTextColor = GhostText,
+                        unfocusedTextColor = GhostText,
                     ),
                 )
             }
@@ -1192,12 +1192,12 @@ fun EditPlaylistDialog(
             Button(
                 onClick = { onSave(name, desc); onDismiss() },
                 enabled = name.isNotBlank(),
-                colors = ButtonDefaults.buttonColors(containerColor = BloodCrimson),
+                colors = ButtonDefaults.buttonColors(containerColor = GhostAccent),
                 modifier = Modifier.testTag("edit_playlist_save"),
             ) { Text("Save") }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel", color = AshRose) }
+            TextButton(onClick = onDismiss) { Text("Cancel", color = GhostTextMuted) }
         },
     )
 }
@@ -1215,8 +1215,8 @@ private fun SettingsConnectRow(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
-            .background(EmberContainerHigh)
-            .border(0.5.dp, RustHairline, RoundedCornerShape(14.dp))
+            .background(GhostContainerHigh)
+            .border(0.5.dp, GhostHairline, RoundedCornerShape(14.dp))
             .clickable(onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -1225,27 +1225,27 @@ private fun SettingsConnectRow(
             modifier = Modifier
                 .size(36.dp)
                 .clip(RoundedCornerShape(10.dp))
-                .background(RustContainer),
+                .background(GhostAccentAltContainer),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(icon, null, tint = RustGlow, modifier = Modifier.size(18.dp))
+            Icon(icon, null, tint = GhostAccentAltGlow, modifier = Modifier.size(18.dp))
         }
         Spacer(Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(title, style = MaterialTheme.typography.titleSmall, color = BoneWhite, maxLines = 1)
+                Text(title, style = MaterialTheme.typography.titleSmall, color = GhostText, maxLines = 1)
                 Spacer(Modifier.width(8.dp))
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(5.dp))
-                        .background(BloodCrimson.copy(alpha = 0.18f))
+                        .background(GhostAccent.copy(alpha = 0.18f))
                         .padding(horizontal = 5.dp, vertical = 1.dp),
                 ) {
-                    Text(badge, style = MaterialTheme.typography.labelSmall, color = BloodGlow)
+                    Text(badge, style = MaterialTheme.typography.labelSmall, color = GhostAccentGlow)
                 }
             }
-            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = AshRose, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = GhostTextMuted, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
-        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = AshRose, modifier = Modifier.size(18.dp))
+        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = GhostTextMuted, modifier = Modifier.size(18.dp))
     }
 }

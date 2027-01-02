@@ -58,16 +58,16 @@ import com.example.ui.components.GostBrandTopBar
 import com.example.ui.components.SourceBadge
 import com.example.ui.components.TrackArtwork
 import com.example.ui.components.TrackRow
-import com.example.ui.theme.BloodContainer
-import com.example.ui.theme.BloodCrimson
-import com.example.ui.theme.BloodGlow
-import com.example.ui.theme.BoneWhite
-import com.example.ui.theme.EmberContainerHigh
-import com.example.ui.theme.EmberSurface
-import com.example.ui.theme.OxidizedRust
-import com.example.ui.theme.RustContainer
-import com.example.ui.theme.RustGlow
-import com.example.ui.theme.RustHairline
+import com.example.ui.theme.GhostAccentContainer
+import com.example.ui.theme.GhostAccent
+import com.example.ui.theme.GhostAccentGlow
+import com.example.ui.theme.GhostText
+import com.example.ui.theme.GhostContainerHigh
+import com.example.ui.theme.GhostSurface
+import com.example.ui.theme.GhostAccentAlt
+import com.example.ui.theme.GhostAccentAltContainer
+import com.example.ui.theme.GhostAccentAltGlow
+import com.example.ui.theme.GhostHairline
 
 @Composable
 fun HomeScreen(
@@ -126,7 +126,7 @@ fun HomeScreen(
                         .padding(vertical = 72.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    CircularProgressIndicator(color = BloodCrimson, strokeWidth = 2.5.dp)
+                    CircularProgressIndicator(color = GhostAccent, strokeWidth = 2.5.dp)
                     Spacer(Modifier.height(14.dp))
                     Text(
                         text = "Connecting Audius & iTunes audio feeds...",
@@ -146,7 +146,7 @@ fun HomeScreen(
                     Icon(
                         imageVector = Icons.Rounded.MusicOff,
                         contentDescription = null,
-                        tint = OxidizedRust,
+                        tint = GhostAccentAlt,
                         modifier = Modifier.size(44.dp),
                     )
                     Spacer(Modifier.height(12.dp))
@@ -158,7 +158,7 @@ fun HomeScreen(
                     Spacer(Modifier.height(16.dp))
                     Button(
                         onClick = onRetry,
-                        colors = ButtonDefaults.buttonColors(containerColor = BloodCrimson),
+                        colors = ButtonDefaults.buttonColors(containerColor = GhostAccent),
                         modifier = Modifier.testTag("home_retry_button"),
                     ) {
                         Icon(Icons.Rounded.Refresh, null, modifier = Modifier.size(18.dp))
@@ -325,7 +325,7 @@ fun HomeScreen(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             CircularProgressIndicator(
-                                color = BloodCrimson,
+                                color = GhostAccent,
                                 strokeWidth = 2.dp,
                                 modifier = Modifier.size(18.dp),
                             )
@@ -507,20 +507,20 @@ private fun SectionHeader(
         Text(
             text = title,
             style = MaterialTheme.typography.titleLarge,
-            color = BoneWhite,
+            color = GhostText,
             modifier = Modifier.weight(1f),
         )
         if (accentLabel != null) {
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(6.dp))
-                    .background(RustContainer)
+                    .background(GhostAccentAltContainer)
                     .padding(horizontal = 7.dp, vertical = 3.dp),
             ) {
                 Text(
                     text = accentLabel,
                     style = MaterialTheme.typography.labelSmall,
-                    color = RustGlow,
+                    color = GhostAccentAltGlow,
                 )
             }
         }
@@ -530,9 +530,9 @@ private fun SectionHeader(
                 onClick = onAction,
                 contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
                 modifier = Modifier.height(32.dp),
-                border = androidx.compose.foundation.BorderStroke(1.dp, RustHairline),
+                border = androidx.compose.foundation.BorderStroke(1.dp, GhostHairline),
             ) {
-                Text(actionText, style = MaterialTheme.typography.labelSmall, color = BoneWhite)
+                Text(actionText, style = MaterialTheme.typography.labelSmall, color = GhostText)
             }
         }
     }
@@ -549,20 +549,20 @@ private fun AlbumCard(
     val glassBg = remember(isCurrent) {
         if (isCurrent) {
             Brush.verticalGradient(
-                listOf(BloodCrimson.copy(alpha = 0.28f), BloodContainer.copy(alpha = 0.56f))
+                listOf(GhostAccent.copy(alpha = 0.28f), GhostAccentContainer.copy(alpha = 0.56f))
             )
         } else {
             Brush.verticalGradient(
-                listOf(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.09f), EmberSurface.copy(alpha = 0.72f))
+                listOf(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.09f), GhostSurface.copy(alpha = 0.72f))
             )
         }
     }
     val glassBorder = remember(isCurrent) {
         Brush.linearGradient(
             if (isCurrent) {
-                listOf(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.34f), BloodCrimson.copy(alpha = 0.75f))
+                listOf(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.34f), GhostAccent.copy(alpha = 0.75f))
             } else {
-                listOf(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.20f), RustHairline.copy(alpha = 0.45f))
+                listOf(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.20f), GhostHairline.copy(alpha = 0.45f))
             }
         )
     }
@@ -589,14 +589,14 @@ private fun AlbumCard(
                     .padding(8.dp)
                     .size(34.dp)
                     .clip(CircleShape)
-                    .background(BloodCrimson.copy(alpha = 0.88f))
+                    .background(GhostAccent.copy(alpha = 0.88f))
                     .border(0.75.dp, androidx.compose.ui.graphics.Color.White.copy(alpha = 0.32f), CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     imageVector = Icons.Rounded.PlayArrow,
                     contentDescription = stringResource(R.string.cd_play),
-                    tint = BoneWhite,
+                    tint = GhostText,
                     modifier = Modifier.size(20.dp),
                 )
             }
@@ -612,7 +612,7 @@ private fun AlbumCard(
         Text(
             text = track.title,
             style = MaterialTheme.typography.titleSmall,
-            color = if (isCurrent) BloodGlow else BoneWhite,
+            color = if (isCurrent) GhostAccentGlow else GhostText,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )

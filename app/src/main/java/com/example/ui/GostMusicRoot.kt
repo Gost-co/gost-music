@@ -76,10 +76,13 @@ import com.example.data.model.ListeningStats
 import com.example.data.model.NavTab
 import com.example.data.model.Playlist
 import com.example.data.model.Track
+import com.example.ui.components.BottomTab
+import com.example.ui.components.FloatingBottomBar
 import com.example.ui.components.FloatingMiniPlayer
 import com.example.ui.components.LiquidAmbientBackdrop
-import com.example.ui.components.LiquidGlassBottomDock
 import com.example.ui.components.LiquidGlassSurface
+import com.example.ui.components.LocalAppBackdrop
+import com.example.ui.components.backdrop.backdrops.layerBackdrop
 import com.example.ui.screens.AddToPlaylistDialog
 import com.example.ui.screens.CreatePlaylistDialog
 import com.example.ui.screens.EditPlaylistDialog
@@ -97,13 +100,13 @@ import com.example.ui.screens.SearchScreen
 import com.example.ui.screens.SettingsPluginsSheet
 import com.example.ui.screens.SourceSwitcherDialog
 import com.example.ui.screens.TrackInspectorDialog
-import com.example.ui.theme.AshRose
-import com.example.ui.theme.BloodContainer
-import com.example.ui.theme.BloodDeep
-import com.example.ui.theme.BloodGlow
-import com.example.ui.theme.BoneWhite
-import com.example.ui.theme.EmberSurface
-import com.example.ui.theme.ObsidianVoid
+import com.example.ui.theme.GhostTextMuted
+import com.example.ui.theme.GhostAccentContainer
+import com.example.ui.theme.GhostAccentDeep
+import com.example.ui.theme.GhostAccentGlow
+import com.example.ui.theme.GhostText
+import com.example.ui.theme.GhostSurface
+import com.example.ui.theme.GhostBlack
 import com.example.player.PlaybackState
 import com.example.ui.adaptive.AppWindowClass
 import com.example.ui.adaptive.LocalAppWindowClass
@@ -241,7 +244,7 @@ fun GostMusicRoot(
         val text = buildString {
             append("${track.title} — ${track.artist}")
             if (track.externalUrl.isNotBlank()) append("\n${track.externalUrl}")
-            append("\nvia Gost Music")
+            append("\nvia Ghost Music")
         }
         context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
@@ -264,7 +267,7 @@ fun GostMusicRoot(
         val text = viewModel.formatTasteCard()
         context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
-            putExtra(Intent.EXTRA_SUBJECT, "My Gost Music Taste Card")
+            putExtra(Intent.EXTRA_SUBJECT, "My Ghost Music Taste Card")
             putExtra(Intent.EXTRA_TEXT, text)
         }, "Share Taste Card"))
     }
@@ -273,7 +276,7 @@ fun GostMusicRoot(
         val text = viewModel.formatInsightsCard()
         context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
-            putExtra(Intent.EXTRA_SUBJECT, "My Gost Music Listening Insights")
+            putExtra(Intent.EXTRA_SUBJECT, "My Ghost Music Listening Insights")
             putExtra(Intent.EXTRA_TEXT, text)
         }, "Share Listening Insights"))
     }
@@ -283,6 +286,18 @@ fun GostMusicRoot(
     val glowAccent = remember(settings.themePreset) { Color(settings.themePreset.glowHex) }
 
     val performanceProfile = viewModel.performanceProfile
+
+    // The tab bar's destinations, in BitChord's order. Held here rather than
+    // rebuilt per pass so the bar sees one stable list.
+    val navTabs = remember {
+        listOf(
+            BottomTab(stringResource(R.string.nav_home), Icons.Rounded.Home),
+            BottomTab(stringResource(R.string.nav_search), Icons.Rounded.Search),
+            BottomTab(stringResource(R.string.nav_radio), Icons.Rounded.Radio),
+            BottomTab(stringResource(R.string.nav_library), Icons.Rounded.LibraryMusic),
+            BottomTab(stringResource(R.string.nav_profile), Icons.Rounded.Person),
+        )
+    }
 
     com.example.ui.theme.GostMusicTheme(themePreset = settings.themePreset) {
     BoxWithConstraints(
@@ -356,6 +371,11 @@ fun GostMusicRoot(
         val dockSpace = if (isWideScreen) 0.dp else 84.dp
         val bottomOverlaySpace = miniPlayerSpace + dockSpace
 
+        // The glass surfaces sample this layer. The page is recorded into it so
+        // the nav bar and the mini player blur what is actually behind them
+        // rather than a flat approximation of it.
+        val appBackdrop = LocalAppBackdrop.current
+
         Scaffold(
             containerColor = Color.Transparent,
             snackbarHost = {
@@ -387,7 +407,10 @@ fun GostMusicRoot(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight()
-                        .padding(top = innerPadding.calculateTopPadding().coerceAtLeast(0.dp)),
+                        .padding(top = innerPadding.calculateTopPadding().coerceAtLeast(0.dp))
+                        // Recorded into the app backdrop so the glass nav bar and
+                        // mini player blur what is actually behind them.
+                        .layerBackdrop(appBackdrop),
                 ) {
                     // Content scrolls seamlessly behind the translucent floating glass capsules
                     val contentBottom = bottomOverlaySpace + 26.dp
@@ -583,7 +606,7 @@ fun GostMusicRoot(
                                 .fillMaxWidth()
                                 .background(
                                     Brush.verticalGradient(
-                                        colors = listOf(Color.Transparent, ObsidianVoid.copy(alpha = 0.55f), ObsidianVoid.copy(alpha = 0.85f))
+                                        colors = listOf(Color.Transparent, GhostBlack.copy(alpha = 0.55f), GhostBlack.copy(alpha = 0.85f))
                                     )
                                 )
                                 .windowInsetsPadding(WindowInsets.navigationBars)
@@ -593,11 +616,14 @@ fun GostMusicRoot(
                                 viewModel = viewModel,
                                 likedIds = likedIds,
                             )
-                            LiquidGlassBottomDock(
-                                activeTab = activeTab,
-                                onSelectTab = viewModel::selectTab,
-                                accentPrimary = primaryAccent,
-                                accentGlow = glowAccent,
+                            // BitChord's floating glass tab bar: a pill with a
+                            // selection that travels between the tabs, stretching
+                            // as it goes, and a drag that changes tab.
+                            FloatingBottomBar(
+                                tabs = navTabs,
+                                selectedIndex = navTabs.indexOf(activeTab).coerceAtLeast(0),
+                                onTabSelected = { index -> viewModel.selectTab(navTabs[index]) },
+                                modifier = Modifier.fillMaxWidth(),
                             )
                         }
                     } else {
@@ -941,8 +967,8 @@ private fun GostNavigationRail(
     onSelectTab: (NavTab) -> Unit,
     onOpenSettings: () -> Unit = {},
     showLabels: Boolean = true,
-    accentPrimary: Color = BloodDeep,
-    accentGlow: Color = BloodGlow,
+    accentPrimary: Color = GhostAccentDeep,
+    accentGlow: Color = GhostAccentGlow,
     modifier: Modifier = Modifier,
 ) {
     LiquidGlassSurface(
@@ -954,7 +980,7 @@ private fun GostNavigationRail(
     ) {
         NavigationRail(
             containerColor = Color.Transparent,
-            contentColor = BoneWhite,
+            contentColor = GhostText,
             // Readable icons + labels on tablets; compact icon rail only stays on medium.
             header = if (showLabels) {
                 {
@@ -965,7 +991,7 @@ private fun GostNavigationRail(
                         Text(
                             text = "GOST",
                             style = MaterialTheme.typography.labelMedium,
-                            color = AshRose,
+                            color = GhostTextMuted,
                         )
                     }
                 }
@@ -994,10 +1020,10 @@ private fun GostNavigationRail(
                     },
                     colors = NavigationRailItemDefaults.colors(
                         selectedIconColor = accentGlow,
-                        selectedTextColor = BoneWhite,
+                        selectedTextColor = GhostText,
                         indicatorColor = accentPrimary.copy(alpha = 0.35f),
-                        unselectedIconColor = AshRose,
-                        unselectedTextColor = AshRose,
+                        unselectedIconColor = GhostTextMuted,
+                        unselectedTextColor = GhostTextMuted,
                     ),
                 )
             }
@@ -1009,18 +1035,18 @@ private fun GostNavigationRail(
             NavigationRailItem(
                 selected = false,
                 onClick = onOpenSettings,
-                icon = { Icon(Icons.Outlined.Settings, contentDescription = stringResource(R.string.cd_settings), tint = AshRose) },
+                icon = { Icon(Icons.Outlined.Settings, contentDescription = stringResource(R.string.cd_settings), tint = GhostTextMuted) },
                 label = if (showLabels) {
-                    { Text(stringResource(R.string.cd_settings), color = AshRose) }
+                    { Text(stringResource(R.string.cd_settings), color = GhostTextMuted) }
                 } else {
                     null
                 },
                 colors = NavigationRailItemDefaults.colors(
                     selectedIconColor = accentGlow,
-                    selectedTextColor = BoneWhite,
+                    selectedTextColor = GhostText,
                     indicatorColor = accentPrimary.copy(alpha = 0.35f),
-                    unselectedIconColor = AshRose,
-                    unselectedTextColor = AshRose,
+                    unselectedIconColor = GhostTextMuted,
+                    unselectedTextColor = GhostTextMuted,
                 ),
             )
             Spacer(Modifier.height(10.dp))

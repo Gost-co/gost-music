@@ -93,25 +93,25 @@ import com.example.data.model.ListeningStats
 import com.example.data.model.ProfilePresets
 import com.example.data.model.UserProfile
 import com.example.ui.components.GostBrandTopBar
-import com.example.ui.theme.AshRose
-import com.example.ui.theme.BloodContainer
-import com.example.ui.theme.BloodCrimson
-import com.example.ui.theme.BloodGlow
-import com.example.ui.theme.BoneWhite
-import com.example.ui.theme.EmberContainerHigh
-import com.example.ui.theme.EmberSurface
-import com.example.ui.theme.OxidizedRust
-import com.example.ui.theme.RustContainer
-import com.example.ui.theme.RustGlow
-import com.example.ui.theme.RustHairline
+import com.example.ui.theme.GhostTextMuted
+import com.example.ui.theme.GhostAccentContainer
+import com.example.ui.theme.GhostAccent
+import com.example.ui.theme.GhostAccentGlow
+import com.example.ui.theme.GhostText
+import com.example.ui.theme.GhostContainerHigh
+import com.example.ui.theme.GhostSurface
+import com.example.ui.theme.GhostAccentAlt
+import com.example.ui.theme.GhostAccentAltContainer
+import com.example.ui.theme.GhostAccentAltGlow
+import com.example.ui.theme.GhostHairline
 
 private val avatarRingLabels = listOf("Blood", "Rust", "Ember", "Steel")
 
 private fun avatarRingBrush(index: Int): Brush = when (index.coerceIn(0, 3)) {
-    0 -> Brush.linearGradient(listOf(BloodCrimson, BloodGlow))
-    1 -> Brush.linearGradient(listOf(OxidizedRust, RustGlow))
-    2 -> Brush.linearGradient(listOf(BloodCrimson, OxidizedRust))
-    else -> Brush.linearGradient(listOf(AshRose, RustHairline))
+    0 -> Brush.linearGradient(listOf(GhostAccent, GhostAccentGlow))
+    1 -> Brush.linearGradient(listOf(GhostAccentAlt, GhostAccentAltGlow))
+    2 -> Brush.linearGradient(listOf(GhostAccent, GhostAccentAlt))
+    else -> Brush.linearGradient(listOf(GhostTextMuted, GhostHairline))
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -174,11 +174,11 @@ fun ProfileScreen(
         item(key = "hero") {
             Surface(
                 shape = RoundedCornerShape(22.dp),
-                color = EmberSurface,
+                color = GhostSurface,
                 border = BorderStroke(
                     1.dp,
                     Brush.horizontalGradient(
-                        listOf(BloodCrimson.copy(alpha = 0.65f), OxidizedRust.copy(alpha = 0.45f))
+                        listOf(GhostAccent.copy(alpha = 0.65f), GhostAccentAlt.copy(alpha = 0.45f))
                     ),
                 ),
                 modifier = Modifier
@@ -191,9 +191,9 @@ fun ProfileScreen(
                         .background(
                             Brush.linearGradient(
                                 listOf(
-                                    BloodContainer.copy(alpha = 0.72f),
-                                    EmberSurface,
-                                    RustContainer.copy(alpha = 0.55f),
+                                    GhostAccentContainer.copy(alpha = 0.72f),
+                                    GhostSurface,
+                                    GhostAccentAltContainer.copy(alpha = 0.55f),
                                 )
                             )
                         )
@@ -214,7 +214,7 @@ fun ProfileScreen(
                                         .border(2.5.dp, avatarRingBrush(profile.avatarBadgeIndex), CircleShape)
                                         .padding(3.dp)
                                         .clip(CircleShape)
-                                        .background(EmberContainerHigh),
+                                        .background(GhostContainerHigh),
                                     contentAlignment = Alignment.Center,
                                 ) {
                                     val safeAvatar = profile.avatarUri.takeIf {
@@ -242,14 +242,14 @@ fun ProfileScreen(
                                         .align(Alignment.BottomEnd)
                                         .size(26.dp)
                                         .clip(CircleShape)
-                                        .background(BloodCrimson)
-                                        .border(1.5.dp, EmberSurface, CircleShape),
+                                        .background(GhostAccent)
+                                        .border(1.5.dp, GhostSurface, CircleShape),
                                     contentAlignment = Alignment.Center,
                                 ) {
                                     Icon(
                                         imageVector = Icons.Rounded.CameraAlt,
                                         contentDescription = "Change avatar",
-                                        tint = BoneWhite,
+                                        tint = GhostText,
                                         modifier = Modifier.size(14.dp),
                                     )
                                 }
@@ -262,7 +262,7 @@ fun ProfileScreen(
                                     Text(
                                         text = profile.displayName,
                                         style = MaterialTheme.typography.titleLarge,
-                                        color = BoneWhite,
+                                        color = GhostText,
                                         fontWeight = FontWeight.Bold,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
@@ -272,7 +272,7 @@ fun ProfileScreen(
                                 Text(
                                     text = profile.handle,
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = RustGlow,
+                                    color = GhostAccentAltGlow,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                 )
@@ -290,14 +290,14 @@ fun ProfileScreen(
                                 Box(
                                     modifier = Modifier
                                         .clip(RoundedCornerShape(8.dp))
-                                        .background(BloodCrimson.copy(alpha = 0.2f))
-                                        .border(1.dp, BloodCrimson.copy(alpha = 0.55f), RoundedCornerShape(8.dp))
+                                        .background(GhostAccent.copy(alpha = 0.2f))
+                                        .border(1.dp, GhostAccent.copy(alpha = 0.55f), RoundedCornerShape(8.dp))
                                         .padding(horizontal = 9.dp, vertical = 4.dp),
                                 ) {
                                     Text(
                                         text = profile.tasteSummaryBadge,
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = BloodGlow,
+                                        color = GhostAccentGlow,
                                         fontWeight = FontWeight.SemiBold,
                                         modifier = Modifier.testTag("profile_taste_badge"),
                                     )
@@ -311,7 +311,7 @@ fun ProfileScreen(
                                 Icon(
                                     imageVector = Icons.Outlined.Edit,
                                     contentDescription = "Edit profile",
-                                    tint = BoneWhite,
+                                    tint = GhostText,
                                 )
                             }
                         }
@@ -326,8 +326,8 @@ fun ProfileScreen(
                                 onClick = onPlayTasteMix,
                                 enabled = !isLoadingForYou,
                                 colors = ButtonDefaults.buttonColors(
-                                    containerColor = BloodCrimson,
-                                    contentColor = BoneWhite,
+                                    containerColor = GhostAccent,
+                                    contentColor = GhostText,
                                 ),
                                 shape = RoundedCornerShape(14.dp),
                                 modifier = Modifier
@@ -337,7 +337,7 @@ fun ProfileScreen(
                             ) {
                                 if (isLoadingForYou) {
                                     CircularProgressIndicator(
-                                        color = BoneWhite,
+                                        color = GhostText,
                                         strokeWidth = 2.dp,
                                         modifier = Modifier.size(18.dp),
                                     )
@@ -356,7 +356,7 @@ fun ProfileScreen(
                             OutlinedButton(
                                 onClick = onApplyTasteToHome,
                                 shape = RoundedCornerShape(14.dp),
-                                border = BorderStroke(1.dp, OxidizedRust.copy(alpha = 0.8f)),
+                                border = BorderStroke(1.dp, GhostAccentAlt.copy(alpha = 0.8f)),
                                 modifier = Modifier
                                     .weight(1f)
                                     .heightIn(min = 48.dp)
@@ -365,13 +365,13 @@ fun ProfileScreen(
                                 Icon(
                                     imageVector = Icons.Rounded.Home,
                                     contentDescription = null,
-                                    tint = RustGlow,
+                                    tint = GhostAccentAltGlow,
                                     modifier = Modifier.size(18.dp),
                                 )
                                 Spacer(Modifier.width(6.dp))
                                 Text(
                                     text = "Apply Home",
-                                    color = BoneWhite,
+                                    color = GhostText,
                                     style = MaterialTheme.typography.labelLarge,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
@@ -388,11 +388,11 @@ fun ProfileScreen(
             Surface(
                 onClick = onOpenInsights,
                 shape = RoundedCornerShape(18.dp),
-                color = EmberSurface,
+                color = GhostSurface,
                 border = BorderStroke(
                     1.dp,
                     Brush.horizontalGradient(
-                        listOf(BloodCrimson.copy(alpha = 0.55f), OxidizedRust.copy(alpha = 0.4f))
+                        listOf(GhostAccent.copy(alpha = 0.55f), GhostAccentAlt.copy(alpha = 0.4f))
                     ),
                 ),
                 modifier = Modifier
@@ -410,27 +410,27 @@ fun ProfileScreen(
                         Icon(
                             imageVector = Icons.Rounded.Insights,
                             contentDescription = null,
-                            tint = BloodGlow,
+                            tint = GhostAccentGlow,
                             modifier = Modifier.size(16.dp),
                         )
                         Spacer(Modifier.width(6.dp))
                         Text(
                             text = "LISTENING INSIGHTS",
                             style = MaterialTheme.typography.labelSmall,
-                            color = BloodGlow,
+                            color = GhostAccentGlow,
                             fontWeight = FontWeight.SemiBold,
                             modifier = Modifier.weight(1f),
                         )
                         Text(
                             text = "Tap to view",
                             style = MaterialTheme.typography.labelSmall,
-                            color = RustGlow,
+                            color = GhostAccentAltGlow,
                         )
                         Spacer(Modifier.width(2.dp))
                         Icon(
                             imageVector = Icons.Rounded.ChevronRight,
                             contentDescription = "Open Listening Insights",
-                            tint = RustGlow,
+                            tint = GhostAccentAltGlow,
                             modifier = Modifier.size(16.dp),
                         )
                     }
@@ -443,28 +443,28 @@ fun ProfileScreen(
                             icon = Icons.Rounded.GraphicEq,
                             label = "Plays",
                             value = stats.totalPlays.toString(),
-                            accent = BloodGlow,
+                            accent = GhostAccentGlow,
                             modifier = Modifier.weight(1f),
                         )
                         StatTile(
                             icon = Icons.Rounded.Favorite,
                             label = "Liked",
                             value = stats.likedCount.toString(),
-                            accent = BloodCrimson,
+                            accent = GhostAccent,
                             modifier = Modifier.weight(1f),
                         )
                         StatTile(
                             icon = Icons.Rounded.OfflinePin,
                             label = "Offline",
                             value = stats.offlineCount.toString(),
-                            accent = RustGlow,
+                            accent = GhostAccentAltGlow,
                             modifier = Modifier.weight(1f),
                         )
                         StatTile(
                             icon = Icons.Outlined.Person,
                             label = "Top",
                             value = stats.topArtist.ifBlank { "—" },
-                            accent = BoneWhite,
+                            accent = GhostText,
                             modifier = Modifier.weight(1.35f),
                         )
                     }
@@ -481,7 +481,7 @@ fun ProfileScreen(
                 placeholder = "Add category (e.g. Drill, Qawwali)...",
                 items = mergedCategories,
                 selectedItems = profile.categories,
-                accentColor = BloodCrimson,
+                accentColor = GhostAccent,
                 testTagPrefix = "profile_cat",
                 onToggle = onToggleCategory,
                 onAddCustom = onAddCategory,
@@ -497,7 +497,7 @@ fun ProfileScreen(
                 placeholder = "Add singer (e.g. Honey Singh, Babbu Maan)...",
                 items = mergedSingers,
                 selectedItems = profile.favoriteSingers,
-                accentColor = OxidizedRust,
+                accentColor = GhostAccentAlt,
                 testTagPrefix = "profile_singer",
                 onToggle = onToggleSinger,
                 onAddCustom = onAddSinger,
@@ -513,7 +513,7 @@ fun ProfileScreen(
                 placeholder = "Add language (e.g. Punjabi, Rajasthani)...",
                 items = mergedLanguages,
                 selectedItems = profile.languages,
-                accentColor = BloodGlow,
+                accentColor = GhostAccentGlow,
                 testTagPrefix = "profile_lang",
                 onToggle = onToggleLanguage,
                 onAddCustom = onAddLanguage,
@@ -524,8 +524,8 @@ fun ProfileScreen(
         item(key = "discovery_prefs") {
             Surface(
                 shape = RoundedCornerShape(20.dp),
-                color = EmberSurface,
-                border = BorderStroke(1.dp, RustHairline.copy(alpha = 0.7f)),
+                color = GhostSurface,
+                border = BorderStroke(1.dp, GhostHairline.copy(alpha = 0.7f)),
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 8.dp),
@@ -536,28 +536,28 @@ fun ProfileScreen(
                             modifier = Modifier
                                 .size(36.dp)
                                 .clip(RoundedCornerShape(10.dp))
-                                .background(RustContainer),
+                                .background(GhostAccentAltContainer),
                             contentAlignment = Alignment.Center,
                         ) {
-                            Icon(Icons.Outlined.Tune, null, tint = RustGlow, modifier = Modifier.size(20.dp))
+                            Icon(Icons.Outlined.Tune, null, tint = GhostAccentAltGlow, modifier = Modifier.size(20.dp))
                         }
                         Spacer(Modifier.width(12.dp))
                         Column {
                             Text(
                                 text = "Discovery Preferences",
                                 style = MaterialTheme.typography.titleMedium,
-                                color = BoneWhite,
+                                color = GhostText,
                             )
                             Text(
                                 text = "Controls how your profile tunes live audio feeds",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = AshRose,
+                                color = GhostTextMuted,
                             )
                         }
                     }
 
                     Spacer(Modifier.height(12.dp))
-                    HorizontalDivider(color = RustHairline.copy(alpha = 0.5f))
+                    HorizontalDivider(color = GhostHairline.copy(alpha = 0.5f))
 
                     ProfileSwitchRow(
                         title = "Auto-Tune Home Feed",
@@ -566,7 +566,7 @@ fun ProfileScreen(
                         onCheckedChange = onToggleAutoTune,
                         testTag = "profile_switch_autotune",
                     )
-                    HorizontalDivider(color = RustHairline.copy(alpha = 0.35f))
+                    HorizontalDivider(color = GhostHairline.copy(alpha = 0.35f))
                     ProfileSwitchRow(
                         title = "Prefer Full-Length Open Streams",
                         subtitle = "Rank full Audius tracks ahead of catalog previews",
@@ -574,7 +574,7 @@ fun ProfileScreen(
                         onCheckedChange = onTogglePreferFullLength,
                         testTag = "profile_switch_fulllength",
                     )
-                    HorizontalDivider(color = RustHairline.copy(alpha = 0.35f))
+                    HorizontalDivider(color = GhostHairline.copy(alpha = 0.35f))
                     ProfileSwitchRow(
                         title = "Include Explicit Tracks",
                         subtitle = "Turn off to hide tracks tagged as explicit",
@@ -591,11 +591,11 @@ fun ProfileScreen(
             Surface(
                 onClick = onOpenImporter,
                 shape = RoundedCornerShape(20.dp),
-                color = EmberSurface,
+                color = GhostSurface,
                 border = BorderStroke(
                     1.dp,
                     Brush.horizontalGradient(
-                        listOf(BloodCrimson.copy(alpha = 0.65f), OxidizedRust.copy(alpha = 0.55f))
+                        listOf(GhostAccent.copy(alpha = 0.65f), GhostAccentAlt.copy(alpha = 0.55f))
                     ),
                 ),
                 modifier = Modifier
@@ -608,7 +608,7 @@ fun ProfileScreen(
                         .fillMaxWidth()
                         .background(
                             Brush.linearGradient(
-                                listOf(BloodContainer.copy(alpha = 0.6f), EmberContainerHigh, RustContainer.copy(alpha = 0.55f))
+                                listOf(GhostAccentContainer.copy(alpha = 0.6f), GhostContainerHigh, GhostAccentAltContainer.copy(alpha = 0.55f))
                             )
                         )
                         .padding(16.dp),
@@ -618,14 +618,14 @@ fun ProfileScreen(
                             modifier = Modifier
                                 .size(48.dp)
                                 .clip(RoundedCornerShape(14.dp))
-                                .background(BloodCrimson.copy(alpha = 0.22f))
-                                .border(1.dp, BloodCrimson.copy(alpha = 0.5f), RoundedCornerShape(14.dp)),
+                                .background(GhostAccent.copy(alpha = 0.22f))
+                                .border(1.dp, GhostAccent.copy(alpha = 0.5f), RoundedCornerShape(14.dp)),
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.LibraryAdd,
                                 contentDescription = null,
-                                tint = BloodGlow,
+                                tint = GhostAccentGlow,
                                 modifier = Modifier.size(24.dp),
                             )
                         }
@@ -634,7 +634,7 @@ fun ProfileScreen(
                             Text(
                                 text = "Import & Sync Playlists",
                                 style = MaterialTheme.typography.titleSmall,
-                                color = BoneWhite,
+                                color = GhostText,
                                 fontWeight = FontWeight.SemiBold,
                                 maxLines = 1,
                             )
@@ -650,13 +650,13 @@ fun ProfileScreen(
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(12.dp))
-                                .background(BloodCrimson)
+                                .background(GhostAccent)
                                 .padding(horizontal = 12.dp, vertical = 8.dp),
                         ) {
                             Text(
                                 text = stringResource(R.string.action_import),
                                 style = MaterialTheme.typography.labelLarge,
-                                color = BoneWhite,
+                                color = GhostText,
                             )
                         }
                     }
@@ -675,33 +675,33 @@ fun ProfileScreen(
                 Button(
                     onClick = onShareTasteCard,
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = EmberContainerHigh,
-                        contentColor = BoneWhite,
+                        containerColor = GhostContainerHigh,
+                        contentColor = GhostText,
                     ),
-                    border = BorderStroke(1.dp, BloodCrimson.copy(alpha = 0.55f)),
+                    border = BorderStroke(1.dp, GhostAccent.copy(alpha = 0.55f)),
                     shape = RoundedCornerShape(14.dp),
                     modifier = Modifier
                         .weight(1.2f)
                         .heightIn(min = 48.dp)
                         .testTag("profile_share_taste_button"),
                 ) {
-                    Icon(Icons.Outlined.Share, null, tint = BloodGlow, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Outlined.Share, null, tint = GhostAccentGlow, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
                     Text("Share Taste Card", maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
 
                 OutlinedButton(
                     onClick = { showResetConfirm = true },
-                    border = BorderStroke(1.dp, RustHairline),
+                    border = BorderStroke(1.dp, GhostHairline),
                     shape = RoundedCornerShape(14.dp),
                     modifier = Modifier
                         .weight(0.9f)
                         .heightIn(min = 48.dp)
                         .testTag("profile_reset_button"),
                 ) {
-                    Icon(Icons.Outlined.RestartAlt, null, tint = AshRose, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Outlined.RestartAlt, null, tint = GhostTextMuted, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("Reset", color = BoneWhite, maxLines = 1)
+                    Text("Reset", color = GhostText, maxLines = 1)
                 }
             }
         }
@@ -724,9 +724,9 @@ fun ProfileScreen(
     if (showResetConfirm) {
         AlertDialog(
             onDismissRequest = { showResetConfirm = false },
-            containerColor = EmberSurface,
-            titleContentColor = BoneWhite,
-            textContentColor = AshRose,
+            containerColor = GhostSurface,
+            titleContentColor = GhostText,
+            textContentColor = GhostTextMuted,
             title = { Text("Reset Profile?") },
             text = { Text("This will restore your display info, avatar, categories, favorite singers, and languages to defaults.") },
             confirmButton = {
@@ -735,15 +735,15 @@ fun ProfileScreen(
                         showResetConfirm = false
                         onResetProfile()
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = BloodCrimson),
+                    colors = ButtonDefaults.buttonColors(containerColor = GhostAccent),
                     modifier = Modifier.testTag("profile_reset_confirm_button"),
                 ) {
-                    Text("Reset", color = BoneWhite)
+                    Text("Reset", color = GhostText)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showResetConfirm = false }) {
-                    Text("Cancel", color = AshRose)
+                    Text("Cancel", color = GhostTextMuted)
                 }
             },
         )
@@ -760,8 +760,8 @@ private fun StatTile(
 ) {
     Surface(
         shape = RoundedCornerShape(14.dp),
-        color = EmberSurface,
-        border = BorderStroke(0.8.dp, RustHairline.copy(alpha = 0.65f)),
+        color = GhostSurface,
+        border = BorderStroke(0.8.dp, GhostHairline.copy(alpha = 0.65f)),
         modifier = modifier,
     ) {
         Column(
@@ -773,7 +773,7 @@ private fun StatTile(
             Text(
                 text = value,
                 style = MaterialTheme.typography.titleSmall,
-                color = BoneWhite,
+                color = GhostText,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -781,7 +781,7 @@ private fun StatTile(
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelSmall,
-                color = AshRose,
+                color = GhostTextMuted,
                 maxLines = 1,
             )
         }
@@ -814,8 +814,8 @@ private fun TasteSelectorCard(
 
     Surface(
         shape = RoundedCornerShape(20.dp),
-        color = EmberSurface,
-        border = BorderStroke(1.dp, RustHairline.copy(alpha = 0.7f)),
+        color = GhostSurface,
+        border = BorderStroke(1.dp, GhostHairline.copy(alpha = 0.7f)),
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 8.dp),
@@ -836,12 +836,12 @@ private fun TasteSelectorCard(
                     Text(
                         text = title,
                         style = MaterialTheme.typography.titleMedium,
-                        color = BoneWhite,
+                        color = GhostText,
                     )
                     Text(
                         text = subtitle,
                         style = MaterialTheme.typography.bodySmall,
-                        color = AshRose,
+                        color = GhostTextMuted,
                     )
                 }
             }
@@ -857,10 +857,10 @@ private fun TasteSelectorCard(
                     val selected = selectedItems.any { it.equals(label, ignoreCase = true) }
                     Surface(
                         shape = RoundedCornerShape(12.dp),
-                        color = if (selected) accentColor.copy(alpha = 0.24f) else EmberContainerHigh,
+                        color = if (selected) accentColor.copy(alpha = 0.24f) else GhostContainerHigh,
                         border = BorderStroke(
                             width = if (selected) 1.2.dp else 0.8.dp,
-                            color = if (selected) accentColor else RustHairline.copy(alpha = 0.65f),
+                            color = if (selected) accentColor else GhostHairline.copy(alpha = 0.65f),
                         ),
                         modifier = Modifier
                             .minimumInteractiveComponentSize()
@@ -876,7 +876,7 @@ private fun TasteSelectorCard(
                                 Icon(
                                     imageVector = Icons.Rounded.Check,
                                     contentDescription = "Selected",
-                                    tint = BoneWhite,
+                                    tint = GhostText,
                                     modifier = Modifier.size(15.dp),
                                 )
                                 Spacer(Modifier.width(5.dp))
@@ -884,7 +884,7 @@ private fun TasteSelectorCard(
                             Text(
                                 text = label,
                                 style = MaterialTheme.typography.labelLarge,
-                                color = if (selected) BoneWhite else MaterialTheme.colorScheme.onSurfaceVariant,
+                                color = if (selected) GhostText else MaterialTheme.colorScheme.onSurfaceVariant,
                                 fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
                             )
                         }
@@ -905,7 +905,7 @@ private fun TasteSelectorCard(
                         Text(
                             text = placeholder,
                             style = MaterialTheme.typography.bodySmall,
-                            color = AshRose.copy(alpha = 0.75f),
+                            color = GhostTextMuted.copy(alpha = 0.75f),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -916,12 +916,12 @@ private fun TasteSelectorCard(
                     shape = RoundedCornerShape(12.dp),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = accentColor,
-                        unfocusedBorderColor = RustHairline,
-                        focusedTextColor = BoneWhite,
-                        unfocusedTextColor = BoneWhite,
+                        unfocusedBorderColor = GhostHairline,
+                        focusedTextColor = GhostText,
+                        unfocusedTextColor = GhostText,
                         cursorColor = accentColor,
-                        focusedContainerColor = EmberContainerHigh,
-                        unfocusedContainerColor = EmberContainerHigh.copy(alpha = 0.7f),
+                        focusedContainerColor = GhostContainerHigh,
+                        unfocusedContainerColor = GhostContainerHigh.copy(alpha = 0.7f),
                     ),
                     modifier = Modifier
                         .weight(1f)
@@ -933,7 +933,7 @@ private fun TasteSelectorCard(
                     enabled = customInput.isNotBlank(),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = accentColor,
-                        contentColor = BoneWhite,
+                        contentColor = GhostText,
                     ),
                     contentPadding = PaddingValues(horizontal = 14.dp),
                     shape = RoundedCornerShape(12.dp),
@@ -967,19 +967,19 @@ private fun ProfileSwitchRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleSmall, color = BoneWhite)
+            Text(title, style = MaterialTheme.typography.titleSmall, color = GhostText)
             Spacer(Modifier.height(2.dp))
-            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = AshRose)
+            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = GhostTextMuted)
         }
         Spacer(Modifier.width(12.dp))
         Switch(
             checked = checked,
             onCheckedChange = onCheckedChange,
             colors = SwitchDefaults.colors(
-                checkedThumbColor = BoneWhite,
-                checkedTrackColor = BloodCrimson,
-                uncheckedThumbColor = AshRose,
-                uncheckedTrackColor = EmberContainerHigh,
+                checkedThumbColor = GhostText,
+                checkedTrackColor = GhostAccent,
+                uncheckedThumbColor = GhostTextMuted,
+                uncheckedTrackColor = GhostContainerHigh,
             ),
         )
     }
@@ -1000,11 +1000,11 @@ private fun EditProfileDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = EmberSurface,
-        titleContentColor = BoneWhite,
+        containerColor = GhostSurface,
+        titleContentColor = GhostText,
         title = {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Outlined.AutoAwesome, null, tint = BloodGlow, modifier = Modifier.size(20.dp))
+                Icon(Icons.Outlined.AutoAwesome, null, tint = GhostAccentGlow, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(8.dp))
                 Text("Edit Profile")
             }
@@ -1017,12 +1017,12 @@ private fun EditProfileDialog(
                     label = { Text("Display Name") },
                     singleLine = true,
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = BloodCrimson,
-                        unfocusedBorderColor = RustHairline,
-                        focusedTextColor = BoneWhite,
-                        unfocusedTextColor = BoneWhite,
-                        focusedLabelColor = BloodGlow,
-                        unfocusedLabelColor = AshRose,
+                        focusedBorderColor = GhostAccent,
+                        unfocusedBorderColor = GhostHairline,
+                        focusedTextColor = GhostText,
+                        unfocusedTextColor = GhostText,
+                        focusedLabelColor = GhostAccentGlow,
+                        unfocusedLabelColor = GhostTextMuted,
                     ),
                     modifier = Modifier.fillMaxWidth().testTag("profile_dialog_name"),
                 )
@@ -1032,12 +1032,12 @@ private fun EditProfileDialog(
                     label = { Text("Handle") },
                     singleLine = true,
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = BloodCrimson,
-                        unfocusedBorderColor = RustHairline,
-                        focusedTextColor = BoneWhite,
-                        unfocusedTextColor = BoneWhite,
-                        focusedLabelColor = BloodGlow,
-                        unfocusedLabelColor = AshRose,
+                        focusedBorderColor = GhostAccent,
+                        unfocusedBorderColor = GhostHairline,
+                        focusedTextColor = GhostText,
+                        unfocusedTextColor = GhostText,
+                        focusedLabelColor = GhostAccentGlow,
+                        unfocusedLabelColor = GhostTextMuted,
                     ),
                     modifier = Modifier.fillMaxWidth().testTag("profile_dialog_handle"),
                 )
@@ -1047,12 +1047,12 @@ private fun EditProfileDialog(
                     label = { Text("Bio") },
                     maxLines = 2,
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = BloodCrimson,
-                        unfocusedBorderColor = RustHairline,
-                        focusedTextColor = BoneWhite,
-                        unfocusedTextColor = BoneWhite,
-                        focusedLabelColor = BloodGlow,
-                        unfocusedLabelColor = AshRose,
+                        focusedBorderColor = GhostAccent,
+                        unfocusedBorderColor = GhostHairline,
+                        focusedTextColor = GhostText,
+                        unfocusedTextColor = GhostText,
+                        focusedLabelColor = GhostAccentGlow,
+                        unfocusedLabelColor = GhostTextMuted,
                     ),
                     modifier = Modifier.fillMaxWidth().testTag("profile_dialog_bio"),
                 )
@@ -1060,7 +1060,7 @@ private fun EditProfileDialog(
                 Text(
                     text = "Avatar Ring Style",
                     style = MaterialTheme.typography.labelLarge,
-                    color = AshRose,
+                    color = GhostTextMuted,
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     avatarRingLabels.forEachIndexed { idx, label ->
@@ -1080,17 +1080,17 @@ private fun EditProfileDialog(
                                     .background(avatarRingBrush(idx))
                                     .border(
                                         width = if (selected) 2.dp else 0.dp,
-                                        color = if (selected) BoneWhite else Color.Transparent,
+                                        color = if (selected) GhostText else Color.Transparent,
                                         shape = CircleShape,
                                     ),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 if (selected) {
-                                    Icon(Icons.Rounded.Check, null, tint = BoneWhite, modifier = Modifier.size(16.dp))
+                                    Icon(Icons.Rounded.Check, null, tint = GhostText, modifier = Modifier.size(16.dp))
                                 }
                             }
                             Spacer(Modifier.height(2.dp))
-                            Text(label, style = MaterialTheme.typography.labelSmall, color = if (selected) BoneWhite else AshRose)
+                            Text(label, style = MaterialTheme.typography.labelSmall, color = if (selected) GhostText else GhostTextMuted)
                         }
                     }
                 }
@@ -1098,22 +1098,22 @@ private fun EditProfileDialog(
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(
                         onClick = onPickAvatar,
-                        border = BorderStroke(1.dp, RustHairline),
+                        border = BorderStroke(1.dp, GhostHairline),
                         modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                     ) {
-                        Icon(Icons.Rounded.CameraAlt, null, tint = BoneWhite, modifier = Modifier.size(16.dp))
+                        Icon(Icons.Rounded.CameraAlt, null, tint = GhostText, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(4.dp))
-                        Text("Photo", color = BoneWhite, maxLines = 1)
+                        Text("Photo", color = GhostText, maxLines = 1)
                     }
                     if (profile.avatarUri.isNotBlank()) {
                         OutlinedButton(
                             onClick = onClearAvatar,
-                            border = BorderStroke(1.dp, BloodCrimson.copy(alpha = 0.6f)),
+                            border = BorderStroke(1.dp, GhostAccent.copy(alpha = 0.6f)),
                             modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                         ) {
-                            Icon(Icons.Rounded.DeleteOutline, null, tint = BloodGlow, modifier = Modifier.size(16.dp))
+                            Icon(Icons.Rounded.DeleteOutline, null, tint = GhostAccentGlow, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(4.dp))
-                            Text("Remove", color = BloodGlow, maxLines = 1)
+                            Text("Remove", color = GhostAccentGlow, maxLines = 1)
                         }
                     }
                 }
@@ -1122,15 +1122,15 @@ private fun EditProfileDialog(
         confirmButton = {
             Button(
                 onClick = { onSave(name, handle, bio, badgeIdx) },
-                colors = ButtonDefaults.buttonColors(containerColor = BloodCrimson),
+                colors = ButtonDefaults.buttonColors(containerColor = GhostAccent),
                 modifier = Modifier.testTag("profile_dialog_save"),
             ) {
-                Text("Save", color = BoneWhite)
+                Text("Save", color = GhostText)
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel", color = AshRose)
+                Text("Cancel", color = GhostTextMuted)
             }
         },
     )

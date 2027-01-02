@@ -84,16 +84,16 @@ import com.example.data.model.AudioSource
 import com.example.data.model.Track
 import com.example.player.PlaybackState
 import com.example.ui.adaptive.LocalPerformanceProfile
-import com.example.ui.theme.BloodContainer
-import com.example.ui.theme.BloodCrimson
-import com.example.ui.theme.BloodGlow
-import com.example.ui.theme.BoneWhite
-import com.example.ui.theme.EmberContainerHigh
-import com.example.ui.theme.EmberGlassSurface
-import com.example.ui.theme.OxidizedRust
-import com.example.ui.theme.RustContainer
-import com.example.ui.theme.RustGlow
-import com.example.ui.theme.RustHairline
+import com.example.ui.theme.GhostAccentContainer
+import com.example.ui.theme.GhostAccent
+import com.example.ui.theme.GhostAccentGlow
+import com.example.ui.theme.GhostText
+import com.example.ui.theme.GhostContainerHigh
+import com.example.ui.theme.GhostGlassSurface
+import com.example.ui.theme.GhostAccentAlt
+import com.example.ui.theme.GhostAccentAltContainer
+import com.example.ui.theme.GhostAccentAltGlow
+import com.example.ui.theme.GhostHairline
 import kotlinx.coroutines.flow.StateFlow
 import kotlin.math.abs
 import kotlin.math.sin
@@ -125,14 +125,14 @@ fun GostBrandTopBar(
             modifier = Modifier
                 .size(40.dp)
                 .clip(RoundedCornerShape(12.dp))
-                .border(1.dp, RustHairline, RoundedCornerShape(12.dp)),
+                .border(1.dp, GhostHairline, RoundedCornerShape(12.dp)),
             contentScale = ContentScale.Crop,
         )
         Spacer(Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = "Gost Music",
+                    text = "Ghost Music",
                     style = MaterialTheme.typography.titleLarge,
                     color = MaterialTheme.colorScheme.onBackground,
                     maxLines = 1,
@@ -141,14 +141,14 @@ fun GostBrandTopBar(
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(8.dp))
-                        .background(BloodContainer.copy(alpha = 0.72f))
+                        .background(GhostAccentContainer.copy(alpha = 0.72f))
                         .border(0.75.dp, Color.White.copy(alpha = 0.2f), RoundedCornerShape(8.dp))
                         .padding(horizontal = 7.dp, vertical = 2.dp),
                 ) {
                     Text(
                         text = stringResource(R.string.audio_only_badge),
                         style = MaterialTheme.typography.labelSmall,
-                        color = BloodGlow,
+                        color = GhostAccentGlow,
                     )
                 }
             }
@@ -165,26 +165,26 @@ fun GostBrandTopBar(
         if (showImportAction && onImportClick != null) {
             LiquidGlassIconButton(
                 onClick = onImportClick,
-                accentGlow = OxidizedRust,
+                accentGlow = GhostAccentAlt,
                 modifier = Modifier.testTag("top_import_button"),
             ) {
                 Icon(
                     Icons.Rounded.LibraryAdd,
                     stringResource(R.string.cd_import_playlist),
-                    tint = RustGlow,
+                    tint = GhostAccentAltGlow,
                     modifier = Modifier.size(19.dp),
                 )
             }
         }
         LiquidGlassIconButton(
             onClick = onSettingsClick,
-            accentGlow = BloodCrimson,
+            accentGlow = GhostAccent,
             modifier = Modifier.testTag("top_settings_button"),
         ) {
             Icon(
                 Icons.Outlined.Settings,
                 stringResource(R.string.cd_settings),
-                tint = BoneWhite,
+                tint = GhostText,
                 modifier = Modifier.size(20.dp),
             )
         }
@@ -204,9 +204,9 @@ fun TrackArtwork(
     val sizePx = remember(size, density) { with(density) { size.roundToPx().coerceAtLeast(32) } }
     val shape = remember(cornerRadius) { RoundedCornerShape(cornerRadius) }
     val fallbackBrush = remember {
-        Brush.linearGradient(colors = listOf(BloodContainer, EmberContainerHigh, RustContainer))
+        Brush.linearGradient(colors = listOf(GhostAccentContainer, GhostContainerHigh, GhostAccentAltContainer))
     }
-    val borderColor = remember { RustHairline.copy(alpha = 0.7f) }
+    val borderColor = remember { GhostHairline.copy(alpha = 0.7f) }
     val imageRequest = remember(artworkUrl, sizePx, context) {
         if (artworkUrl.isNotBlank()) {
             ImageRequest.Builder(context)
@@ -252,14 +252,14 @@ fun TrackArtwork(
 @Composable
 fun SourceBadge(track: Track) {
     val (bg, fg, label) = when {
-        track.localPath != null && track.source != AudioSource.LOCAL -> Triple(RustContainer, RustGlow, "OFFLINE")
-        track.source == AudioSource.LOCAL -> Triple(RustContainer, RustGlow, track.codec.ifBlank { "LOCAL" })
-        track.source == AudioSource.RADIO -> Triple(BloodCrimson.copy(alpha = 0.28f), BloodGlow, "LIVE")
-        track.source == AudioSource.ARCHIVE -> Triple(RustContainer.copy(alpha = 0.9f), RustGlow, "OPEN")
-        track.source == AudioSource.AUDIUS -> Triple(BloodContainer, BloodGlow, "FULL")
-        track.source == AudioSource.DEEZER -> Triple(BloodContainer.copy(alpha = 0.85f), RustGlow, "DZR")
-        track.source == AudioSource.IMPORTED -> Triple(EmberContainerHigh, MaterialTheme.colorScheme.onSurfaceVariant, "SYNC")
-        else -> Triple(EmberContainerHigh, OxidizedRust, "AAC")
+        track.localPath != null && track.source != AudioSource.LOCAL -> Triple(GhostAccentAltContainer, GhostAccentAltGlow, "OFFLINE")
+        track.source == AudioSource.LOCAL -> Triple(GhostAccentAltContainer, GhostAccentAltGlow, track.codec.ifBlank { "LOCAL" })
+        track.source == AudioSource.RADIO -> Triple(GhostAccent.copy(alpha = 0.28f), GhostAccentGlow, "LIVE")
+        track.source == AudioSource.ARCHIVE -> Triple(GhostAccentAltContainer.copy(alpha = 0.9f), GhostAccentAltGlow, "OPEN")
+        track.source == AudioSource.AUDIUS -> Triple(GhostAccentContainer, GhostAccentGlow, "FULL")
+        track.source == AudioSource.DEEZER -> Triple(GhostAccentContainer.copy(alpha = 0.85f), GhostAccentAltGlow, "DZR")
+        track.source == AudioSource.IMPORTED -> Triple(GhostContainerHigh, MaterialTheme.colorScheme.onSurfaceVariant, "SYNC")
+        else -> Triple(GhostContainerHigh, GhostAccentAlt, "AAC")
     }
     Box(
         modifier = Modifier
@@ -277,7 +277,7 @@ fun AudioWaveBars(
     modifier: Modifier = Modifier,
     barCount: Int = 5,
 ) {
-    val brush = remember { Brush.verticalGradient(listOf(BloodGlow, BloodCrimson, OxidizedRust)) }
+    val brush = remember { Brush.verticalGradient(listOf(GhostAccentGlow, GhostAccent, GhostAccentAlt)) }
     // Respect "Remove animations" / battery saver: hold a calm static waveform instead of
     // driving an infinite animation on every device.
     val animationsEnabled = LocalPerformanceProfile.current.systemAnimationsEnabled
@@ -350,9 +350,9 @@ fun TrackRow(
     var menuExpanded by remember { mutableStateOf(false) }
     val rowOverlayShape = remember { RoundedCornerShape(10.dp) }
     val activeCardShape = remember { RoundedCornerShape(16.dp) }
-    val currentRowBg = remember { BloodContainer.copy(alpha = 0.34f) }
+    val currentRowBg = remember { GhostAccentContainer.copy(alpha = 0.34f) }
     val currentBorderBrush = remember {
-        Brush.linearGradient(listOf(Color.White.copy(alpha = 0.22f), BloodCrimson.copy(alpha = 0.45f)))
+        Brush.linearGradient(listOf(Color.White.copy(alpha = 0.22f), GhostAccent.copy(alpha = 0.45f)))
     }
 
     Row(
@@ -389,7 +389,7 @@ fun TrackRow(
                     if (isPlaying) {
                         AudioWaveBars(isPlaying = true, modifier = Modifier.size(22.dp, 18.dp), barCount = 3)
                     } else {
-                        Icon(Icons.Rounded.GraphicEq, null, tint = BloodGlow, modifier = Modifier.size(22.dp))
+                        Icon(Icons.Rounded.GraphicEq, null, tint = GhostAccentGlow, modifier = Modifier.size(22.dp))
                     }
                 }
             }
@@ -401,7 +401,7 @@ fun TrackRow(
                 style = MaterialTheme.typography.titleSmall.copy(
                     fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.SemiBold
                 ),
-                color = if (isCurrent) BloodGlow else BoneWhite,
+                color = if (isCurrent) GhostAccentGlow else GhostText,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -420,14 +420,14 @@ fun TrackRow(
         }
         if (isDownloading) {
             Box(modifier = Modifier.size(48.dp), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = OxidizedRust)
+                CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = GhostAccentAlt)
             }
         } else {
             IconButton(onClick = onToggleLike) {
                 Icon(
                     imageVector = if (isLiked) Icons.Rounded.Favorite else Icons.Outlined.FavoriteBorder,
                     contentDescription = stringResource(R.string.cd_favorite),
-                    tint = if (isLiked) BloodCrimson else MaterialTheme.colorScheme.onSurfaceVariant,
+                    tint = if (isLiked) GhostAccent else MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(20.dp),
                 )
             }
@@ -440,22 +440,22 @@ fun TrackRow(
                 DropdownMenu(
                     expanded = true,
                     onDismissRequest = { menuExpanded = false },
-                    containerColor = EmberContainerHigh,
+                    containerColor = GhostContainerHigh,
                 ) {
                     DropdownMenuItem(
                         text = { Text("Play Next") },
-                        leadingIcon = { Icon(Icons.Outlined.QueueMusic, null, tint = OxidizedRust) },
+                        leadingIcon = { Icon(Icons.Outlined.QueueMusic, null, tint = GhostAccentAlt) },
                         onClick = { menuExpanded = false; onPlayNext() },
                     )
                     DropdownMenuItem(
                         text = { Text("Add to Playlist") },
-                        leadingIcon = { Icon(Icons.Outlined.PlaylistAdd, null, tint = OxidizedRust) },
+                        leadingIcon = { Icon(Icons.Outlined.PlaylistAdd, null, tint = GhostAccentAlt) },
                         onClick = { menuExpanded = false; onAddToPlaylist() },
                     )
                     if (onSwitchSource != null) {
                         DropdownMenuItem(
                             text = { Text("Switch Audio Source") },
-                            leadingIcon = { Icon(Icons.Outlined.SwapHoriz, null, tint = BloodGlow) },
+                            leadingIcon = { Icon(Icons.Outlined.SwapHoriz, null, tint = GhostAccentGlow) },
                             onClick = { menuExpanded = false; onSwitchSource() },
                         )
                     }
@@ -472,7 +472,7 @@ fun TrackRow(
                             Icon(
                                 if (track.isOfflineAvailable) Icons.Rounded.DownloadDone else Icons.Outlined.Download,
                                 null,
-                                tint = if (track.isOfflineAvailable) BloodGlow else OxidizedRust,
+                                tint = if (track.isOfflineAvailable) GhostAccentGlow else GhostAccentAlt,
                             )
                         },
                         onClick = { menuExpanded = false; onToggleDownload() },
@@ -513,7 +513,7 @@ fun FloatingMiniPlayer(
     val miniShape = remember { RoundedCornerShape(24.dp) }
     val playChipShape = remember { androidx.compose.foundation.shape.CircleShape }
     val playChipBg = remember {
-        Brush.linearGradient(listOf(BloodGlow.copy(alpha = 0.90f), BloodCrimson.copy(alpha = 0.92f)))
+        Brush.linearGradient(listOf(GhostAccentGlow.copy(alpha = 0.90f), GhostAccent.copy(alpha = 0.92f)))
     }
 
     LiquidGlassSurface(
@@ -538,8 +538,8 @@ fun FloatingMiniPlayer(
             .testTag("mini_player"),
         shape = miniShape,
         tintColor = Color(0xC9170F12),
-        accentGlow = BloodCrimson,
-        secondaryGlow = OxidizedRust,
+        accentGlow = GhostAccent,
+        secondaryGlow = GhostAccentAlt,
         elevation = 16.dp,
     ) {
         Column {
@@ -555,7 +555,7 @@ fun FloatingMiniPlayer(
                     Text(
                         text = track.title,
                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                        color = BoneWhite,
+                        color = GhostText,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -571,7 +571,7 @@ fun FloatingMiniPlayer(
                     Icon(
                         imageVector = if (isLiked) Icons.Rounded.Favorite else Icons.Outlined.FavoriteBorder,
                         contentDescription = stringResource(R.string.cd_favorite),
-                        tint = if (isLiked) BloodGlow else MaterialTheme.colorScheme.onSurfaceVariant,
+                        tint = if (isLiked) GhostAccentGlow else MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(20.dp),
                     )
                 }
@@ -585,19 +585,19 @@ fun FloatingMiniPlayer(
                         contentAlignment = Alignment.Center,
                     ) {
                         if (playback.isBuffering) {
-                            CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = BoneWhite)
+                            CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = GhostText)
                         } else {
                             Icon(
                                 imageVector = if (playback.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
                                 contentDescription = stringResource(if (playback.isPlaying) R.string.cd_pause else R.string.cd_play),
-                                tint = BoneWhite,
+                                tint = GhostText,
                                 modifier = Modifier.size(22.dp),
                             )
                         }
                     }
                 }
                 IconButton(onClick = onNext, modifier = Modifier.testTag("mini_next_button")) {
-                    Icon(Icons.Rounded.SkipNext, stringResource(R.string.cd_next), tint = BoneWhite, modifier = Modifier.size(23.dp))
+                    Icon(Icons.Rounded.SkipNext, stringResource(R.string.cd_next), tint = GhostText, modifier = Modifier.size(23.dp))
                 }
             }
             // Isolated draw-phase liquid progress beam: 120fps smooth, zero parent recomposition!
@@ -613,8 +613,8 @@ private fun MiniPlayerProgressBar(
 ) {
     // Hold State<Long> without delegation so reading .value strictly inside Canvas skips recomposition completely!
     val positionState = positionMsFlow.collectAsStateWithLifecycle()
-    val brush = remember { Brush.horizontalGradient(listOf(BloodCrimson, OxidizedRust)) }
-    val trackColor = remember { RustHairline.copy(alpha = 0.6f) }
+    val brush = remember { Brush.horizontalGradient(listOf(GhostAccent, GhostAccentAlt)) }
+    val trackColor = remember { GhostHairline.copy(alpha = 0.6f) }
     Canvas(
         modifier = Modifier
             .fillMaxWidth()
