@@ -64,6 +64,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -123,7 +124,7 @@ fun GostBrandTopBar(
 ) {
     // The actions are gathered into one pill rather than each carrying its
     // own surface, so they read as a single object the way BitChord's do.
-    val actions = remember(showImportAction, onImportClick) {
+    val actions: List<ImageVector> = remember(showImportAction, onImportClick) {
         buildList {
             if (showImportAction && onImportClick != null) add(Icons.Rounded.LibraryAdd)
             add(Icons.Outlined.Settings)
