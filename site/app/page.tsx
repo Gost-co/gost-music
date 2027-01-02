@@ -1,4 +1,4 @@
-import { REPO_URL, getTelemetry, resolveDownload } from '@/lib/github'
+import { REPO_URL, formatVersion, getTelemetry, resolveDownload } from '@/lib/github'
 import { getNewPageShelves } from '@/lib/apple-music'
 import { getLrcRedLyrics } from '@/lib/lrc-red'
 import { DEMO_TRACK, excerpt, placeholderLyrics } from '@/lib/lyrics-demo'
@@ -55,9 +55,11 @@ export default async function Page() {
       name: 'Gost-co',
       url: 'https://github.com/Gost-co',
     },
-    ...(telemetry.latest?.tag ? { softwareVersion: telemetry.latest.tag } : {}),
+    ...(telemetry.latest?.tag ? { softwareVersion: formatVersion(telemetry.latest.tag) } : {}),
     ...(telemetry.latest?.publishedAt ? { datePublished: telemetry.latest.publishedAt } : {}),
-    ...(download.isDirect ? { downloadUrl: download.url, installUrl: download.url } : {}),
+    ...(download.isDirect
+      ? { downloadUrl: `${SITE_URL}${download.url}`, installUrl: `${SITE_URL}${download.url}` }
+      : {}),
     ...(telemetry.repo?.stars
       ? {
           interactionStatistic: {
@@ -91,7 +93,7 @@ export default async function Page() {
       <main id="main-content">
         <PhoneHero
           lyrics={lyrics}
-          tag={telemetry.latest?.tag ?? null}
+          tag={formatVersion(telemetry.latest?.tag ?? null)}
           download={download}
           stars={telemetry.repo?.stars ?? null}
           totalDownloads={telemetry.totalDownloads}
@@ -103,7 +105,7 @@ export default async function Page() {
         <MediaRow title="New This Week" items={shelves.newThisWeek} />
         <MediaRow title="Recent Releases" items={shelves.recentReleases} />
         <ClosingCta
-          tag={telemetry.latest?.tag ?? null}
+          tag={formatVersion(telemetry.latest?.tag ?? null)}
           download={download}
           stars={telemetry.repo?.stars ?? null}
         />

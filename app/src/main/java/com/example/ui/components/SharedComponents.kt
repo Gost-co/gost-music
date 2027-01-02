@@ -105,6 +105,14 @@ fun formatTime(ms: Long): String {
     return "%d:%02d".format(mins, secs)
 }
 
+/**
+ * The brand bar: Ghost Music's mark and name, with the page's actions gathered
+ * into one floating glass pill at the trailing end.
+ *
+ * The treatment is BitChord's frosted top bar — floating controls over the
+ * page, no full-width pane behind them — carried over in
+ * [FrostedTopBar].
+ */
 @Composable
 fun GostBrandTopBar(
     subtitle: String? = null,
@@ -113,19 +121,28 @@ fun GostBrandTopBar(
     onSettingsClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    // The actions are gathered into one pill rather than each carrying its
+    // own surface, so they read as a single object the way BitChord's do.
+    val actions = remember(showImportAction, onImportClick) {
+        buildList {
+            if (showImportAction && onImportClick != null) add(Icons.Rounded.LibraryAdd)
+            add(Icons.Outlined.Settings)
+        }
+    }
+
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 10.dp),
+            .padding(horizontal = BAR_GUTTER, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Image(
             painter = painterResource(R.drawable.gost_music_logo),
             contentDescription = stringResource(R.string.cd_app_logo),
             modifier = Modifier
-                .size(40.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .border(1.dp, GhostHairline, RoundedCornerShape(12.dp)),
+                .size(TOP_CONTROL_SIZE)
+                .clip(RoundedCornerShape(14.dp))
+                .border(1.dp, GhostHairline, RoundedCornerShape(14.dp)),
             contentScale = ContentScale.Crop,
         )
         Spacer(Modifier.width(12.dp))
@@ -162,32 +179,19 @@ fun GostBrandTopBar(
                 )
             }
         }
-        if (showImportAction && onImportClick != null) {
-            LiquidGlassIconButton(
-                onClick = onImportClick,
-                accentGlow = GhostAccentAlt,
-                modifier = Modifier.testTag("top_import_button"),
-            ) {
-                Icon(
-                    Icons.Rounded.LibraryAdd,
-                    stringResource(R.string.cd_import_playlist),
-                    tint = GhostAccentAltGlow,
-                    modifier = Modifier.size(19.dp),
-                )
-            }
-        }
-        LiquidGlassIconButton(
-            onClick = onSettingsClick,
-            accentGlow = GhostAccent,
-            modifier = Modifier.testTag("top_settings_button"),
-        ) {
-            Icon(
-                Icons.Outlined.Settings,
-                stringResource(R.string.cd_settings),
-                tint = GhostText,
-                modifier = Modifier.size(20.dp),
-            )
-        }
+        Spacer(Modifier.width(ACTION_GAP))
+        FloatingActionsPill(
+            actions = actions,
+            contentDescription = stringResource(R.string.cd_settings),
+            onAction = { index ->
+                if (showImportAction && onImportClick != null && index == 0) {
+                    onImportClick()
+                } else {
+                    onSettingsClick()
+                }
+            },
+            modifier = Modifier.testTag("top_actions_pill"),
+        )
     }
 }
 

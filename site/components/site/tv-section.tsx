@@ -4,7 +4,7 @@ import Image from 'next/image'
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { ArrowDownToLine } from 'lucide-react'
-import { LATEST_RELEASE_URL, formatBytes, type Release } from '@/lib/github'
+import { LATEST_RELEASE_URL, formatBytes, formatVersion, type Release } from '@/lib/github'
 import { cn } from '@/lib/utils'
 
 type Blob = { color: string; left: string; top: string; size: number }
@@ -117,7 +117,7 @@ const INTERVAL_MS = 5000
 /** Ghost Music on Android TV, in a panel like the Replay section's. */
 export function TvSection({ release }: { release: Release | null }) {
   const tv = release?.tvApk ?? null
-  const tag = release?.tag ?? null
+  const tag = release?.tag ? formatVersion(release.tag) : null
   const [index, setIndex] = useState(0)
   const reduce = useReducedMotion()
   const ref = useRef<HTMLElement>(null)

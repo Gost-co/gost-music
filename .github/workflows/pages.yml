@@ -6,6 +6,9 @@ on:
     paths:
       - "docs/**"
       - ".github/workflows/pages.yml"
+  # A new release means a new APK for the download button to serve.
+  release:
+    types: [published]
   workflow_dispatch:
 
 permissions:
@@ -30,6 +33,36 @@ jobs:
 
       - name: Configure Pages
         uses: actions/configure-pages@v5
+
+      # The download button has to hand people a file called "Ghost Music.apk".
+      #
+      # GitHub rewrites a space to a dot when it stores a release asset, so the
+      # asset published under that name is served as "Ghost.Music.apk" — and a
+      # link straight at it is cross-origin, where the browser ignores the
+      # `download` attribute and keeps the server's name. Copying the release
+      # into the site and serving it from the same origin puts the name back:
+      # the link's `download` attribute then applies, and the file lands on
+      # disk as "Ghost Music.apk".
+      #
+      # The copy is made here rather than committed, so the repository stays
+      # free of a 20-odd megabyte binary that would go stale on every release.
+      - name: Fetch the published APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p docs/downloads
+
+          asset_url=$(gh api "repos/${{ github.repository }}/releases/latest" \
+            --jq '[.assets[] | select(.name | test("\\.apk$"; "i"))][0].browser_download_url // empty')
+
+          if [ -z "$asset_url" ]; then
+            echo "::notice::The latest release publishes no APK; the download button will point at the release page."
+            exit 0
+          fi
+
+          curl -fsSL --retry 3 -o docs/downloads/ghost-music.apk "$asset_url"
+          echo "::notice::Published docs/downloads/ghost-music.apk ($(wc -c < docs/downloads/ghost-music.apk) bytes)"
 
       - name: Upload site artifact
         uses: actions/upload-pages-artifact@v3

@@ -48,7 +48,7 @@ export function DownloadButtons({
         href={download.url}
         target="_blank"
         rel="noopener noreferrer"
-        download={download.isDirect ? '' : undefined}
+        download={download.isDirect ? (download.fileName ?? undefined) : undefined}
         aria-label={
           download.isDirect
             ? `Download Ghost Music ${tag ?? 'latest'}, ${download.size}`

@@ -19,6 +19,22 @@ export const RELEASES_URL = `${REPO_URL}/releases`
 export const ISSUES_URL = `${REPO_URL}/issues`
 export const LATEST_RELEASE_URL = `${RELEASES_URL}/latest`
 
+/**
+ * The name the APK is downloaded under, everywhere on this site.
+ *
+ * It is also the name the release asset is published under — GitHub stores it
+ * as "Ghost.Music.apk" because it normalises spaces, so the download route
+ * re-serves the bytes under the name written properly.
+ */
+export const APK_FILENAME = 'Ghost Music.apk'
+
+/**
+ * This site's own download endpoint. Same-origin, so the `download` attribute
+ * on the link is honoured and the browser saves the file rather than
+ * navigating to it.
+ */
+export const DOWNLOAD_ROUTE_URL = '/api/download'
+
 const API_ROOT = 'https://api.github.com'
 
 /** Seconds before cached GitHub data is considered stale and refetched. */
@@ -298,6 +314,21 @@ export function formatDate(iso: string | null): string {
   return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
 }
 
+/**
+ * The version as the app itself spells it.
+ *
+ * Release tags carry a `v` prefix and pack the build letter against the first
+ * digit — "vB1.1.1.1" — while the app's own version string spaces it out as
+ * "B 1.1.1.1". The site shows the app's spelling, so the two agree.
+ */
+export function formatVersion(tag: string | null): string {
+  if (!tag) return '—'
+  const raw = tag.trim().replace(/^v/i, '')
+  const lettered = raw.match(/^([A-Za-z])\s*(\d.*)$/)
+  if (lettered) return `${lettered[1].toUpperCase()} ${lettered[2]}`
+  return raw
+}
+
 /** "3 days ago" style relative label, for release recency. */
 export function formatRelative(iso: string | null): string {
   if (!iso) return ''
@@ -319,6 +350,12 @@ export function formatRelative(iso: string | null): string {
  *
  * Returned alongside `isDirect` so CTAs can label the action honestly instead of
  * promising a file download that turns out to be a page navigation.
+ *
+ * The URL is this site's own `/api/download`, not the release asset directly.
+ * GitHub normalises release asset names and rewrites a space to a dot, so the
+ * asset published as "Ghost Music.apk" is served as "Ghost.Music.apk". The
+ * route re-serves the same bytes under the name the product promises; see
+ * `app/api/download/route.ts`.
  */
 export function resolveDownload(release: Release | null): {
   url: string
@@ -328,10 +365,10 @@ export function resolveDownload(release: Release | null): {
 } {
   if (release?.apk) {
     return {
-      url: release.apk.downloadUrl,
+      url: DOWNLOAD_ROUTE_URL,
       isDirect: true,
       size: formatBytes(release.apk.size),
-      fileName: release.apk.name,
+      fileName: APK_FILENAME,
     }
   }
   return {

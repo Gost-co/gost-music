@@ -34,7 +34,7 @@ What was ported, and from where:
 | [Inter](https://rsms.me/inter/) (typeface) | `app/src/main/res/font/` | SIL Open Font License 1.1 |
 
 The backdrop library is vendored as source under `app/src/main/java/com/example/ui/components/backdrop/`,
-with its Apache-2.0 notice retained in `app/src/main/java/com/example/ui/components/backdrop/LICENSE`.
+with its Apache-2.0 notice retained in `app/src/main/java/com/example/ui/components/backdrop/NOTICE`.
 The Inter licence is retained at `licenses/Inter-LICENSE.txt`.
 
 SF Pro Display, which BitChord sets its own type in, is Apple's typeface and

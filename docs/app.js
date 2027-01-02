@@ -2,16 +2,23 @@
   const REPO = "Gost-co/gost-music";
   const RELEASES_API = `https://api.github.com/repos/${REPO}/releases?per_page=10`;
   const FALLBACK_RELEASES_URL = `https://github.com/${REPO}/releases`;
-  // The name every download hands people. The release publishes its APK under
-  // exactly this name, and GitHub serves release assets with
-  // `Content-Disposition: attachment; filename="Ghost Music.apk"`, so the file
-  // lands on disk with this name whatever the link's own query string says.
+  // The name every download hands people.
+  //
+  // GitHub rewrites a space to a dot when it stores a release asset, so the
+  // asset published under this name is served as "Ghost.Music.apk". The site
+  // therefore serves its own copy of the release — see `downloads/` — from the
+  // same origin, where the browser honours the link's `download` attribute and
+  // the file lands on disk with the name written properly.
   const APK_FILENAME = "Ghost Music.apk";
-  // Mirrors the asset the markup points at; keeps every Download button working when the
-  // GitHub API is rate-limited, offline, or blocked.
-  // releases/latest/download/... always resolves to the newest asset, so this never needs a bump.
-  // The name is URL-encoded because it contains a space.
-  const FALLBACK_APK_URL = `https://github.com/${REPO}/releases/latest/download/${encodeURIComponent(APK_FILENAME)}`;
+  // The site's own copy of the latest published APK, relative to the page.
+  // Copied in by the Pages workflow at deploy time, so it always matches the
+  // release the rest of this page is describing.
+  const LOCAL_APK_URL = "downloads/ghost-music.apk";
+  // Where the release itself lives, for when the local copy is missing — the
+  // API is rate-limited, the page is opened from a file:// URL, or the deploy
+  // ran before the first release was published. The name there is GitHub's,
+  // dots and all, but it is a working download rather than a dead link.
+  const FALLBACK_APK_URL = `https://github.com/${REPO}/releases/latest/download/Ghost.Music.apk`;
 
   const $ = (id) => document.getElementById(id);
 
@@ -37,27 +44,49 @@
     return d.toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" });
   }
 
-  // Every Download CTA is a plain <a download> aimed straight at the APK asset. GitHub serves
-  // release assets with Content-Disposition: attachment, so the browser saves the file instead of
-  // opening the release page; `download` + a removed target keep it from opening a tab first.
+  // Release tags are prefixed with "v" and pack the build letter against the first digit
+  // ("vB1.1.1.1"). The app's own version string spells it out ("B 1.1.1.1"), so the site
+  // shows the app's spelling and the About screen agrees with it.
+  function formatVersion(tag) {
+    const raw = String(tag || "").trim().replace(/^v/i, "");
+    const lettered = raw.match(/^([A-Za-z])\s*(\d.*)$/);
+    if (lettered) return `${lettered[1].toUpperCase()} ${lettered[2]}`;
+    return raw;
+  }
+
+  // Every Download CTA is a plain <a download> aimed at the site's own copy of the APK. The copy
+  // is same-origin, so the browser saves the file instead of navigating to it, and the `download`
+  // attribute names it — which is the only way the file lands as "Ghost Music.apk" rather than
+  // as the dot-form name the release itself carries.
   //
-  // The `download` attribute is set to "Ghost Music.apk" whatever the asset on the release is
-  // called: the name is the product's promise to whoever clicks the button, and the release
-  // publishes the asset under that name anyway.
+  // The release's own asset is the fallback: when the local copy is missing the button still
+  // downloads the build, under GitHub's spelling of the name.
   function applyApkTargets(apk, fallbackUrl) {
-    const url = apk ? apk.browser_download_url : fallbackUrl || FALLBACK_APK_URL;
+    const fallback = fallbackUrl || FALLBACK_APK_URL;
     document.querySelectorAll("[data-apk-download]").forEach((link) => {
-      link.setAttribute("href", url);
+      link.setAttribute("href", LOCAL_APK_URL);
       link.removeAttribute("target");
+      link.setAttribute("download", APK_FILENAME);
       if (apk) {
-        link.setAttribute("download", APK_FILENAME);
         link.setAttribute("title", `${APK_FILENAME} · ${formatBytes(apk.size)}`);
       } else {
-        // No APK asset on the latest release: send people to the release page instead of a 404.
-        link.removeAttribute("download");
-        link.setAttribute("title", "Open the GitHub releases page");
+        link.setAttribute("title", `Download ${APK_FILENAME}`);
       }
     });
+
+    // A deploy that ran before the first release was published carries no copy
+    // of the APK. Check once, and point every button at the release asset
+    // instead rather than at a link that would 404.
+    fetch(LOCAL_APK_URL, { method: "HEAD" })
+      .then((res) => {
+        if (res.ok) return;
+        document.querySelectorAll("[data-apk-download]").forEach((link) => {
+          link.setAttribute("href", fallback);
+        });
+      })
+      .catch(() => {
+        // Offline or blocked; leave the local copy in place and hope for it.
+      });
   }
 
   function setupDirectDownload() {
@@ -298,7 +327,7 @@
 
       const ver = document.createElement("span");
       ver.className = "history-ver";
-      ver.textContent = rel.tag_name + (idx === 0 ? " (latest)" : rel.prerelease ? " (pre)" : "");
+      ver.textContent = formatVersion(rel.tag_name) + (idx === 0 ? " (latest)" : rel.prerelease ? " (pre)" : "");
       meta.appendChild(ver);
 
       const date = document.createElement("span");
@@ -350,7 +379,7 @@
       const latest = releases.find((r) => !r.draft && !r.prerelease) || releases.find((r) => !r.draft) || releases[0];
       const apk = findApkAsset(latest);
       const tag = latest.tag_name || "v1.0.1";
-      const cleanVer = tag.replace(/^v/i, "");
+      const cleanVer = formatVersion(tag);
       const totalDownloads = releases.reduce((sum, r) => {
         const assets = Array.isArray(r.assets) ? r.assets : [];
         return sum + assets.filter((a) => /\.apk$/i.test(a.name)).reduce((s, a) => s + (a.download_count || 0), 0);
@@ -364,9 +393,9 @@
       METRICS.ready = true;
       renderMetrics();
 
-      $("hero-version").textContent = tag;
-      $("hero-download-label").textContent = `Download APK · ${tag}`;
-      $("dl-version-tag").textContent = tag;
+      $("hero-version").textContent = cleanVer;
+      $("hero-download-label").textContent = `Download APK · ${cleanVer}`;
+      $("dl-version-tag").textContent = cleanVer;
       $("dl-status-label").textContent = latest.prerelease ? "Pre-release Build" : "Latest Stable Release";
       $("spec-version").textContent = cleanVer;
       $("spec-date").textContent = formatDate(latest.published_at);
@@ -394,7 +423,7 @@
 
       // Keep the "Versions & What's Next" section in sync with the live release.
       const versionName = $("version-name-latest");
-      if (versionName) versionName.textContent = tag;
+      if (versionName) versionName.textContent = cleanVer;
       const versionMeta = $("version-meta-latest");
       if (versionMeta) {
         const bits = [formatDate(latest.published_at), latest.name && latest.name !== tag ? latest.name : null];

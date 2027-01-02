@@ -74,3 +74,8 @@ node_modules/
 
 # Site build output
 site/out/
+site/tsconfig.tsbuildinfo
+
+# The site's own copy of the published APK, fetched by the Pages workflow at
+# deploy time so the download button can serve the file under its proper name.
+docs/downloads/
