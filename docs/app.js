@@ -985,6 +985,224 @@
     });
   }
 
+
+  // ---------------------------------------------------------------- Site UI polish
+  // Scroll state (reading progress, nav elevation, back-to-top), section highlighting,
+  // PWA install button, share/copy links and FAQ filtering. All progressive enhancement:
+  // every one of these degrades to the static page if a browser API is missing.
+
+  function copyTextToClipboard(text, okMessage) {
+    const fallback = () => {
+      const field = document.createElement("textarea");
+      field.value = text;
+      field.setAttribute("readonly", "");
+      field.style.position = "fixed";
+      field.style.opacity = "0";
+      document.body.appendChild(field);
+      field.select();
+      let copied = false;
+      try {
+        copied = document.execCommand("copy");
+      } catch {
+        copied = false;
+      }
+      document.body.removeChild(field);
+      showToast(copied ? okMessage : "Copy failed - long-press the address bar instead");
+    };
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(() => showToast(okMessage)).catch(fallback);
+      return;
+    }
+    fallback();
+  }
+
+  function setupScrollChrome() {
+    const fill = $("read-progress-fill");
+    const toTop = $("to-top");
+    const navPill = document.querySelector(".nav-pill");
+    let ticking = false;
+
+    const update = () => {
+      ticking = false;
+      const doc = document.documentElement;
+      const max = doc.scrollHeight - window.innerHeight;
+      const progress = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+      if (fill) fill.style.width = `${(progress * 100).toFixed(2)}%`;
+      if (navPill) navPill.classList.toggle("is-scrolled", window.scrollY > 24);
+      if (toTop) toTop.classList.toggle("is-show", window.scrollY > 700);
+    };
+    const onScroll = () => {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(update);
+    };
+
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll, { passive: true });
+    update();
+
+    if (toTop) {
+      toTop.addEventListener("click", () => {
+        window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? "auto" : "smooth" });
+      });
+    }
+  }
+
+  function setupSectionHighlighting() {
+    const links = Array.from(
+      document.querySelectorAll('.nav-links a[href^="#"], .mobile-menu a[href^="#"]')
+    );
+    if (!links.length) return;
+    const items = links.map((link) => ({ link, id: link.getAttribute("href").slice(1) }));
+    const sections = items
+      .map((item) => document.getElementById(item.id))
+      .filter((section) => !!section);
+    if (!sections.length) return;
+
+    let ticking = false;
+    const update = () => {
+      ticking = false;
+      const line = 140;
+      let activeId = null;
+      sections.forEach((section) => {
+        if (section.getBoundingClientRect().top - line <= 0) activeId = section.id;
+      });
+      const atBottom =
+        window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
+      if (atBottom) activeId = sections[sections.length - 1].id;
+
+      items.forEach(({ link, id }) => {
+        const on = id === activeId;
+        link.classList.toggle("is-active", on);
+        if (on) link.setAttribute("aria-current", "true");
+        else link.removeAttribute("aria-current");
+      });
+    };
+    const onScroll = () => {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(update);
+    };
+
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll, { passive: true });
+    update();
+  }
+
+  function setupInstallButton() {
+    const button = $("install-app");
+    if (!button) return;
+    let deferred = null;
+
+    window.addEventListener("beforeinstallprompt", (event) => {
+      // Keep the browser's prompt for the button instead of its own mini-banner.
+      event.preventDefault();
+      deferred = event;
+      button.hidden = false;
+    });
+
+    button.addEventListener("click", async () => {
+      if (!deferred) {
+        showToast("Open the browser menu and choose \"Install app\"");
+        return;
+      }
+      const prompt = deferred;
+      deferred = null;
+      button.hidden = true;
+      prompt.prompt();
+      const choice = await prompt.userChoice.catch(() => null);
+      if (choice && choice.outcome === "accepted") showToast("Installing Gost Music…");
+    });
+
+    window.addEventListener("appinstalled", () => {
+      button.hidden = true;
+      showToast("Gost Music installed");
+    });
+  }
+
+  function setupShareButtons() {
+    const shareBtn = $("share-page");
+    const copyBtn = $("copy-link");
+    const shareData = () => ({
+      title: document.title,
+      text: "Gost Music - zero-key, ad-free, open-source Android music player",
+      url: window.location.href,
+    });
+
+    if (shareBtn) {
+      shareBtn.addEventListener("click", async () => {
+        if (navigator.share) {
+          try {
+            await navigator.share(shareData());
+            return;
+          } catch {
+            // Dismissed or unsupported - fall through to clipboard.
+          }
+        }
+        copyTextToClipboard(shareData().url, "Link copied - paste it anywhere");
+      });
+    }
+
+    if (copyBtn) {
+      copyBtn.addEventListener("click", () => {
+        copyTextToClipboard(window.location.href, "Page link copied");
+      });
+    }
+  }
+
+  function setupFaqSearch() {
+    const input = $("faq-search-input");
+    const list = document.querySelector(".faq-list");
+    const counter = $("faq-search-count");
+    if (!input || !list) return;
+
+    const items = Array.from(list.querySelectorAll("details.faq-item"));
+    if (!items.length) return;
+
+    const empty = document.createElement("p");
+    empty.className = "faq-empty";
+    empty.hidden = true;
+    empty.textContent =
+      "No question matches that yet. Try \"equalizer\", \"offline\", \"API key\", \"update\" or \"battery\".";
+    list.appendChild(empty);
+
+    const apply = () => {
+      const query = input.value.trim().toLowerCase();
+      let shown = 0;
+      items.forEach((item) => {
+        const haystack = (item.textContent || "").toLowerCase();
+        const match = !query || haystack.includes(query);
+        item.hidden = !match;
+        if (match) shown += 1;
+      });
+      empty.hidden = shown > 0;
+      if (counter) {
+        counter.textContent = query
+          ? `${shown} of ${items.length} questions`
+          : `${items.length} questions`;
+      }
+    };
+
+    input.addEventListener("input", apply);
+    input.addEventListener("search", apply);
+    apply();
+
+    // "/" focuses the search box, the usual shortcut for in-page filters.
+    document.addEventListener("keydown", (event) => {
+      const tag = (event.target && event.target.tagName) || "";
+      const typing = tag === "INPUT" || tag === "TEXTAREA" || event.target.isContentEditable;
+      if (event.key === "/" && !typing && !event.metaKey && !event.ctrlKey) {
+        event.preventDefault();
+        input.focus();
+      }
+    });
+  }
+
+  setupScrollChrome();
+  setupSectionHighlighting();
+  setupInstallButton();
+  setupShareButtons();
+  setupFaqSearch();
   renderEqControls();
   drawEqCurve();
   loadLatestRelease();
