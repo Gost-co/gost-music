@@ -47,7 +47,7 @@ data class AudioSettings(
     val youtubeMusicEnabled: Boolean = true,
     val lrclibEnabled: Boolean = true,
     val sourcePriority: SourcePriority = SourcePriority.BALANCED,
-    val themePreset: ThemePreset = ThemePreset.BLOOD_RUST,
+    val themePreset: ThemePreset = ThemePreset.GHOST_RED,
     // --- Liquid glass & motion, as carried over from BitChord ---
     /** The floating glass surfaces: nav bar, mini player, sheets. */
     val liquidGlassEnabled: Boolean = true,
@@ -197,8 +197,8 @@ class PreferencesRepository(private val context: Context) {
             SourcePriority.valueOf(prefs[Keys.SOURCE_PRIORITY] ?: SourcePriority.BALANCED.name)
         }.getOrDefault(SourcePriority.BALANCED)
         val theme = runCatching {
-            ThemePreset.valueOf(prefs[Keys.THEME_PRESET] ?: ThemePreset.BLOOD_RUST.name)
-        }.getOrDefault(ThemePreset.BLOOD_RUST)
+            ThemePreset.valueOf(prefs[Keys.THEME_PRESET] ?: ThemePreset.GHOST_RED.name)
+        }.getOrDefault(ThemePreset.GHOST_RED)
 
         AudioSettings(
             crossfadeSeconds = prefs[Keys.CROSSFADE] ?: 3,
@@ -301,6 +301,11 @@ class PreferencesRepository(private val context: Context) {
     suspend fun updatePrefetchNext(enabled: Boolean) = context.gostDataStore.edit { it[Keys.PREFETCH_NEXT] = enabled }
     suspend fun updateSourcePriority(priority: SourcePriority) = context.gostDataStore.edit { it[Keys.SOURCE_PRIORITY] = priority.name }
     suspend fun updateThemePreset(preset: ThemePreset) = context.gostDataStore.edit { it[Keys.THEME_PRESET] = preset.name }
+
+    suspend fun updateLiquidGlassEnabled(enabled: Boolean) = context.gostDataStore.edit { it[Keys.LIQUID_GLASS] = enabled }
+    suspend fun updateGlassPerformance(enabled: Boolean) = context.gostDataStore.edit { it[Keys.GLASS_PERFORMANCE] = enabled }
+    suspend fun updateReduceDynamicBlur(enabled: Boolean) = context.gostDataStore.edit { it[Keys.REDUCE_DYNAMIC_BLUR] = enabled }
+    suspend fun updateReduceAnimation(enabled: Boolean) = context.gostDataStore.edit { it[Keys.REDUCE_ANIMATION] = enabled }
 
     suspend fun updateListenBrainz(token: String, enabled: Boolean) = context.gostDataStore.edit {
         val clean = UrlSafety.stripLineBreaks(token)

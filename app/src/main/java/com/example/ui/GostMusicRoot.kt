@@ -289,13 +289,47 @@ fun GostMusicRoot(
 
     // The tab bar's destinations, in BitChord's order. Held here rather than
     // rebuilt per pass so the bar sees one stable list.
-    val navTabs = remember {
+    //
+    // The labels are read out before the `remember`, because `stringResource`
+    // is a composable call and a `remember` block is not a composable scope.
+    val homeLabel = stringResource(R.string.nav_home)
+    val searchLabel = stringResource(R.string.nav_search)
+    val radioLabel = stringResource(R.string.nav_radio)
+    val libraryLabel = stringResource(R.string.nav_library)
+    val profileLabel = stringResource(R.string.nav_profile)
+
+    // The destinations the bar's positions stand for, in the same order as
+    // `navTabs` below. Kept as its own list so the bar's own model — which is
+    // BitChord's, and knows nothing about this app's navigation — stays
+    // exactly as it was copied.
+    val navTabOrder = remember {
+        listOf(NavTab.HOME, NavTab.SEARCH, NavTab.RADIO, NavTab.LIBRARY, NavTab.PROFILE)
+    }
+
+    val navTabs = remember(homeLabel, searchLabel, radioLabel, libraryLabel, profileLabel) {
         listOf(
-            BottomTab(stringResource(R.string.nav_home), Icons.Rounded.Home),
-            BottomTab(stringResource(R.string.nav_search), Icons.Rounded.Search),
-            BottomTab(stringResource(R.string.nav_radio), Icons.Rounded.Radio),
-            BottomTab(stringResource(R.string.nav_library), Icons.Rounded.LibraryMusic),
-            BottomTab(stringResource(R.string.nav_profile), Icons.Rounded.Person),
+            BottomTab(homeLabel, Icons.Rounded.Home),
+            BottomTab(searchLabel, Icons.Rounded.Search),
+            BottomTab(radioLabel, Icons.Rounded.Radio),
+            BottomTab(libraryLabel, Icons.Rounded.LibraryMusic),
+            BottomTab(profileLabel, Icons.Rounded.Person),
+        )
+    }
+
+    // The glass and motion switches are read by composables that are far
+    // below anything that could pass them down, so they are copied out of the
+    // settings store into the app-wide object they live on.
+    LaunchedEffect(
+        settings.liquidGlassEnabled,
+        settings.glassPerformance,
+        settings.reduceDynamicBlur,
+        settings.reduceAnimation,
+    ) {
+        AppSettings.update(
+            liquidGlass = settings.liquidGlassEnabled,
+            glassPerformance = settings.glassPerformance,
+            reduceDynamicBlur = settings.reduceDynamicBlur,
+            reduceAnimation = settings.reduceAnimation,
         )
     }
 
@@ -621,8 +655,10 @@ fun GostMusicRoot(
                             // as it goes, and a drag that changes tab.
                             FloatingBottomBar(
                                 tabs = navTabs,
-                                selectedIndex = navTabs.indexOf(activeTab).coerceAtLeast(0),
-                                onTabSelected = { index -> viewModel.selectTab(navTabs[index]) },
+                                selectedIndex = navTabOrder.indexOf(activeTab).coerceAtLeast(0),
+                                onTabSelected = { index ->
+                                    navTabOrder.getOrNull(index)?.let(viewModel::selectTab)
+                                },
                                 modifier = Modifier.fillMaxWidth(),
                             )
                         }
@@ -812,6 +848,10 @@ private fun SettingsSheetHost(
         onToggleSkipSilence = viewModel::updateSkipSilence,
         onToggleNormalization = viewModel::toggleNormalization,
         onTogglePrefetchNext = viewModel::togglePrefetchNext,
+        onToggleLiquidGlass = viewModel::setLiquidGlassEnabled,
+        onToggleGlassPerformance = viewModel::setGlassPerformance,
+        onToggleReduceDynamicBlur = viewModel::setReduceDynamicBlur,
+        onToggleReduceAnimation = viewModel::setReduceAnimation,
         onOpenImporter = {
             viewModel.closeSettings()
             viewModel.openImporter()

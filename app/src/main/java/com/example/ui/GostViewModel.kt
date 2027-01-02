@@ -1394,6 +1394,22 @@ class GostViewModel(application: Application) : AndroidViewModel(application) {
         emitMessage("Theme: ${preset.label}")
     }
 
+    fun setLiquidGlassEnabled(enabled: Boolean) = viewModelScope.launch(crashGuard) {
+        repo.updateLiquidGlassEnabled(enabled)
+    }
+
+    fun setGlassPerformance(enabled: Boolean) = viewModelScope.launch(crashGuard) {
+        repo.updateGlassPerformance(enabled)
+    }
+
+    fun setReduceDynamicBlur(enabled: Boolean) = viewModelScope.launch(crashGuard) {
+        repo.updateReduceDynamicBlur(enabled)
+    }
+
+    fun setReduceAnimation(enabled: Boolean) = viewModelScope.launch(crashGuard) {
+        repo.updateReduceAnimation(enabled)
+    }
+
     fun clearOfflineCache() = viewModelScope.launch(crashGuard) {
         repo.clearOfflineCache()
         refreshCacheSize()

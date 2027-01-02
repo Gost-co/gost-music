@@ -387,6 +387,10 @@ fun SettingsPluginsSheet(
     onToggleSkipSilence: (Boolean) -> Unit,
     onToggleNormalization: (Boolean) -> Unit,
     onTogglePrefetchNext: (Boolean) -> Unit,
+    onToggleLiquidGlass: (Boolean) -> Unit = {},
+    onToggleGlassPerformance: (Boolean) -> Unit = {},
+    onToggleReduceDynamicBlur: (Boolean) -> Unit = {},
+    onToggleReduceAnimation: (Boolean) -> Unit = {},
     onOpenImporter: () -> Unit = {},
     onCopyFeedback: (String) -> Unit,
     lanSyncRunning: Boolean = false,
@@ -637,8 +641,7 @@ fun SettingsPluginsSheet(
             }
 
             // Nuclear-style Custom Accent Theme Presets
-            Text("Blood & Rust Accent Theme", style = MaterialTheme.typography.titleMedium, color = GhostText)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text("Accent Theme", style = MaterialTheme.typography.titleMedium, color = GhostText)            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 ThemePreset.entries.forEach { preset ->
                     val selected = settings.themePreset == preset
                     FilterChip(
@@ -683,6 +686,45 @@ fun SettingsPluginsSheet(
                 Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text("Prefetch Next Stream (Nuclear)", style = MaterialTheme.typography.titleSmall, color = GhostText, modifier = Modifier.weight(1f))
                     Switch(checked = settings.prefetchNextEnabled, onCheckedChange = onTogglePrefetchNext, colors = SwitchDefaults.colors(checkedThumbColor = GhostText, checkedTrackColor = GhostAccentAlt))
+                }
+            }
+
+            // Liquid glass & motion, as carried over from BitChord.
+            Text("Liquid Glass & Motion", style = MaterialTheme.typography.titleMedium, color = GhostText)
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(GhostContainerHigh)
+                    .padding(12.dp),
+            ) {
+                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Liquid Glass", style = MaterialTheme.typography.titleSmall, color = GhostText)
+                        Text("Blur and refract what is behind the nav bar and sheets", style = MaterialTheme.typography.bodySmall, color = GhostTextMuted)
+                    }
+                    Switch(checked = settings.liquidGlassEnabled, onCheckedChange = onToggleLiquidGlass, colors = SwitchDefaults.colors(checkedThumbColor = GhostText, checkedTrackColor = GhostAccent))
+                }
+                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Glass Performance", style = MaterialTheme.typography.titleSmall, color = GhostText)
+                        Text("Lens refraction on the travelling selection pill", style = MaterialTheme.typography.bodySmall, color = GhostTextMuted)
+                    }
+                    Switch(checked = settings.glassPerformance, onCheckedChange = onToggleGlassPerformance, colors = SwitchDefaults.colors(checkedThumbColor = GhostText, checkedTrackColor = GhostAccentAlt))
+                }
+                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Reduce Dynamic Blur", style = MaterialTheme.typography.titleSmall, color = GhostText)
+                        Text("Fill the glass surfaces solid instead of sampling", style = MaterialTheme.typography.bodySmall, color = GhostTextMuted)
+                    }
+                    Switch(checked = settings.reduceDynamicBlur, onCheckedChange = onToggleReduceDynamicBlur, colors = SwitchDefaults.colors(checkedThumbColor = GhostText, checkedTrackColor = GhostAccent))
+                }
+                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Reduce Animation", style = MaterialTheme.typography.titleSmall, color = GhostText)
+                        Text("Drop the springs from the pill's travel and the transitions", style = MaterialTheme.typography.bodySmall, color = GhostTextMuted)
+                    }
+                    Switch(checked = settings.reduceAnimation, onCheckedChange = onToggleReduceAnimation, colors = SwitchDefaults.colors(checkedThumbColor = GhostText, checkedTrackColor = GhostAccentAlt))
                 }
             }
 

@@ -36,7 +36,6 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import 
 import com.example.ui.AppSettings
 import com.example.ui.components.LocalAppBackdrop
 import com.example.ui.components.backdrop.Backdrop
