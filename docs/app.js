@@ -9,6 +9,127 @@
   // assets plus their signing status, and the API path below upgrades the links to a direct
   // download (preferring the release-signed asset) whenever it succeeds.
   const LATEST_RELEASE_URL = `https://github.com/${REPO}/releases/latest`;
+  const REPO_API = `https://api.github.com/repos/${REPO}`;
+
+  // ---------------------------------------------------------------- Live data cache
+  // GitHub's unauthenticated API allows 60 requests/hour **per IP**, and a visitor's IP is very
+  // often a shared carrier/NAT address: the previous code re-fetched every 90 seconds and again on
+  // every focus change, so one open tab burned the whole quota for everyone behind that IP in about
+  // an hour, after which every live count silently froze at "—". Two fixes: conditional requests
+  // (GitHub answers 304 from an If-None-Match without charging the rate limit) with the payload kept
+  // in sessionStorage for the session, and a 5-minute floor between real network reads.
+  const LIVE_CACHE_PREFIX = "gost-live:";
+  const LIVE_FRESH_MS = 5 * 60 * 1000;
+  const LIVE_STATE = { github: "loading", reason: null, retryAt: null, at: 0 };
+
+  function liveStore() {
+    try {
+      return window.sessionStorage || null;
+    } catch {
+      return null;
+    }
+  }
+
+  function readLiveCache(key) {
+    const store = liveStore();
+    if (!store) return null;
+    try {
+      const raw = store.getItem(LIVE_CACHE_PREFIX + key);
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function writeLiveCache(key, entry) {
+    const store = liveStore();
+    if (!store) return;
+    try {
+      store.setItem(LIVE_CACHE_PREFIX + key, JSON.stringify(entry));
+    } catch {
+      /* private mode or quota: the data simply gets re-read next time */
+    }
+  }
+
+  /**
+   * Cached GitHub GET. Resolves to
+   *   { ok: true,  data, source: "network" | "cache" }
+   *   { ok: false, reason: "limited" | "error", retryAt }
+   * A 304 or a cached payload counts as success: the numbers on the page are hours-fresh at worst,
+   * which is honest for download tallies, and vastly better than the empty "—" a rate-limited
+   * visitor used to get. "limited" keeps the reset timestamp the API reported so the UI can say when
+   * it recovers instead of failing silently.
+   */
+  async function ghFetch(key, url) {
+    const cached = readLiveCache(key);
+    const headers = { Accept: "application/vnd.github+json" };
+    if (cached && cached.etag) headers["If-None-Match"] = cached.etag;
+    let res;
+    try {
+      res = await fetch(url, { headers });
+    } catch {
+      return cached
+        ? { ok: true, data: cached.data, source: "cache" }
+        : { ok: false, reason: "error" };
+    }
+    if (res.status === 304 && cached) return { ok: true, data: cached.data, source: "cache" };
+    if (res.status === 403 || res.status === 429) {
+      const reset = Number(res.headers.get("x-ratelimit-reset"));
+      return { ok: false, reason: "limited", retryAt: Number.isFinite(reset) ? reset * 1000 : null };
+    }
+    if (!res.ok) {
+      return cached
+        ? { ok: true, data: cached.data, source: "cache" }
+        : { ok: false, reason: "error" };
+    }
+    let data;
+    try {
+      data = await res.json();
+    } catch {
+      return { ok: false, reason: "error" };
+    }
+    writeLiveCache(key, { etag: res.headers.get("etag"), data, at: Date.now() });
+    return { ok: true, data, source: "network" };
+  }
+
+  function formatCountdown(ms) {
+    if (!Number.isFinite(ms) || ms <= 0) return "soon";
+    const total = Math.ceil(ms / 1000);
+    const mins = Math.floor(total / 60);
+    return mins > 0 ? `${mins}m ${total % 60}s` : `${total}s`;
+  }
+
+  /** One honest line under the hero pills: where the numbers came from, and when they refresh. */
+  function renderLiveStatus() {
+    const el = $("live-status-line");
+    if (!el) return;
+    const stamp = LIVE_STATE.at ? new Date(LIVE_STATE.at) : null;
+    const time = stamp
+      ? stamp.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" })
+      : "";
+    if (LIVE_STATE.github === "limited") {
+      const wait = LIVE_STATE.retryAt ? formatCountdown(LIVE_STATE.retryAt - Date.now()) : "a while";
+      el.textContent = `GitHub rate limit reached for this network \u00b7 retrying in ${wait}`;
+    } else if (LIVE_STATE.github === "error") {
+      el.textContent = "GitHub API unreachable \u00b7 links still point at the release page";
+    } else if (LIVE_STATE.github === "cache") {
+      el.textContent = `Live from GitHub \u00b7 cached reading, refreshed at ${time}`;
+    } else if (LIVE_STATE.github === "live") {
+      el.textContent = `Live from the GitHub API \u00b7 ${time}`;
+    } else {
+      el.textContent = "Reading GitHub\u2026";
+    }
+    el.dataset.state = LIVE_STATE.github;
+
+    const meta = $("live-download-meta");
+    if (meta && LIVE_STATE.github !== "loading") {
+      meta.textContent = LIVE_STATE.github === "limited"
+        ? "rate limited"
+        : LIVE_STATE.github === "cache"
+          ? "cached"
+          : meta.textContent === "loading\u2026" ? "live" : meta.textContent;
+    }
+  }
 
   const $ = (id) => document.getElementById(id);
 
@@ -200,51 +321,125 @@
     if (METRICS.ready) renderMetrics();
   }
 
+  // ---------------------------------------------------------------- Live visitors
+  // The public total is *read* unconditionally, but the page only writes a hit when the visitor
+  // taps "count this visit". Sending that request on load was both an unconsented call to a
+  // third-party host and the reason the pill went dead whenever the endpoint was unreachable.
   async function loadVisits() {
     const countEl = $("live-visit-count");
     if (!countEl) return;
-    const counted = alreadyCounted();
-    const url = counted
-      ? `${VISITS_ENDPOINT}/get/${VISITS_NAMESPACE}/${VISITS_KEY}`
-      : `${VISITS_ENDPOINT}/hit/${VISITS_NAMESPACE}/${VISITS_KEY}`;
+    // Only a consented visitor is *written* to the counter; everyone else gets a read-only lookup.
+    // Getting this backwards would keep the page phoning a third party on every load.
+    const write = visitConsent() && !alreadyCounted();
+    const url = write
+      ? `${VISITS_ENDPOINT}/hit/${VISITS_NAMESPACE}/${VISITS_KEY}`
+      : `${VISITS_ENDPOINT}/get/${VISITS_NAMESPACE}/${VISITS_KEY}`;
     try {
       const res = await fetch(url, { headers: { Accept: "application/json" }, cache: "no-store" });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       const value = Number(data && (data.value !== undefined ? data.value : data.count));
       if (!Number.isFinite(value)) throw new Error("unexpected payload");
-      if (!counted) markCounted();
+      if (write) markCounted();
+      VISITS_LIVE = true;
       renderVisits(value);
+      renderVisitControl();
     } catch {
-      if (countEl.textContent === "\u2014") {
-        const labelEl = $("live-visit-label");
-        if (labelEl) labelEl.textContent = "Visitor counter unavailable";
-        const metaEl = $("live-visit-meta");
-        if (metaEl) metaEl.textContent = "offline";
+      // Report it whatever the pill currently shows: the number may be hours old, but the badge must
+      // not keep claiming "live" after the endpoint stopped answering.
+      const metaEl = $("live-visit-meta");
+      if (metaEl) metaEl.textContent = "offline";
+      const labelEl = $("live-visit-label");
+      if (labelEl && countEl.textContent === "\u2014") {
+        labelEl.textContent = "Visitor counter unreachable";
       }
+      VISITS_LIVE = false;
+      renderVisitControl();
     }
   }
 
-  const VISITS_TICK_MS = 300000;
+  let VISITS_LIVE = true;
+
+  function consentStore() {
+    try {
+      return window.localStorage || null;
+    } catch {
+      return null;
+    }
+  }
+
+  function visitConsent() {
+    const store = consentStore();
+    if (!store) return false;
+    try {
+      return store.getItem("gost-visit-consent") === "1";
+    } catch {
+      return false;
+    }
+  }
+
+  function giveConsent() {
+    const store = consentStore();
+    try {
+      if (store) store.setItem("gost-visit-consent", "1");
+    } catch {
+      /* no storage: the hit still counts for this session */
+    }
+    try {
+      if (window.sessionStorage) window.sessionStorage.setItem(VISITS_SESSION_KEY, "1");
+    } catch {
+      /* ignore */
+    }
+  }
+
+  /** "count this visit" button: hidden once the hit is in, disabled if the counter is down. */
+  function renderVisitControl() {
+    const btn = $("visit-count-btn");
+    if (!btn) return;
+    const done = visitConsent() && alreadyCounted();
+    btn.hidden = !VISITS_LIVE || done;
+    btn.textContent = done ? "counted \u2713" : "count this visit";
+    btn.setAttribute("aria-disabled", done ? "true" : "false");
+  }
+
+  function optInAndCount() {
+    if (!VISITS_LIVE) return;
+    giveConsent();
+    loadVisits();
+    renderVisitControl();
+  }
+
+  const VISITS_TICK_MS = 600000;
   let visitsTimer = null;
+
+  function needsGitHubRefresh() {
+    if (LIVE_STATE.github === "limited" && LIVE_STATE.retryAt) {
+      return Date.now() >= LIVE_STATE.retryAt;
+    }
+    return Date.now() - LIVE_STATE.at >= LIVE_FRESH_MS;
+  }
 
   function startLivePolling() {
     if (downloadsTimer) return;
+    // Five minutes, and the request itself is conditional, so an idle tab costs a handful of free
+    // 304s an hour instead of the ~40 quota-charging calls the old 90-second tick burned.
     downloadsTimer = setInterval(() => {
-      if (document.hidden) return;
+      if (document.hidden || !needsGitHubRefresh()) return;
       loadLatestRelease();
-    }, DOWNLOADS_TICK_MS);
-    // Reads are cheap, writes happen once per session; a slow refresh keeps the tally fresh
-    // without hammering the endpoint from every open tab.
+    }, 60000);
     visitsTimer = setInterval(() => {
       if (document.hidden) return;
       loadVisits();
     }, VISITS_TICK_MS);
     document.addEventListener("visibilitychange", () => {
       if (document.hidden) return;
-      loadLatestRelease();
-      loadVisits();
+      // Returning to the tab used to fire both endpoints immediately, every time, which is what
+      // drained a shared IP's GitHub quota. Only a genuinely stale page reloads.
+      if (needsGitHubRefresh()) loadLatestRelease();
     });
+    const btn = $("visit-count-btn");
+    if (btn) btn.addEventListener("click", optInAndCount);
+    renderVisitControl();
   }
 
   // One-line "why download" note per tag, shown next to the version in the drawer.
@@ -333,12 +528,22 @@
   }
 
   async function loadLatestRelease() {
+    const fetched = await ghFetch("releases", RELEASES_API);
+    if (!fetched.ok) {
+      LIVE_STATE.github = fetched.reason;
+      LIVE_STATE.retryAt = fetched.retryAt || null;
+      renderLiveStatus();
+      // Never leave the charts claiming a series that was not read.
+      if (!METRICS.ready) setMetricsState(fetched.reason === "limited" ? "limited" : "offline");
+      return;
+    }
+    LIVE_STATE.github = fetched.source === "cache" ? "cache" : "live";
+    LIVE_STATE.reason = null;
+    LIVE_STATE.retryAt = null;
+    LIVE_STATE.at = Date.now();
+    renderLiveStatus();
+    const releases = fetched.data;
     try {
-      const res = await fetch(RELEASES_API, {
-        headers: { Accept: "application/vnd.github+json" },
-      });
-      if (!res.ok) return; // static links already point at releases/latest
-      const releases = await res.json();
       if (!Array.isArray(releases) || releases.length === 0) {
         const statusEl = $("dl-status-label");
         if (statusEl) statusEl.textContent = "Build Ready on GitHub Actions";
@@ -358,6 +563,15 @@
       }, 0);
       const publishedReleases = releases.filter((r) => !r.draft);
       renderDownloadCounter(totalDownloads, publishedReleases.length);
+      // These all come from the same releases payload, so they cost no extra API budget.
+      const apkAssets = publishedReleases.flatMap((r) => (Array.isArray(r.assets) ? r.assets : [])
+        .filter((x) => /\.apk$/i.test(x.name)));
+      METRICS.releasesCount = publishedReleases.length;
+      METRICS.totalSize = apkAssets.reduce((sum, x) => sum + (x.size || 0), 0);
+      METRICS.latestDownloads = apkAssets
+        .filter((x) => x.name === (apk && apk.name))
+        .reduce((sum, x) => sum + (x.download_count || 0), 0);
+      METRICS.publishedAt = latest.published_at || latest.created_at || null;
 
       METRICS.byRelease = buildReleaseBreakdown(publishedReleases);
       METRICS.totalDownloads = totalDownloads;
@@ -429,9 +643,16 @@
         copyBtn.textContent = "Checksum";
         copyBtn.dataset.url = shaAsset.browser_download_url;
       }
-    } catch {
-      // Keep graceful static fallback silently if offline or rate-limited, but never draw
-      // chart series that were not actually read from a source.
+    } catch (err) {
+      // A throw here means the payload was readable but rendering tripped over something (a missing
+      // node, a bad date). Log it: swallowing the error is how a dead counter stayed invisible for
+      // a whole release, because "loading…" forever looks the same as a slow network.
+      if (window.console && console.error) {
+        console.error("[gost] release rendering failed after a successful API read", err);
+      }
+      // leaving "loading…" on screen forever, which is indistinguishable from a dead counter.
+      LIVE_STATE.github = "error";
+      renderLiveStatus();
       if (!METRICS.ready) setMetricsState("offline");
     }
   }
@@ -447,7 +668,15 @@
     byRelease: [],
     totalDownloads: 0,
     latestSize: 0,
+    totalSize: 0,
+    latestDownloads: 0,
+    releasesCount: 0,
+    publishedAt: null,
     visits: 0,
+    repoLoaded: false,
+    stars: 0,
+    forks: 0,
+    issues: 0,
     ready: false,
   };
   const RING_COLORS = ["var(--blood)", "var(--rust)", "var(--amber)", "var(--ash)"];
@@ -461,6 +690,7 @@
     if (!pill) return;
     if (state === "ready") pill.textContent = "live";
     else if (state === "offline") pill.textContent = "offline";
+    else if (state === "limited") pill.textContent = "rate limited";
     else pill.textContent = "loading";
   }
 
@@ -608,7 +838,9 @@
     addItem(
       "var(--rust)",
       conversion === null ? "Visitors (counter offline)" : "Downloads per visitor",
-      conversion === null ? "\u2014" : `${conversion.toFixed(0)}%`,
+      // Not a percentage: more downloads than counted visitors is completely normal (one visitor,
+      // several APKs), and rendering it as "147%" read like a broken counter.
+      conversion === null ? "\u2014" : `${conversion.toFixed(conversion >= 10 ? 0 : 1)}\u00d7`,
       "",
       true
     );
@@ -641,6 +873,61 @@
     if (relEl) relEl.textContent = METRICS.ready ? String(count) : "\u2014";
     const sizeEl = $("stat-size");
     if (sizeEl) sizeEl.textContent = METRICS.latestSize > 0 ? formatBytes(METRICS.latestSize) : "\u2014";
+    const totalSizeEl = $("stat-total-size");
+    if (totalSizeEl) {
+      totalSizeEl.textContent = METRICS.totalSize > 0 ? formatBytes(METRICS.totalSize) : "\u2014";
+    }
+    const latestEl = $("stat-latest-downloads");
+    if (latestEl) {
+      latestEl.textContent = METRICS.latestDownloads > 0 ? formatCount(METRICS.latestDownloads) : "\u2014";
+    }
+    const pubEl = $("stat-published");
+    if (pubEl) pubEl.textContent = METRICS.publishedAt ? formatDate(METRICS.publishedAt) : "\u2014";
+    // A real zero must render as "0": "\u2014" there reads as a broken counter, which is the exact
+    // complaint these pills invited. Reserve "\u2014" for "the API never answered".
+    const read = (value) => (METRICS.repoLoaded ? formatCount(value) : "\u2014");
+    const starsEl = $("stat-stars");
+    if (starsEl) starsEl.textContent = read(METRICS.stars);
+    const forkEl = $("stat-forks");
+    if (forkEl) forkEl.textContent = read(METRICS.forks);
+    const issueEl = $("stat-issues");
+    if (issueEl) issueEl.textContent = read(METRICS.issues);
+
+    // Hero pills mirror the same numbers so the first screen never shows an empty "—".
+    // Hero pills appear only once they have a number to advertise: a "0 stars" badge in the first
+    // screen sells the wrong thing, and an empty placeholder looks like the bug we just fixed.
+    const heroStarPill = $("live-stars");
+    const heroStars = $("live-star-count");
+    if (heroStarPill) heroStarPill.hidden = !(METRICS.repoLoaded && METRICS.stars > 0);
+    if (heroStars && METRICS.stars > 0) animateCount(heroStars, 0, METRICS.stars, 700);
+    const heroForkPill = $("live-forks");
+    const heroForks = $("live-fork-count");
+    if (heroForkPill) heroForkPill.hidden = !(METRICS.repoLoaded && METRICS.forks > 0);
+    if (heroForks && METRICS.forks > 0) animateCount(heroForks, 0, METRICS.forks, 700);
+  }
+
+  /**
+   * Stars / forks / open issues from a single repository call. Deliberately one extra request per
+   * session, cached and re-validated with an ETag, because the counters' whole failure mode was
+   * GitHub's 60/hour-per-IP quota being spent on refreshes.
+   */
+  async function loadRepoStats() {
+    const fetched = await ghFetch("repo", REPO_API);
+    if (!fetched.ok) {
+      if (window.console && console.warn) console.warn("[gost] repository stats unavailable:", fetched.reason);
+      return;
+    }
+    METRICS.repoLoaded = true;
+    const data = fetched.data || {};
+    if (typeof data.stargazers_count === "number") METRICS.stars = data.stargazers_count;
+    if (typeof data.forks_count === "number") METRICS.forks = data.forks_count;
+    // open_issues_count includes pull requests on GitHub; say so rather than under-reporting silently.
+    if (typeof data.open_issues_count === "number") METRICS.issues = data.open_issues_count;
+    renderStatCards();
+    const issueNote = $("stat-issues-note");
+    if (issueNote) issueNote.textContent = "issues and pull requests open";
+    const starNote = $("live-star-note");
+    if (starNote && METRICS.stars > 0) starNote.textContent = "stars on GitHub";
   }
 
   function renderDownloadBars() {
@@ -1252,7 +1539,11 @@
     });
   }
 
-  setupThemeSwitch();
+  // setupThemeSwitch() is deliberately NOT called here: it runs applyTheme(), which reads the
+  // THEMES const declared further down this file, and touching a const before its declaration is a
+  // ReferenceError (temporal dead zone). An uncaught throw here aborts the whole IIFE, which is
+  // exactly how every live counter on the page went dead — nothing below this line, including the
+  // data loading at the bottom, ever executed. It runs in the boot block instead.
   setupDirectDownload();
   setupScrollChrome();
   setupSectionHighlighting();
@@ -1311,9 +1602,12 @@
     });
   }
 
+  setupThemeSwitch();
   renderEqControls();
   drawEqCurve();
-  loadLatestRelease();
-  loadVisits();
+  renderLiveStatus();
+  loadLatestRelease().then(() => renderVisitControl());
+  loadVisits().then(() => renderVisitControl());
+  loadRepoStats();
   startLivePolling();
 })();

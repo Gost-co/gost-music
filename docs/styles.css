@@ -1982,6 +1982,54 @@ button {
   margin-top: 0;
 }
 
+/* "count this visit": the page never hits the third-party counter without this tap. */
+.live-consent-btn {
+  align-self: flex-start;
+  margin-top: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(200, 90, 50, 0.45);
+  background: rgba(200, 90, 50, 0.1);
+  color: var(--bone);
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.live-consent-btn[aria-disabled="true"] {
+  cursor: default;
+  opacity: 0.65;
+}
+
+/* One honest provenance line for every number in the hero strip. */
+.live-status-line {
+  flex-basis: 100%;
+  margin: 2px 0 0;
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+}
+
+.live-status-line[data-state="limited"],
+.live-status-line[data-state="error"] {
+  color: var(--amber);
+}
+
+.live-dot-steel {
+  background: var(--ash);
+  box-shadow: 0 0 0 0 rgba(160, 170, 185, 0.5);
+  animation-name: live-pulse-steel;
+}
+
+@keyframes live-pulse-steel {
+  0% { box-shadow: 0 0 0 0 rgba(160, 170, 185, 0.5); }
+  70% { box-shadow: 0 0 0 9px rgba(160, 170, 185, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(160, 170, 185, 0); }
+}
+
 .live-dot-rust {
   background: var(--rust);
   box-shadow: 0 0 0 0 rgba(200, 90, 50, 0.55);

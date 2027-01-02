@@ -72,6 +72,43 @@ previously only implied by documentation.
 - `gaplessEnabled` was stored and displayed but never used. It now controls the fade-in path, so the
   switch changes behaviour.
 
+### Fixed: landing page (website)
+- **Every live counter was dead.** `docs/app.js` called `setupThemeSwitch()` before the `const THEMES`
+  it reads is initialised, so the IIFE threw `ReferenceError: Cannot access 'THEMES' before
+  initialization` during page load and *nothing after that line ran* - the GitHub release fetch, the
+  download tallies, the version history, the charts and the live download links. Reproduced with the
+  new `tools/site-live-check.mjs`; the setup call now runs in the boot block. Present since the theme
+  switch landed (also broken at the `v1.1.1` tag), so it is not a regression from this release.
+- **Rate-limit blindness.** The page re-fetched the GitHub API every 90 s and again on every tab
+  focus. Unauthenticated GitHub calls are capped at 60/hour **per IP**, and visitors are usually
+  behind a shared carrier/NAT address, so the quota ran out and `if (!res.ok) return` left every
+  counter silently at "-" for the rest of the hour. Counter reads are now cached in `sessionStorage`
+  with an `ETag` and revalidated with `If-None-Match` (a 304 is not charged, and GitHub exposes the
+  `ETag` header via `Access-Control-Expose-Headers`, which was verified against the live API), the
+  refresh floor is 5 minutes, and a 403/429 is reported honestly as "GitHub rate limit reached -
+  retrying in Nm" using the API's own reset time.
+- **Unconsented third-party call.** The visitor counter sent a write request to
+  `abacus.jasoncameron.dev` on every first page load while the page's own FAQ claimed "zero analytics
+  trackers". The total is now read-only until the visitor taps "count this visit", and the FAQ says
+  exactly which two hosts the page contacts.
+- **`147%` "conversion" figure.** The ring chart rendered downloads-per-visitor as a percentage, which
+  exceeds 100% for any repo where downloads outnumber counted visitors (normal). It is a ratio now,
+  matching the stat card.
+- **Stale hand-copied test count.** The stat grid claimed 33 automated tests while the suite had 45.
+  Corrected, and `android-ci.yml` now derives the number from `@Test` annotations and fails if the
+  page drifts again.
+- **A real zero is a reading, not a failure.** Stars/forks/issues render `0` when the repository has
+  none instead of "-", and the hero star/fork pills stay hidden until they have a value.
+- More live numbers, all derived from payloads already fetched: newest-release downloads, combined APK
+  size, release count, publish date, stars, forks and open issues.
+- A render error inside the release loader was swallowed whole; it now logs, because "loading..."
+  forever is indistinguishable from a dead counter.
+- `docs/app.js` is served with a version query so a returning visitor cannot keep running a cached
+  script after a fix ships.
+- New `tools/site-live-check.mjs` (run in CI): asserts every id `app.js` looks up exists in the
+  markup, that no placeholder is left unwired, and - with `--live` - that executing the page script
+  against the real API fills the counters.
+
 ### Fixed: data correctness
 - `fallbackToDestructiveMigration(dropAllTables = true)` meant any future schema bump without a
   migration silently deleted every playlist, like, play event and offline reference. It is removed —
