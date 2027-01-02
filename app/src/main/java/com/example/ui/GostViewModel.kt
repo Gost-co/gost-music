@@ -297,7 +297,9 @@ class GostViewModel(application: Application) : AndroidViewModel(application) {
         val rankedAll = allTracksMap.values.map { track ->
             val plays = historyById[track.id]?.playCount ?: 0
             val eventWeekly = weeklyMap[track.id] ?: 0
-            val fallbackWeekly = if (eventWeekly == 0 && (historyById[track.id]?.playedAt ?: 0L) >= weekAgoMs) 1 else 0
+            val fallbackWeekly = if (eventWeekly == 0 &&
+                (historyById[track.id]?.playedAt ?: 0L) >= System.currentTimeMillis() - WEEK_MS
+            ) 1 else 0
             val weeklyPlays = if (eventWeekly > 0) eventWeekly else fallbackWeekly
             val isLiked = track.id in likedIdSet
             val score = plays + if (isLiked) likeBonus else 0
