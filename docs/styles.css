@@ -2762,3 +2762,282 @@ button.btn:focus-visible {
     display: none !important;
   }
 }
+
+/* ==========================================================================
+   Gost Music — UI v2 "Aurora"
+   A second design layer. Tokens are re-pointed per theme, so every existing
+   component (hero, cards, charts, EQ, footer) recolours without duplicating
+   rules:
+
+     <html data-theme="violet">   default — indigo + teal on deep ink
+     <html data-theme="rust">     the original blood & rust palette
+   ========================================================================== */
+
+:root[data-theme="violet"] {
+  --bg-void: #05050b;
+  --bg-ember: #0b0917;
+  --blood: #7c5cff;
+  --blood-soft: #a48cff;
+  --blood-deep: #43279f;
+  --rust: #21b8ae;
+  --rust-soft: #4ce0d5;
+  --amber: #ffb86b;
+  --bone: #f3f1fd;
+  --ash: #b7b1d2;
+  --muted: #948dbb;
+  --ok: #5df2b4;
+
+  --accent-rgb: 124, 92, 255;
+  --accent-grad: linear-gradient(135deg, #9a7bff 0%, #7048f0 55%, #21b8ae 100%);
+
+  --orb-1: radial-gradient(circle, rgba(124, 92, 255, 0.6), rgba(67, 39, 159, 0.18) 60%, transparent 74%);
+  --orb-2: radial-gradient(circle, rgba(33, 184, 174, 0.5), rgba(19, 102, 97, 0.14) 60%, transparent 74%);
+  --orb-3: radial-gradient(circle, rgba(255, 184, 107, 0.34), rgba(124, 92, 255, 0.2) 55%, transparent 75%);
+
+  --glass-bg: linear-gradient(145deg, rgba(255, 255, 255, 0.075) 0%, rgba(255, 255, 255, 0.024) 45%, rgba(124, 92, 255, 0.07) 100%);
+  --glass-bg-strong: linear-gradient(145deg, rgba(21, 19, 38, 0.8) 0%, rgba(10, 9, 19, 0.68) 100%);
+  --glass-edge: rgba(255, 255, 255, 0.1);
+  --glass-shadow:
+    0 28px 72px -26px rgba(0, 0, 0, 0.86),
+    inset 0 1px 0 rgba(255, 255, 255, 0.15);
+
+  --r-md: 22px;
+  --r-lg: 30px;
+  --r-xl: 42px;
+}
+
+/* Legacy palette, kept one tap away in the theme switch. */
+:root[data-theme="rust"] {
+  --bg-void: #080607;
+  --bg-ember: #110b0d;
+  --blood: #e5193b;
+  --blood-soft: #ff385a;
+  --blood-deep: #8e0e24;
+  --rust: #c85a32;
+  --rust-soft: #e57449;
+  --amber: #d99559;
+  --bone: #f7ecee;
+  --ash: #b8a3a6;
+  --muted: #8f7a7e;
+  --ok: #6ee7b7;
+
+  --accent-rgb: 229, 25, 59;
+  --accent-grad: linear-gradient(135deg, #f22749 0%, #c81232 58%, #b34224 100%);
+
+  --orb-1: radial-gradient(circle, rgba(229, 25, 59, 0.78), rgba(142, 14, 36, 0.2) 60%, transparent 74%);
+  --orb-2: radial-gradient(circle, rgba(200, 90, 50, 0.68), rgba(122, 49, 23, 0.16) 60%, transparent 74%);
+  --orb-3: radial-gradient(circle, rgba(217, 149, 89, 0.44), rgba(229, 25, 59, 0.22) 55%, transparent 75%);
+}
+
+/* --- background field ---------------------------------------------------- */
+
+.ambient-stage {
+  background:
+    radial-gradient(ellipse 72% 56% at 12% 10%, rgba(var(--accent-rgb), 0.24), transparent 62%),
+    radial-gradient(ellipse 66% 52% at 88% 20%, rgba(33, 184, 174, 0.16), transparent 60%),
+    radial-gradient(ellipse 70% 56% at 24% 74%, rgba(var(--accent-rgb), 0.14), transparent 64%),
+    radial-gradient(ellipse 70% 56% at 78% 84%, rgba(33, 184, 174, 0.12), transparent 66%),
+    var(--bg-void);
+}
+
+.orb-crimson { background: var(--orb-1); }
+.orb-rust { background: var(--orb-2); }
+.orb-amber { background: var(--orb-3); }
+
+/* --- type scale ---------------------------------------------------------- */
+
+.hero-title {
+  font-size: clamp(3rem, 6.2vw, 5.1rem);
+  letter-spacing: -0.045em;
+}
+
+.section-title {
+  font-size: clamp(2.05rem, 3.9vw, 3.1rem);
+  letter-spacing: -0.035em;
+}
+
+/* Kicker becomes a chip with a live dot instead of bare mono text. */
+.section-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: var(--r-pill);
+  font-size: 11px;
+  letter-spacing: 0.13em;
+  color: var(--rust-soft);
+  background: rgba(var(--accent-rgb), 0.12);
+  border: 1px solid rgba(var(--accent-rgb), 0.3);
+}
+
+.section-kicker::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 10px currentColor;
+}
+
+/* --- surfaces ------------------------------------------------------------ */
+
+.version-card,
+.chart-card,
+.stat-card,
+.feature-card,
+.security-card,
+.about-card {
+  transition:
+    transform 0.4s var(--ease-spring),
+    box-shadow 0.4s ease,
+    border-color 0.4s ease;
+}
+
+@media (hover: hover) {
+  .version-card:hover,
+  .chart-card:hover,
+  .stat-card:hover,
+  .feature-card:hover,
+  .security-card:hover,
+  .about-card:hover {
+    transform: translateY(-4px);
+    border-color: rgba(var(--accent-rgb), 0.32);
+    box-shadow:
+      0 34px 80px -32px rgba(0, 0, 0, 0.92),
+      inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  }
+}
+
+/* --- buttons & accents --------------------------------------------------- */
+
+.btn-primary {
+  background: var(--accent-grad);
+  box-shadow:
+    0 14px 34px -10px rgba(var(--accent-rgb), 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.34);
+}
+
+.btn-primary:hover {
+  box-shadow:
+    0 20px 46px -12px rgba(var(--accent-rgb), 0.72),
+    inset 0 1px 0 rgba(255, 255, 255, 0.4);
+}
+
+.nav-links a.is-active {
+  color: var(--bone);
+  background: rgba(var(--accent-rgb), 0.18);
+  box-shadow: inset 0 0 0 1px rgba(var(--accent-rgb), 0.42);
+}
+
+.brand-logo {
+  box-shadow: 0 6px 20px rgba(var(--accent-rgb), 0.4);
+}
+
+.bar-fill {
+  background: linear-gradient(90deg, var(--blood-deep), var(--blood) 55%, var(--rust-soft));
+}
+
+/* --- SVG strokes/fills that used to be hard-coded hex --------------------
+   Custom properties do not resolve inside SVG presentation attributes, so the
+   sparkline stroke silently fell back to none. Style them from CSS instead. */
+
+#spark-line {
+  stroke: var(--blood-soft);
+}
+
+#sparkFill stop:first-child {
+  stop-color: rgba(var(--accent-rgb), 0.42);
+}
+
+#sparkFill stop:last-child {
+  stop-color: rgba(var(--accent-rgb), 0);
+}
+
+#spark-dots circle {
+  fill: var(--blood-soft);
+}
+
+#eqFill stop:first-child {
+  stop-color: rgba(var(--accent-rgb), 0.48);
+}
+
+#eqFill stop:last-child {
+  stop-color: rgba(var(--accent-rgb), 0.02);
+}
+
+#eqStroke stop:nth-child(1) {
+  stop-color: var(--blood-soft);
+}
+
+#eqStroke stop:nth-child(2) {
+  stop-color: var(--rust-soft);
+}
+
+#eqStroke stop:nth-child(3) {
+  stop-color: var(--amber);
+}
+
+/* --- theme switch -------------------------------------------------------- */
+
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  cursor: pointer;
+  color: var(--bone);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  -webkit-appearance: none;
+  appearance: none;
+  transition: background 0.2s ease, transform 0.25s var(--ease-spring), border-color 0.2s ease;
+}
+
+.theme-toggle:hover {
+  background: rgba(var(--accent-rgb), 0.22);
+  border-color: rgba(var(--accent-rgb), 0.4);
+}
+
+.theme-toggle:focus-visible {
+  outline: 2px solid var(--blood-soft);
+  outline-offset: 3px;
+}
+
+.theme-toggle .theme-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--accent-grad);
+  box-shadow: 0 0 12px rgba(var(--accent-rgb), 0.6);
+}
+
+.mobile-menu .theme-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 4px;
+  font-size: 0.95rem;
+  color: var(--ash);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .version-card:hover,
+  .chart-card:hover,
+  .stat-card:hover,
+  .feature-card:hover,
+  .security-card:hover,
+  .about-card:hover {
+    transform: none;
+  }
+}
+
+/* EQ curve handles are built by app.js, so they take their colours from CSS too. */
+#eq-dots .eq-point {
+  fill: var(--bone);
+  stroke: var(--blood);
+  stroke-width: 2.5;
+  transition: stroke 0.3s ease, fill 0.3s ease;
+}

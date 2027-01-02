@@ -396,7 +396,7 @@
     visits: 0,
     ready: false,
   };
-  const RING_COLORS = ["#e5193b", "#c85a32", "#d99559", "#b8a3a6"];
+  const RING_COLORS = ["var(--blood)", "var(--rust)", "var(--amber)", "var(--ash)"];
   const RING_RADIUS = { outer: 100, middle: 76, inner: 54 };
   const RING_STROKE = { outer: 11, middle: 9, inner: 8 };
 
@@ -474,7 +474,7 @@
         const gap = list.length > 1 ? 3 : 0;
         const len = Math.max(0, frac * outerC - gap);
         const circle = ringCircle(RING_RADIUS.outer, RING_STROKE.outer);
-        circle.setAttribute("stroke", RING_COLORS[i % RING_COLORS.length]);
+        circle.style.stroke = RING_COLORS[i % RING_COLORS.length];
         paintArc(circle, outerC, len, -cursor);
         series.appendChild(circle);
         cursor += frac * outerC;
@@ -486,7 +486,7 @@
     if (conversion !== null) {
       const ratio = Math.min(1, Math.max(0, conversion / 100));
       const circle = ringCircle(RING_RADIUS.middle, RING_STROKE.middle, "ring-arc");
-      circle.setAttribute("stroke", "#c85a32");
+      circle.style.stroke = "var(--rust)";
       paintArc(circle, middleC, ratio * middleC, 0);
       series.appendChild(circle);
     }
@@ -495,7 +495,7 @@
     const innerC = 2 * Math.PI * RING_RADIUS.inner;
     if (newestShare > 0) {
       const circle = ringCircle(RING_RADIUS.inner, RING_STROKE.inner, "ring-arc");
-      circle.setAttribute("stroke", "#d99559");
+      circle.style.stroke = "var(--amber)";
       paintArc(circle, innerC, (newestShare / 100) * innerC, 0);
       series.appendChild(circle);
     }
@@ -552,14 +552,14 @@
       addItem(RING_COLORS[i % RING_COLORS.length], item.tag, formatCount(item.count), share, false);
     });
     addItem(
-      "#c85a32",
+      "var(--rust)",
       conversion === null ? "Visitors (counter offline)" : "Downloads per visitor",
       conversion === null ? "\u2014" : `${conversion.toFixed(0)}%`,
       "",
       true
     );
     addItem(
-      "#d99559",
+      "var(--amber)",
       `Newest release share (${newest ? newest.tag : "\u2014"})`,
       newestShare > 0 ? `${Math.round(newestShare)}%` : "\u2014",
       "",
@@ -916,7 +916,7 @@
     eqDots.innerHTML = pts
       .map(
         (p) =>
-          `<circle cx="${p.x}" cy="${p.y}" r="5.5" fill="#f7ecee" stroke="#e5193b" stroke-width="2.5"></circle>`
+          `<circle class="eq-point" cx="${p.x}" cy="${p.y}" r="5.5"></circle>`
       )
       .join("");
   }
@@ -1198,11 +1198,64 @@
     });
   }
 
+  setupThemeSwitch();
   setupScrollChrome();
   setupSectionHighlighting();
   setupInstallButton();
   setupShareButtons();
   setupFaqSearch();
+
+  // ---------------------------------------------------------------- Theme switch
+  // Two complete palettes live in CSS behind <html data-theme>. The choice is stored so the
+  // next visit opens in the same look, and it never blocks first paint (the attribute is
+  // already in the HTML markup).
+  const THEME_KEY = "gost-theme";
+  const THEMES = {
+    violet: { label: "Aurora", metaColor: "#05050b" },
+    rust: { label: "Ember", metaColor: "#080607" },
+  };
+
+  function currentTheme() {
+    const attr = document.documentElement.getAttribute("data-theme");
+    return attr === "rust" ? "rust" : "violet";
+  }
+
+  function applyTheme(theme, announce) {
+    const next = THEMES[theme] ? theme : "violet";
+    document.documentElement.setAttribute("data-theme", next);
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", THEMES[next].metaColor);
+    document.querySelectorAll(".theme-toggle").forEach((button) => {
+      button.setAttribute("aria-label", `Colour theme: ${THEMES[next].label}. Switch theme`);
+      button.setAttribute("title", `Theme: ${THEMES[next].label}`);
+    });
+    try {
+      window.localStorage.setItem(THEME_KEY, next);
+    } catch {
+      // Private mode / storage disabled: the switch still works for this page view.
+    }
+    if (announce) showToast(`${THEMES[next].label} theme`);
+  }
+
+  function setupThemeSwitch() {
+    let stored = null;
+    try {
+      stored = window.localStorage.getItem(THEME_KEY);
+    } catch {
+      stored = null;
+    }
+    if (stored === "rust" || stored === "violet") {
+      document.documentElement.setAttribute("data-theme", stored);
+    }
+    applyTheme(currentTheme(), false);
+
+    document.querySelectorAll(".theme-toggle").forEach((button) => {
+      button.addEventListener("click", () => {
+        applyTheme(currentTheme() === "rust" ? "violet" : "rust", true);
+      });
+    });
+  }
+
   renderEqControls();
   drawEqCurve();
   loadLatestRelease();
