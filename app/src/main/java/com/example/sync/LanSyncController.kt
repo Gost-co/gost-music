@@ -84,10 +84,17 @@ class LanSyncController(private val scope: CoroutineScope) : Closeable {
     private var serverSocket: ServerSocket? = null
     private val clients: MutableList<Socket> = Collections.synchronizedList(mutableListOf())
 
+    /** Current per-session pairing code, rotated if too many wrong guesses arrive. */
+    @Volatile
+    private var pairCode: String = ""
+
+    /** Failed `PAIR` attempts across all connections in this session. */
+    private val failedPairAttempts = java.util.concurrent.atomic.AtomicInteger(0)
+
     @Synchronized
     fun start(): LanSyncState {
         if (_state.value.isRunning) return _state.value
-        val code = String.format(Locale.US, "%04d", Random.nextInt(1000, 9999))
+        val code = newPairCode()
         val socket = try {
             ServerSocket(0).apply { reuseAddress = true }
         } catch (t: Throwable) {
@@ -96,6 +103,8 @@ class LanSyncController(private val scope: CoroutineScope) : Closeable {
         }
         serverSocket = socket
         val port = socket.localPort
+        pairCode = code
+        failedPairAttempts.set(0)
         _state.value = LanSyncState(
             isRunning = true,
             port = port,
@@ -111,9 +120,12 @@ class LanSyncController(private val scope: CoroutineScope) : Closeable {
                 } catch (t: Throwable) {
                     break
                 }
+                // A client that opens a socket and then goes silent must not hold a thread forever.
+                runCatching { client.soTimeout = CLIENT_IDLE_TIMEOUT_MS }
+                runCatching { client.tcpNoDelay = true }
                 clients.add(client)
                 _state.update { it.copy(clients = clients.size, lastEvent = "Client connected") }
-                launch(Dispatchers.IO) { handleClient(client, code) }
+                launch(Dispatchers.IO) { handleClient(client) }
             }
         }
         return _state.value
@@ -125,6 +137,8 @@ class LanSyncController(private val scope: CoroutineScope) : Closeable {
         serverJob = null
         runCatching { serverSocket?.close() }
         serverSocket = null
+        pairCode = ""
+        failedPairAttempts.set(0)
         synchronized(clients) {
             clients.forEach { runCatching { it.close() } }
             clients.clear()
@@ -132,33 +146,58 @@ class LanSyncController(private val scope: CoroutineScope) : Closeable {
         _state.value = LanSyncState(isRunning = false, port = DEFAULT_PORT)
     }
 
-    /** Pushes the current playback snapshot to every paired client. */
+    /** Pushes the current playback snapshot to every paired client. Blocking: call off the main thread. */
     fun broadcast() {
         if (!_state.value.isRunning) return
+        // Nothing connected: skip building the snapshot JSON entirely.
+        if (clients.isEmpty()) return
         val payload = runCatching { stateSnapshotProvider() }.getOrElse { "{}" }
         val line = "{\"ok\":true,\"type\":\"state\",\"data\":$payload}\n"
         synchronized(clients) {
-            clients.removeAll { socket ->
-                val ok = runCatching {
-                    socket.getOutputStream().write(line.toByteArray())
-                    socket.getOutputStream().flush()
-                }.isSuccess
-                !ok
-            }
+            clients.removeAll { socket -> !writeLine(socket, line) }
             _state.update { it.copy(clients = clients.size) }
         }
     }
 
     override fun close() = stop()
 
-    private fun handleClient(client: Socket, code: String) {
+    private fun newPairCode(): String =
+        String.format(Locale.US, "%04d", Random.nextInt(1000, 10000))
+
+    /**
+     * Writes a single protocol frame. The socket monitor guards the write because a background
+     * broadcast and a request/response reply can otherwise interleave and corrupt the JSON.
+     */
+    private fun writeLine(socket: Socket, line: String): Boolean = runCatching {
+        synchronized(socket) {
+            val out = socket.getOutputStream()
+            out.write(line.toByteArray())
+            out.flush()
+        }
+    }.isSuccess
+
+    /** Generates a fresh code after sustained guessing so a brute-force attempt has to restart. */
+    private fun rotatePairCode() {
+        val fresh = newPairCode()
+        pairCode = fresh
+        failedPairAttempts.set(0)
+        _state.update {
+            it.copy(
+                pairCode = fresh,
+                lastEvent = "Too many wrong codes — a new pairing code was generated",
+            )
+        }
+    }
+
+    private fun handleClient(client: Socket) {
         val reader = runCatching { BufferedReader(InputStreamReader(client.getInputStream())) }.getOrNull()
         if (reader == null) {
             runCatching { client.close() }
             return
         }
         var paired = false
-        runCatching { client.getOutputStream().write("{\"ok\":true,\"type\":\"hello\",\"data\":{\"app\":\"gost-music\",\"protocol\":1}}\n".toByteArray()) }
+        var failedHere = 0
+        writeLine(client, "{\"ok\":true,\"type\":\"hello\",\"data\":{\"app\":\"gost-music\",\"protocol\":1}}\n")
         while (scope.isActive) {
             val line = runCatching { reader.readLine() }.getOrNull() ?: break
             val trimmed = line.trim()
@@ -166,10 +205,15 @@ class LanSyncController(private val scope: CoroutineScope) : Closeable {
             val reply: String = when {
                 trimmed.startsWith("PAIR", ignoreCase = true) -> {
                     val supplied = trimmed.substringAfter(' ', "").trim()
-                    paired = supplied == code
-                    if (paired) {
+                    if (SyncProtocol.pairingMatches(supplied, pairCode)) {
+                        paired = true
+                        failedHere = 0
                         "{\"ok\":true,\"type\":\"paired\"}\n"
                     } else {
+                        failedHere++
+                        if (failedPairAttempts.incrementAndGet() >= MAX_TOTAL_PAIR_FAILURES) {
+                            rotatePairCode()
+                        }
                         "{\"ok\":false,\"type\":\"error\",\"message\":\"bad pairing code\"}\n"
                     }
                 }
@@ -179,16 +223,15 @@ class LanSyncController(private val scope: CoroutineScope) : Closeable {
                     "{\"ok\":true,\"type\":\"state\",\"data\":${runCatching { stateSnapshotProvider() }.getOrElse { "{}" }}}\n"
                 else -> {
                     val command = parseCommand(trimmed)
-                    commandHandler(command)
+                    // The handler drives the player, so it is dispatched to the caller's main scope.
+                    scope.launch { commandHandler(command) }
                     _state.update { it.copy(lastEvent = describe(command)) }
                     "{\"ok\":true,\"type\":\"ack\",\"command\":\"${trimmed.take(24).replace("\"", "")}\"}\n"
                 }
             }
-            val wrote = runCatching {
-                client.getOutputStream().write(reply.toByteArray())
-                client.getOutputStream().flush()
-            }.isSuccess
-            if (!wrote) break
+            if (!writeLine(client, reply)) break
+            // Stop accepting guesses from this connection once it is clearly brute-forcing.
+            if (!paired && failedHere >= MAX_PAIR_ATTEMPTS_PER_CLIENT) break
         }
         runCatching { client.close() }
         synchronized(clients) {
@@ -197,35 +240,21 @@ class LanSyncController(private val scope: CoroutineScope) : Closeable {
         }
     }
 
-    private fun parseCommand(raw: String): SyncCommand = when {
-        raw.equals("PLAY", ignoreCase = true) -> SyncCommand.Play
-        raw.equals("PAUSE", ignoreCase = true) -> SyncCommand.Pause
-        raw.equals("TOGGLE", ignoreCase = true) -> SyncCommand.Toggle
-        raw.equals("NEXT", ignoreCase = true) -> SyncCommand.Next
-        raw.equals("PREV", ignoreCase = true) || raw.equals("PREVIOUS", ignoreCase = true) -> SyncCommand.Previous
-        raw.equals("SHUFFLE", ignoreCase = true) -> SyncCommand.Shuffle
-        raw.equals("REPEAT", ignoreCase = true) -> SyncCommand.Repeat
-        raw.startsWith("SEEK", ignoreCase = true) -> {
-            val value = raw.substringAfter(' ', "").trim().toLongOrNull()
-            if (value == null) SyncCommand.Unknown else SyncCommand.Seek(value.coerceAtLeast(0L))
-        }
-        else -> SyncCommand.Unknown
-    }
+    private fun parseCommand(raw: String): SyncCommand = SyncProtocol.parse(raw)
 
-    private fun describe(command: SyncCommand): String = when (command) {
-        SyncCommand.Play -> "Remote play"
-        SyncCommand.Pause -> "Remote pause"
-        SyncCommand.Toggle -> "Remote play/pause"
-        SyncCommand.Next -> "Remote next"
-        SyncCommand.Previous -> "Remote previous"
-        SyncCommand.Shuffle -> "Remote shuffle"
-        SyncCommand.Repeat -> "Remote repeat"
-        is SyncCommand.Seek -> "Remote seek"
-        SyncCommand.Unknown -> "Ignored remote command"
-    }
+    private fun describe(command: SyncCommand): String = SyncProtocol.describe(command)
 
     companion object {
         const val DEFAULT_PORT = 48700
+
+        /** Idle client sockets are dropped after this long instead of leaking a thread. */
+        private const val CLIENT_IDLE_TIMEOUT_MS = 120_000
+
+        /** Wrong pairing codes tolerated on one connection before it is dropped. */
+        private const val MAX_PAIR_ATTEMPTS_PER_CLIENT = 5
+
+        /** Wrong pairing codes tolerated across the session before the code is rotated. */
+        private const val MAX_TOTAL_PAIR_FAILURES = 20
 
         /** Private IPv4 addresses other devices on the same network can reach. */
         fun localAddresses(): List<String> {

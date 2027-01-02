@@ -144,9 +144,9 @@ class MultiSourceClient(cacheDir: File? = null) {
         for (i in 0 until data.length()) {
             val obj = data.optJSONObject(i) ?: continue
             val id = obj.optString("id").takeIf { it.isNotBlank() } ?: continue
-            val title = obj.optString("title").takeIf { it.isNotBlank() } ?: continue
+            val title = obj.textOrNull("title") ?: continue
             val user = obj.optJSONObject("user")
-            val artist = user?.optString("name")?.takeIf { it.isNotBlank() } ?: "Independent Artist"
+            val artist = user?.textOrNull("name") ?: "Independent Artist"
             val artObj = obj.optJSONObject("artwork")
             val rawArtwork = artObj?.optString("480x480")?.takeIf { it.isNotBlank() }
                 ?: artObj?.optString("1000x1000")?.takeIf { it.isNotBlank() }
@@ -231,9 +231,9 @@ class MultiSourceClient(cacheDir: File? = null) {
                 list.add(
                     Track(
                         id = "itunes_$trackId",
-                        title = obj.optString("trackName", "Unknown Track"),
-                        artist = obj.optString("artistName", "Unknown Artist"),
-                        album = obj.optString("collectionName", ""),
+                        title = obj.textOrNull("trackName") ?: "Unknown Track",
+                        artist = obj.textOrNull("artistName") ?: "Unknown Artist",
+                        album = obj.textOrNull("collectionName").orEmpty(),
                         artworkUrl = art600,
                         streamUrl = preview,
                         durationMs = obj.optLong("trackTimeMillis", 30_000L),
@@ -281,7 +281,7 @@ class MultiSourceClient(cacheDir: File? = null) {
             if (out.size >= limit) break
             val obj = arr.optJSONObject(i) ?: continue
             val uuid = obj.optString("stationuuid").takeIf { it.isNotBlank() } ?: continue
-            val rawName = obj.optString("name").trim().takeIf { it.isNotBlank() } ?: continue
+            val rawName = obj.textOrNull("name")?.trim() ?: continue
             val resolved = obj.optString("url_resolved").trim()
                 .takeIf { it.startsWith("https://") }
                 ?: obj.optString("url").trim().takeIf { it.startsWith("https://") }
@@ -340,7 +340,7 @@ class MultiSourceClient(cacheDir: File? = null) {
                 for (i in 0 until arr.length()) {
                     val o = arr.optJSONObject(i) ?: continue
                     val id = UrlSafety.sanitizeArchiveIdentifier(o.optString("identifier")) ?: continue
-                    val title = o.optString("title").trim().ifBlank { id }
+                    val title = o.textOrNull("title")?.trim() ?: id
                     val creatorRaw = o.opt("creator")
                     val artist = when (creatorRaw) {
                         is JSONArray -> creatorRaw.optString(0).trim()
@@ -370,7 +370,7 @@ class MultiSourceClient(cacheDir: File? = null) {
             var bestDurationMs = 0L
             for (i in 0 until files.length()) {
                 val f = files.optJSONObject(i) ?: continue
-                val name = f.optString("name").trim()
+                val name = f.textOrNull("name")?.trim().orEmpty()
                 val lower = name.lowercase()
                 val codec = when {
                     lower.endsWith(".mp3") -> "MP3"
@@ -455,13 +455,13 @@ class MultiSourceClient(cacheDir: File? = null) {
                 ?: return@withContext "" to emptyList()
             runCatching {
                 val root = JSONObject(body)
-                val title = root.optString("title", "Deezer Import").ifBlank { "Deezer Import" }
+                val title = root.textOrNull("title") ?: "Deezer Import"
                 val tracksArr = root.optJSONObject("tracks")?.optJSONArray("data") ?: JSONArray()
                 val pairs = ArrayList<Pair<String, String>>(minOf(tracksArr.length(), 60))
                 for (i in 0 until minOf(tracksArr.length(), 60)) {
                     val item = tracksArr.optJSONObject(i) ?: continue
-                    val t = item.optString("title").trim().takeIf { it.isNotBlank() } ?: continue
-                    val a = item.optJSONObject("artist")?.optString("name")?.trim().orEmpty()
+                    val t = item.textOrNull("title")?.trim() ?: continue
+                    val a = item.optJSONObject("artist")?.textOrNull("name")?.trim().orEmpty()
                     pairs.add(t to a)
                 }
                 title to pairs
@@ -476,11 +476,11 @@ class MultiSourceClient(cacheDir: File? = null) {
             val id = obj.optLong("id", 0L)
             if (id <= 0L) continue
             val preview = obj.optString("preview").trim().takeIf { UrlSafety.isSafeHttpsUrl(it) } ?: continue
-            val title = obj.optString("title").trim().takeIf { it.isNotBlank() } ?: continue
+            val title = obj.textOrNull("title")?.trim() ?: continue
             val artistObj = obj.optJSONObject("artist")
-            val artist = artistObj?.optString("name")?.trim().orEmpty().ifBlank { "Unknown Artist" }
+            val artist = artistObj?.textOrNull("name")?.trim() ?: "Unknown Artist"
             val albumObj = obj.optJSONObject("album")
-            val album = albumObj?.optString("title")?.trim().orEmpty()
+            val album = albumObj?.textOrNull("title")?.trim().orEmpty()
             val artwork = albumObj?.optString("cover_big")?.takeIf { UrlSafety.isSafeHttpsUrl(it) }
                 ?: albumObj?.optString("cover_medium")?.takeIf { UrlSafety.isSafeHttpsUrl(it) }
                 ?: artistObj?.optString("picture_big")?.takeIf { UrlSafety.isSafeHttpsUrl(it) }
@@ -626,12 +626,12 @@ class MultiSourceClient(cacheDir: File? = null) {
                     ?.optJSONObject("entity")
                     ?: return@runCatching "" to emptyList<Pair<String, String>>()
 
-                val name = entity.optString("name", entity.optString("title", "Spotify Import"))
+                val name = entity.textOrNull("name") ?: entity.textOrNull("title") ?: "Spotify Import"
                 val trackList = entity.optJSONArray("trackList") ?: JSONArray()
                 val tracks = ArrayList<Pair<String, String>>(trackList.length())
                 for (i in 0 until trackList.length()) {
                     val item = trackList.optJSONObject(i) ?: continue
-                    val title = item.optString("title").takeIf { it.isNotBlank() } ?: continue
+                    val title = item.textOrNull("title") ?: continue
                     val subtitle = item.optString("subtitle", "").replace('\u00A0', ' ').trim()
                     tracks.add(title to subtitle)
                 }
@@ -673,8 +673,7 @@ class MultiSourceClient(cacheDir: File? = null) {
                 val root = JSONObject(jsonRaw)
                 val title = root.optJSONObject("metadata")
                     ?.optJSONObject("playlistMetadataRenderer")
-                    ?.optString("title")
-                    ?.takeIf { it.isNotBlank() }
+                    ?.textOrNull("title")
                     ?: "YouTube Music Import"
 
                 val pairs = ArrayList<Pair<String, String>>()
@@ -811,3 +810,11 @@ class MultiSourceClient(cacheDir: File? = null) {
         }.getOrDefault(false)
     }
 }
+
+/**
+ * Android's `org.json` renders a JSON `null` as the literal string `"null"`, and some providers
+ * (iTunes singles, Deezer albums) send explicit nulls. Treat those as absent instead of building
+ * tracks/albums literally named "null".
+ */
+private fun JSONObject.textOrNull(key: String): String? =
+    optString(key, "").takeIf { it.isNotBlank() && !it.equals("null", ignoreCase = true) }
