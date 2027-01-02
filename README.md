@@ -85,7 +85,7 @@ Kept cleanly inside the **Profile** tab so Home, Search, and Library stay clutte
 ### Hardware AudioFX & Playback Engine
 - **5-Band Equalizer** (`60Hz`, `230Hz`, `910Hz`, `3.6kHz`, `14kHz`) + **Bass Boost** + **7 Presets** (`Blood Bass`, `Rust Warmth`, `Heavy Rust`, `Night Ghost`, `Dark Synth`, `Vocal Edge`, `Flat`).
 - **Karaoke Vocal Reduction** — Targeted EQ dip that pauses Automix while active.
-- **Studio Playback Tools** — Loudness Normalization (`LoudnessEnhancer`), Skip Silence, Gapless Playback, Crossfade (`0–12s`), Automix DJ Transitions, Playback Speed (`0.5×–2.0×`), and Sleep Timer.
+- **Studio Playback Tools** — Loudness Normalization (`LoudnessEnhancer`), Gapless Playback, Crossfade (`0–12s`), Automix DJ Transitions, Playback Speed (`0.5×–2.0×`), and Sleep Timer.
 - **Signal Path & Prefetch** — Live audio output route badge via `AudioManager.getDevices`, upcoming stream prefetching, and endless autoplay radio.
 
 ### Time-Synced Lyrics (`LRCLIB`)
@@ -188,7 +188,7 @@ flowchart LR
 ```text
 app/src/main/java/com/example/
 ├── GostMusicApp.kt                  # Manual DI AppContainer + tuned Coil ImageLoader
-├── MainActivity.kt                  # Edge-to-edge host & ACTION_SEND share intent receiver
+├── MainActivity.kt                  # Edge-to-edge host & shared/opened link receiver (SEND + VIEW)
 ├── data/
 │   ├── local/
 │   │   ├── GostDatabase.kt          # Room DB (Tracks, Playlists, CrossRefs, History, PlayEvents)
@@ -202,8 +202,17 @@ app/src/main/java/com/example/
 │       ├── MusicRepository.kt       # Offline vault (canonical path checks), SAF import & Room sync
 │       └── PlaylistParser.kt        # CSV / M3U / JSON / text parser & sanitized exporter
 ├── player/
-│   └── AudioEngineController.kt     # MediaPlayer, Equalizer, BassBoost, LoudnessEnhancer & Crossfade
+│   ├── AudioEngineController.kt     # MediaPlayer, Equalizer, BassBoost, LoudnessEnhancer & Crossfade
+│   ├── NowPlayingNotification.kt    # MediaSession, lock-screen / Bluetooth controls & shade seek
+│   └── PlaybackRemote.kt            # Notification → player command bridge (+ action receiver)
+├── recommend/
+│   └── LocalRecommender.kt          # Deterministic on-device ranking (history, likes, moods)
+├── sync/
+│   ├── LanSyncController.kt         # LAN-only TCP server behind "Listen together" / "Connect to PC"
+│   └── SyncProtocol.kt              # Pairing-code rules, command grammar & seek clamping
 └── ui/
+    ├── adaptive/
+    │   └── AppAdaptivity.kt         # Window size classes & low-RAM / reduced-motion performance profile
     ├── GostViewModel.kt             # Reactive StateFlow state machine + Listening Insights
     ├── GostMusicRoot.kt             # Adaptive NavigationBar / NavigationRail + Liquid Glass shell
     ├── components/
@@ -217,7 +226,8 @@ app/src/main/java/com/example/
     │   ├── ProfileScreen.kt         # Taste identity, Listening Insights entry & playlist importer
     │   ├── ListeningInsightsSheet.kt# Modal analytics dashboard & repeat-intensity Canvas chart
     │   ├── NowPlayingSheet.kt       # Artwork, Synced Lyrics, Up Next Queue & Audio Engine controls
-    │   └── Dialogs.kt               # ImportPlaylistSheet, Settings & Source Plugins Hub
+    │   ├── Dialogs.kt               # ImportPlaylistSheet, Settings & Source Plugins Hub
+    │   └── LanSyncDialog.kt         # Pairing code, TCP endpoint & connected-device status sheet
     └── theme/                       # Blood & Rust ColorScheme, Typography & Shapes
 ```
 
@@ -266,8 +276,8 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 | **UI** | Jetpack Compose + Material Design 3 (adaptive `NavigationBar` / `NavigationRail`) |
 | **Architecture** | MVVM + manual `AppContainer` DI |
 | **Persistence** | Room SQLite (`@Transaction` batch queries) + Jetpack DataStore |
-| **Networking** | OkHttp (20 MB cache, connection pool) + Retrofit + Moshi |
-| **Images** | Coil Compose (25% heap memory cache, 80 MB disk cache, `RGB_565`) |
+| **Networking** | OkHttp (disk cache, connection pool) + `org.json` — no Retrofit/Moshi; see the note in [`app/build.gradle.kts`](app/build.gradle.kts) on why they were dropped |
+| **Images** | Coil Compose (`ARGB_8888`, hardware bitmaps; heap/disk cache sized by `PerformanceProfile` — 10–20% of heap and 40–80 MB disk) |
 | **Audio** | Android `MediaPlayer`, `Equalizer`, `BassBoost`, `LoudnessEnhancer`, `AudioManager` |
 | **Typography** | Bundled local `.ttf` (`Space Grotesk`, `Plus Jakarta Sans`, `JetBrains Mono`) |
 | **CI/CD** | GitHub Actions (`android-ci.yml`, `release.yml`) + Dependabot |
@@ -303,7 +313,8 @@ Gost Music is hardened out of the box and backed by automated security tests (`S
 - **Bounded Limits**: 50 MB max offline download (`.part` cleanup on failure), 5 MB API response cap, 200 KB playlist import cap, and 4096-character share intent cap.
 - **Protected Backups**: `backup_rules.xml` and `data_extraction_rules.xml` exclude DataStore preferences (optional scrobbler tokens) and offline audio from cloud backups and device transfers.
 - **Sanitized Exports & Credentials**: M3U exports block line/scheme injection; saved tokens strip CR/LF; avatar URIs accept only `content://` or `https://`.
-- **Minimal Permissions**: Only `INTERNET`, `ACCESS_NETWORK_STATE`, and `WAKE_LOCK`.
+- **Minimal Permissions**: Only `INTERNET`, `ACCESS_NETWORK_STATE`, `WAKE_LOCK`, and `POST_NOTIFICATIONS` (runtime-requested on Android 13+ for the now-playing controls).
+- **LAN Sync Trust Boundary**: the "Listen together" server binds only to the device's private IPv4 address, requires a per-session pairing code before commands or state are accepted, and never leaves the local network. See [SECURITY.md](SECURITY.md) for the threat model.
 
 Found a vulnerability? See [SECURITY.md](SECURITY.md) for private disclosure instructions.
 
@@ -311,7 +322,7 @@ Found a vulnerability? See [SECURITY.md](SECURITY.md) for private disclosure ins
 
 ## Roadmap
 
-- [ ] Android `MediaSession` & rich lock-screen / Bluetooth metadata controls
+- [x] Android `MediaSession` & rich lock-screen / Bluetooth metadata controls ([`NowPlayingNotification`](app/src/main/java/com/example/player/NowPlayingNotification.kt), [`PlaybackRemote`](app/src/main/java/com/example/player/PlaybackRemote.kt))
 - [ ] Home screen mini-player widget
 - [ ] Tablet / foldable split-pane Now Playing layout polish
 - [ ] Additional zero-key open-audio & podcast RSS sources

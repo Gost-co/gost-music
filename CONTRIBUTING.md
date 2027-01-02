@@ -48,10 +48,31 @@ chmod +x gradlew
    - Maintain `≥ 48.dp` touch targets for interactive controls.
    - Provide meaningful `contentDescription` labels.
    - Use `snake_case` `testTag` values on key interactive elements.
-5. **Add or update tests** when modifying parsing, URL safety, storage, preferences, or playback logic.
+5. **Add or update tests** when modifying parsing, URL safety, storage, preferences, sync protocol, or playback logic.
 6. **Verify locally**: Run `./gradlew :app:testDebugUnitTest assembleDebug` before pushing.
 7. **Use Conventional Commits** for commit messages and PR titles (e.g., `feat: add podcast RSS feed support`, `fix: handle empty LRCLIB timestamp`).
 8. **Attach screenshots or screen recordings** when changing UI screens or visual polish.
+
+### Database changes
+
+`GostDatabase` intentionally has **no** `fallbackToDestructiveMigration()`: an unhandled version
+change throws instead of silently deleting the user's playlists, likes, and history. When you change
+schema (add a column, table, or index):
+
+1. Bump `@Database(version = …)`.
+2. Write an explicit `Migration` and register it in `addMigrations(…)`.
+3. Build once so Room exports the new JSON into `app/schemas/` and **commit it** — that file is the
+   reviewable diff of what changed.
+4. Add a migration case to the schema tests so the upgrade path is verified, not assumed.
+
+### LAN sync changes
+
+Anything touching `sync/LanSyncController.kt` or `sync/SyncProtocol.kt` changes a trust boundary.
+Keep the invariants listed in [SECURITY.md](SECURITY.md#lan-sync-listen-together--connect-to-pc-threat-model):
+the pairing code must never appear in a payload sent to an unpaired socket, commands require pairing,
+and the socket must stay bound to a site-local address. `LanSyncController` takes an injectable
+`bindAddresses` lambda precisely so these rules can be exercised on loopback in JVM tests — extend
+`LanSyncControllerTest` rather than testing only the happy path.
 
 ## Reporting Bugs & Suggesting Features
 

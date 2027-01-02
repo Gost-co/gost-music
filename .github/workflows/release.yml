@@ -39,7 +39,26 @@ jobs:
       - name: Decode optional release keystore
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
         run: |
+          set -euo pipefail
+          # A keystore without one of the three companion secrets silently falls through to a
+          # debug-signed artifact, which is exactly the outcome a maintainer expects to have moved
+          # past. Fail loudly instead of publishing a mislabeled "release".
+          configured=0
+          for pair in "KEYSTORE_BASE64:$KEYSTORE_BASE64" "STORE_PASSWORD:$STORE_PASSWORD" "KEY_PASSWORD:$KEY_PASSWORD"; do
+            if [ -n "${pair#*:}" ]; then configured=$((configured + 1)); fi
+          done
+          if [ "$configured" -gt 0 ] && [ "$configured" -lt 3 ]; then
+            echo "::error::Partial release-signing configuration ($configured of 3 secrets set). Set KEYSTORE_BASE64, STORE_PASSWORD and KEY_PASSWORD together, or none of them to publish a debug-signed test build."
+            exit 1
+          fi
+          if [ -n "$KEYSTORE_BASE64" ] && [ -z "$KEY_ALIAS" ]; then
+            echo "::error::KEY_ALIAS is required once a keystore is configured (it must match the alias created in RELEASING.md, e.g. 'gost')."
+            exit 1
+          fi
           if [ -n "$KEYSTORE_BASE64" ]; then
             echo "$KEYSTORE_BASE64" | base64 -d > "$GITHUB_WORKSPACE/my-upload-key.jks"
             echo "KEYSTORE_PATH=$GITHUB_WORKSPACE/my-upload-key.jks" >> "$GITHUB_ENV"

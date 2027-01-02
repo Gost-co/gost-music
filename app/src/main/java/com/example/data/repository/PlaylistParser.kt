@@ -1,6 +1,7 @@
 package com.example.data.repository
 
 import com.example.data.model.Track
+import com.example.data.remote.UrlSafety
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -74,7 +75,10 @@ object PlaylistParser {
         if (lines.size < 2) return parsePlainLines(text)
         val headers = splitCsvLine(lines.first()).map { it.lowercase().trim() }
         val titleIdx = headers.indexOfFirst { it.contains("track name") || it == "title" || it == "name" }.takeIf { it >= 0 } ?: 0
-        val artistIdx = headers.indexOfFirst { it.contains("artist") }.takeIf { it >= 0 } ?: 1
+        // Prefer an exact "artist" column over "album artist" / "artist name" variants.
+        val artistIdx = headers.indexOf("artist").takeIf { it >= 0 }
+            ?: headers.indexOfFirst { it.contains("artist") }.takeIf { it >= 0 }
+            ?: 1
 
         val out = mutableListOf<Pair<String, String>>()
         for (i in 1 until lines.size) {
@@ -130,9 +134,10 @@ object PlaylistParser {
     private fun splitArtistTitle(line: String): Pair<String, String> {
         val separators = listOf(" — ", " – ", " - ", " by ")
         for (sep in separators) {
-            if (line.contains(sep, ignoreCase = true)) {
-                val left = line.substringBefore(sep).trim()
-                val right = line.substringAfter(sep).trim()
+            val idx = line.indexOf(sep, ignoreCase = true)
+            if (idx >= 0) {
+                val left = line.substring(0, idx).trim()
+                val right = line.substring(idx + sep.length).trim()
                 return if (sep.trim().equals("by", ignoreCase = true)) {
                     left to right
                 } else {
@@ -177,8 +182,10 @@ object PlaylistParser {
             val secs = (t.durationMs / 1000L).coerceAtLeast(0L)
             val safeArtist = sanitizeM3uField(t.artist)
             val safeTitle = sanitizeM3uField(t.title)
-            val safeExt = sanitizeM3uField(t.externalUrl).takeIf { it.startsWith("https://", ignoreCase = true) }.orEmpty()
-            val safeStream = sanitizeM3uField(t.streamUrl).takeIf { it.startsWith("https://", ignoreCase = true) }.orEmpty()
+            // Use the same syntax validator as the rest of the app: a bare startsWith("https://")
+            // check still lets credential-bearing or malformed hosts into an exported playlist.
+            val safeExt = sanitizeM3uField(t.externalUrl).takeIf { UrlSafety.isValidPublicHttpsSyntax(it) }.orEmpty()
+            val safeStream = sanitizeM3uField(t.streamUrl).takeIf { UrlSafety.isValidPublicHttpsSyntax(it) }.orEmpty()
             appendLine("#EXTINF:$secs,$safeArtist - $safeTitle")
             appendLine(safeExt.ifBlank { safeStream.ifBlank { "$safeArtist - $safeTitle" } })
         }

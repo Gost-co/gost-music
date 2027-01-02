@@ -391,6 +391,7 @@ fun SettingsPluginsSheet(
     onCopyFeedback: (String) -> Unit,
     lanSyncRunning: Boolean = false,
     onOpenLanSync: () -> Unit = {},
+    onOpenRecommendations: () -> Unit = {},
     recommendationsSummary: String = "On-device · no API",
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -443,7 +444,7 @@ fun SettingsPluginsSheet(
                 title = "Recommendations",
                 subtitle = "Top picks, mixes and Radio are ranked on this device from your own history",
                 badge = "ON-DEVICE",
-                onClick = onOpenLanSync,
+                onClick = onOpenRecommendations,
             )
 
             // BitChord-style Listening Stats Snapshot Card
@@ -673,7 +674,17 @@ fun SettingsPluginsSheet(
                     Switch(checked = settings.endlessRadioEnabled, onCheckedChange = onToggleEndlessRadio, colors = SwitchDefaults.colors(checkedThumbColor = BoneWhite, checkedTrackColor = BloodCrimson))
                 }
                 Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Skip Silence (Audio-Only)", style = MaterialTheme.typography.titleSmall, color = BoneWhite, modifier = Modifier.weight(1f))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Skip Silence (Audio-Only)", style = MaterialTheme.typography.titleSmall, color = BoneWhite)
+                        // The platform MediaPlayer exposes no silence-trimming API, so this toggle
+                        // only persists a preference today. Say so instead of pretending it works —
+                        // silently inert settings rows are the fastest way to lose user trust.
+                        Text(
+                            "Saved for a future player engine · no effect on playback yet",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = AshRose,
+                        )
+                    }
                     Switch(checked = settings.skipSilenceEnabled, onCheckedChange = onToggleSkipSilence, colors = SwitchDefaults.colors(checkedThumbColor = BoneWhite, checkedTrackColor = OxidizedRust))
                 }
                 Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -778,7 +789,12 @@ fun SettingsPluginsSheet(
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Enable Last.fm", style = MaterialTheme.typography.bodyMedium, color = BoneWhite, modifier = Modifier.weight(1f))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Enable Last.fm", style = MaterialTheme.typography.bodyMedium, color = BoneWhite)
+                        // Only the key/username verification call reads this flag today; listens are
+                        // scrobbled to ListenBrainz only. Say so rather than promising a scrobble.
+                        Text("Verify only · plays are not scrobbled to Last.fm yet", style = MaterialTheme.typography.labelSmall, color = AshRose)
+                    }
                     Switch(checked = lfmEnabled, onCheckedChange = { lfmEnabled = it }, colors = SwitchDefaults.colors(checkedThumbColor = BoneWhite, checkedTrackColor = BloodCrimson))
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
@@ -826,7 +842,12 @@ fun SettingsPluginsSheet(
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Enable Server Sync", style = MaterialTheme.typography.bodyMedium, color = BoneWhite, modifier = Modifier.weight(1f))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Enable Server Sync", style = MaterialTheme.typography.bodyMedium, color = BoneWhite)
+                        // The saved URL/token are used by the manual Ping only; no library data is
+                        // pushed to the server automatically.
+                        Text("Reachability check only · nothing syncs automatically", style = MaterialTheme.typography.labelSmall, color = AshRose)
+                    }
                     Switch(checked = resEnabled, onCheckedChange = { resEnabled = it }, colors = SwitchDefaults.colors(checkedThumbColor = BoneWhite, checkedTrackColor = BloodCrimson))
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {

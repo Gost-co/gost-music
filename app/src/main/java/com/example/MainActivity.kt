@@ -19,6 +19,13 @@ class MainActivity : ComponentActivity() {
     private val viewModel: GostViewModel by viewModels()
     private val sharedUrlState = mutableStateOf<String?>(null)
 
+    /**
+     * Last link handed to the importer. Cleared once the UI reports it consumed, so re-sharing the
+     * same URL still works while an un-consumed intent re-delivery (config change, process death)
+     * cannot reopen the sheet behind the user.
+     */
+    private var consumedUrl: String? = null
+
     // Android 13+ needs an explicit grant before the now-playing notification can be shown.
     private val notificationPermission = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -38,13 +45,19 @@ class MainActivity : ComponentActivity() {
             GostMusicRoot(
                 viewModel = viewModel,
                 incomingSharedUrl = sharedUrlState.value,
-                onConsumedSharedUrl = { sharedUrlState.value = null },
+                onConsumedSharedUrl = {
+                    sharedUrlState.value = null
+                    consumedUrl = null
+                },
             )
         }
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        // Make the delivered intent the activity's current one, so a later config change or
+        // save/restore cycle does not re-dispatch the link that was already handled.
+        setIntent(intent)
         handleIncomingIntent(intent)
     }
 
@@ -57,12 +70,41 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /**
+     * Accepts a playlist link from two paths: the share sheet (`ACTION_SEND` text/plain, which
+     * carries the URL inside the message body) and tapping a supported link directly
+     * (`ACTION_VIEW`, which carries it as the intent data). Both end up pre-filling the importer.
+     */
     private fun handleIncomingIntent(intent: Intent?) {
-        if (intent?.action == Intent.ACTION_SEND && intent.type == "text/plain") {
-            val text = intent.getStringExtra(Intent.EXTRA_TEXT)?.trim()?.take(4096)
-            if (!text.isNullOrBlank()) {
-                sharedUrlState.value = text
+        if (intent == null) return
+        val candidate = when (intent.action) {
+            Intent.ACTION_SEND -> if (intent.type == "text/plain") {
+                intent.getStringExtra(Intent.EXTRA_TEXT)?.extractUrl()
+            } else {
+                null
             }
+            Intent.ACTION_VIEW -> intent.dataString?.extractUrl()
+            else -> null
+        }
+        if (!candidate.isNullOrBlank()) {
+            // Android re-delivers the launching intent after process death, which would otherwise
+            // pop the import sheet open again on every restore.
+            if (candidate == consumedUrl) return
+            consumedUrl = candidate
+            sharedUrlState.value = candidate
         }
     }
+
+    /**
+     * Shared text is often prose wrapped around a link ("listen to this: https://…"), and the
+     * VIEW data can carry a non-http scheme, so pull out the first URL-ish token and drop anything
+     * past the length the importer can handle.
+     */
+    private fun String.extractUrl(): String? =
+        Regex("""https?://\S+""", RegexOption.IGNORE_CASE)
+            .find(this)
+            ?.value
+            ?.trimEnd('.', ',', ')', ']')
+            ?.take(4096)
+            ?.takeIf { it.isNotBlank() }
 }

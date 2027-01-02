@@ -6,7 +6,169 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
-Nothing yet.
+Follow-up hardening pass from a full read-through review: one security bug, several main-thread and
+lifecycle fixes, dead settings made real or honestly labelled, and the build/CI invariants that were
+previously only implied by documentation.
+
+### Fixed: security
+- **LAN sync leaked its pairing code.** `buildSyncSnapshotJson()` embedded `pairCode`, and
+  `LanSyncController.broadcast()` pushed that frame to *every* connected socket — including clients
+  that had never paired. Any device able to reach the port could read the code off the wire and then
+  drive the player, which defeated the whole pairing gate. The code is no longer part of any payload,
+  broadcasts go only to sockets that paired successfully (`pairedClients`), and a client that is
+  dropped mid-session is removed from that set. Covered by the new `LanSyncControllerTest`.
+- The sync server now **binds to the device's private IPv4 address** instead of the wildcard
+  interface, so a second network interface can no longer expose it, and `start()` reports a clear
+  error when there is no LAN address at all.
+- Pairing codes come from `SecureRandom` rather than `kotlin.random.Random`.
+- `PAIR <code>` parsing moved into `SyncProtocol.pairingCodeFrom()`, which requires the exact verb
+  followed by whitespace. Previously any line starting with `PAIR` was treated as a pairing attempt
+  (`substringAfter(' ')`), so `PAIRING` and tab-separated frames were mishandled.
+- Unknown commands answered `{"ok":true,"type":"ack"}`, lying to clients; they now answer
+  `{"ok":false,"type":"error","message":"unknown command"}` and never reach the player.
+- The snapshot JSON escaped only `"`, `\` and CR/LF/TAB, so any other control character in track
+  metadata produced invalid JSON on the wire. Characters below `0x20` are now `\uXXXX` escaped.
+- Radio Browser stream URLs were accepted on `startsWith("https://")`; they now go through
+  `UrlSafety.isValidPublicHttpsSyntax`, so a malicious or compromised directory entry can no longer
+  offer `https://127.0.0.1:…` / credential-bearing URLs as a "station".
+- M3U export used the same weak `https://` prefix test and now uses the same validator, keeping
+  loopback and `user:pass@host` URLs out of exported playlists.
+- Internet Archive search interpolated the raw user query into the Lucene `q` parameter
+  (`mediatype:audio AND ($clean)`), so a quote or parenthesis in a track title broke the query. The
+  query is now Lucene-escaped, and the sanitized identifier is used for *all* Archive URLs (artwork
+  and details link previously interpolated the unsanitized value).
+- Last.fm API keys travelled through a caching OkHttp client (`Cache-Control: max-age=0` is not
+  `no-store`). Key-bearing requests now use a `no-store` path so they are never written to the disk cache.
+- The server caps simultaneous LAN clients at eight and each frame is written as UTF-8 explicitly.
+
+### Fixed: main thread & ANR risks
+- `MusicRepository.recordPlay()` and `flushPendingScrobbles()` issued blocking OkHttp `execute()`
+  calls on the caller's dispatcher, and `GostViewModel.onTrackStarted` calls them straight from
+  `viewModelScope` (Main). With ListenBrainz enabled every track change could freeze the UI for up to
+  25 s per scrobble — and the pending-queue flush repeats that up to 50 times. Both now run on
+  `Dispatchers.IO`.
+- `LanSyncController.broadcast()` no longer builds a snapshot when nothing is paired.
+
+### Fixed: player
+- `startTrack()` returned early when a track had no safe playable target **without releasing the old
+  `MediaPlayer`**, so the previous song kept playing audibly underneath the new track's error state.
+- A failed playback coroutine cleared `isBuffering` but left `isPlaying = true`, so the UI claimed a
+  playing track that was gone.
+- Shuffle ignored `RepeatMode`: with shuffle on and repeat off, a completed queue wrapped forever
+  instead of ending. The shuffle pass is now tracked and terminates, and it restarts when the queue
+  changes instead of trusting stale indices.
+- Audio focus was requested on every `startTrack`/resume with a brand-new `AudioFocusRequest` and only
+  the last one was ever abandoned — a grant leak per track. One request is now reused, abandoned on
+  stop/release, and `AUDIOFOCUS_GAIN` resumes playback after a transient loss (a phone call used to
+  require a manual resume). Pre-API 26 devices now request/abandon focus through the legacy API
+  instead of silently skipping it, and `autoPlay = false` no longer steals focus for a paused track.
+- `NowPlayingNotification`'s media session mapped both `onPlay()` and `onPause()` onto
+  `PlaybackRemote.onTogglePlayPause()`, so an explicit "play" from a headset or Assistant could
+  *pause*. `PlaybackRemote` gained `onPlay`/`onPause` and the engine `play()`/`pause()` methods, and
+  LAN `PLAY`/`PAUSE` frames use them too — the old code read a stale `isPlaying` snapshot, so two
+  frames in quick succession could invert the intended state.
+- Cancelling the notification cleared its de-dup cache but not `lastKnown`, letting the 1 s progress
+  tick re-publish "now playing" after the notification was dismissed.
+- `gaplessEnabled` was stored and displayed but never used. It now controls the fade-in path, so the
+  switch changes behaviour.
+
+### Fixed: data correctness
+- `fallbackToDestructiveMigration(dropAllTables = true)` meant any future schema bump without a
+  migration silently deleted every playlist, like, play event and offline reference. It is removed —
+  an unmigrated version change now fails loudly — `exportSchema` is turned on with
+  `app/schemas/` wired into KSP, and `CONTRIBUTING.md`/`RELEASING.md` describe the required steps.
+  Only `MIGRATION_2_3` is registered: the last published tag (v1.1.1, versionCode 4) already shipped
+  schema version 3, so no installed app can be on 1 or 2. A pre-1.1.1 debug build opening this
+  database will crash on launch instead of wiping it — add the missing `MIGRATION_1_2` before
+  supporting such a build, which needs the never-exported version-1 schema.
+- Cloud backup and device transfer excluded the DataStore and the audio cache but **not the Room
+  database**, so a restore could advertise offline tracks whose files were never backed up.
+  `backup_rules.xml`/`data_extraction_rules.xml` now exclude the database for cloud backup while
+  keeping it for device transfer (where the library is exactly what the user expects to move).
+- `deletePlaylist()` ran two statements outside a transaction; it now uses a `@Transaction` DAO
+  method.
+- Re-syncing an imported playlist re-inserted it with `OnConflictStrategy.REPLACE`, resetting
+  `createdAt` and overwriting a user-renamed title/description with the import-generated one. Existing
+  metadata is now preserved.
+- Profile photos: the photo picker's `content://` URI only carries a *temporary* read grant (and
+  `takePersistableUriPermission()` always failed for it, which the code ignored), so the avatar broke
+  after a process restart. The picked image is now copied into `filesDir/avatars/` and that durable
+  `file://` URI is stored; `UrlSafety.isSafeAvatarUri` accepts only that exact shape, and
+  `ProfileScreen` validates through the same helper instead of its own `startsWith` checks.
+- "Source switch" replaced the track only in the playlist that happened to be open, leaving the
+  broken track in every other playlist; it now updates all playlists referencing the track.
+- The 7-day insights window was computed once at ViewModel construction, so a long-lived process
+  reported a "week" that kept growing. The cutoff is refreshed hourly.
+- A resync that threw left `_isSyncingPlaylist` stuck on forever (it was cleared only in the success
+  callback); it now clears in a `finally`.
+- `PlaylistParser.splitArtistTitle()` located separators case-insensitively but cut them
+  case-sensitively, so `"Genesis BY Justice"` became a title with no artist. CSV headers now prefer an
+  exact `Artist` column over `Album Artist`.
+- The 40-track import cap was silent; the progress and final messages now say how many tracks were
+  skipped and why.
+- `emitMessage()` used `tryEmit` on an 8-slot buffer, dropping toasts during bursts; the buffer is 32
+  and a drop is logged instead of vanishing. Recommendations now include the radio pool.
+
+### Fixed: UI
+- Settings → **Recommendations** opened the LAN sync sheet (copy-paste `onClick`); it now opens the
+  listening insights sheet.
+- The LAN pairing-code toast was never shown: `LanSyncDialogHost` called `showSnackbar()` on a
+  `SnackbarHostState` with no `SnackbarHost` rendered anywhere, so the coroutine suspended forever and
+  the state was never cleared (this was also the only `!!` in `app/src/main`). The host is now part of
+  the dialog and passed in from the caller.
+- `LanSyncState.endpoint` was labelled `http://host:port` for a raw TCP protocol; it is now
+  `host:port` and the dialog says plainly that browsers need a bridge (the YouPlay web-player pointer,
+  which could never work, is gone).
+- Settings rows that persist a preference without changing behaviour are now labelled as such instead
+  of implying support: Skip Silence (no `MediaPlayer` silence trimming), "Enable Last.fm" (verifies a
+  key; plays are not scrobbled there) and "Enable Server Sync" (reachability ping only).
+
+### Fixed: platform integration
+- The manifest comment promised "opening Spotify / audio playlist links directly" but only declared
+  `ACTION_SEND`; tapping a link never reached the app. An `ACTION_VIEW` filter now covers
+  Spotify / YouTube Music / Deezer / Archive URLs (per-host filters, no `autoVerify`, since those
+  domains aren't ours to claim), and `MainActivity` extracts the URL from `EXTRA_TEXT` or the view
+  data instead of handing a whole share message to the importer (a share usually reads "listen to
+  this: https://…", which the importer could not parse). `MainActivity` also remembers the link it
+  already consumed, so Android re-delivering the launching intent on a config change or process
+  restore no longer pops the import sheet open again.
+
+### Changed
+- `gradle/libs.versions.toml`: Room runtime/ktx 2.8.5 vs compiler 2.7.0, and coroutines `android`
+  1.10.2 vs `core`/`test` 1.11.0, are collapsed onto single `room` / `coroutines` refs. The Room skew
+  is the kind that surfaces as a release-only "cannot find implementation" crash.
+- `app/build.gradle.kts`: `KEY_ALIAS` defaults to `gost`, matching the keystore `RELEASING.md` tells
+  you to create, so a missing secret can't sign with the wrong alias.
+- `.github/workflows/release.yml` fails fast on a *partially* configured signing setup instead of
+  silently publishing a debug-signed build under a release tag.
+- `.github/workflows/android-ci.yml` also compiles the release variant (previously only exercised when
+  a tag was pushed) and checks that `docs/index.html`'s `softwareVersion` matches `versionName` and
+  that the committed Room schema still matches the entities.
+- `app/proguard-rules.pro` replaced the untouched Android Studio template with the rules this project
+  actually needs (Room `_Impl`, entities, the notification receiver), plus a note that release
+  minification stays off until the R8 mapping file is attached to releases.
+- Docs: `README.md` no longer claims Retrofit/Moshi (removed in 1.1.1), `RGB_565` caching, a
+  three-permission list, or an unfinished MediaSession roadmap item, and its source tree now lists
+  `sync/`, `recommend/`, `player/` and `ui/adaptive/`. `SECURITY.md` documents the LAN sync threat
+  model, the backup exclusions and the real playback-time SSRF limits.
+
+### Added
+- `LanSyncControllerTest` — real-socket JVM tests for pairing, broadcast gating, unknown-command
+  handling and socket release on stop.
+- `SyncProtocolTest` cases for `pairingCodeFrom()`; `SecurityAndParserUnitTest` cases for
+  case-insensitive playlist separators, the `Artist` vs `Album Artist` column choice, private-URL M3U
+  exports and the avatar URI allow-list.
+- `CONTRIBUTING.md` documents the database-migration and LAN-sync trust-boundary rules that were
+  previously tribal knowledge; `RELEASING.md` lists the four places a version has to be bumped.
+
+### Known, deliberately unchanged
+- `skipSilenceEnabled` still has no effect on playback (no `MediaPlayer` silence trimming); the switch
+  is now labelled that way rather than removed.
+- Last.fm scrobbling and Resonance library sync are still not implemented — only key verification and
+  a reachability ping exist, and both switches now say so.
+- Playback URLs are validated syntactically, not by DNS resolution, because `MediaPlayer` resolves and
+  redirects internally; DNS-validated fetching stays on the download/prefetch paths.
+- Release builds remain unminified until a mapping file is published with each release.
 
 ## [1.1.1] - 2027-01-02
 

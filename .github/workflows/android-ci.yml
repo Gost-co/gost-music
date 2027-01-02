@@ -62,6 +62,48 @@ jobs:
       - name: Build Debug APK
         run: ./gradlew :app:assembleDebug --stacktrace
 
+      # The release variant has its own build config (signing block, proguardFiles, the catalog
+      # version alignment) and was previously only compiled when a tag was pushed, so a break there
+      # surfaced as a failed release. Compiling it here catches that on ordinary PRs. Packaging is
+      # deliberately not run: assembleRelease also triggers lintVitalRelease.
+      - name: Compile Release variant
+        run: ./gradlew :app:compileReleaseKotlin --stacktrace
+
+      - name: Check version + Room schema consistency
+        run: |
+          set -euo pipefail
+          GRADLE_VERSION=$(sed -n 's/.*versionName = "\([^"]*\)".*/\1/p' app/build.gradle.kts | head -n 1)
+          echo "versionName from app/build.gradle.kts: $GRADLE_VERSION"
+
+          # docs/index.html advertises the version to Google via schema.org; drifting from the
+          # shipped versionName mislabels the APK download for everyone.
+          DOC_VERSION=$(sed -n 's/.*"softwareVersion": "\([^"]*\)".*/\1/p' docs/index.html | head -n 1)
+          echo "softwareVersion from docs/index.html: $DOC_VERSION"
+          if [ -n "$DOC_VERSION" ] && [ "$DOC_VERSION" != "$GRADLE_VERSION" ]; then
+            echo "::error::docs/index.html softwareVersion ($DOC_VERSION) != versionName ($GRADLE_VERSION). Update both together (RELEASING.md, 'Bump the version')."
+            exit 1
+          fi
+
+          # GostDatabase has no destructive-migration fallback, so every version bump must ship the
+          # schema Room just generated into app/schemas/ - it is the input for migration reviews.
+          DB_VERSION=$(sed -n 's/.*version = \([0-9]\+\),.*/\1/p' app/src/main/java/com/example/data/local/GostDatabase.kt | head -n 1)
+          SCHEMA_DIR="app/schemas/com.example.data.local.GostDatabase"
+          if [ -z "$DB_VERSION" ]; then
+            echo "::warning::could not read @Database(version = ...) from GostDatabase.kt; skipping the schema check"
+          elif git ls-files --error-unmatch "$SCHEMA_DIR/$DB_VERSION.json" >/dev/null 2>&1; then
+            # A committed schema that the build rewrites means the checked-in JSON no longer
+            # describes the entities - the exact drift that makes an untested migration destructive.
+            if ! git diff --quiet -- "$SCHEMA_DIR"; then
+              echo "::error::Room regenerated the committed schema in $SCHEMA_DIR:"
+              git --no-pager diff --stat -- "$SCHEMA_DIR"
+              echo "Commit the updated app/schemas/ files."
+              exit 1
+            fi
+            echo "Room schema $DB_VERSION is committed and up to date."
+          else
+            echo "::warning::$SCHEMA_DIR/$DB_VERSION.json is not committed. exportSchema is on, so the build just generated it - commit it (migration reviews and this check depend on it)."
+          fi
+
       - name: Upload test reports on failure
         if: failure()
         uses: actions/upload-artifact@v7

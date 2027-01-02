@@ -63,6 +63,11 @@ class SecurityAndParserUnitTest {
     fun urlSafety_validatesAvatarsAndIdentifiers() {
         assertTrue(UrlSafety.isSafeAvatarUri("content://media/picker/123"))
         assertTrue(UrlSafety.isSafeAvatarUri("https://cdn.example.com/avatar.jpg"))
+        // The app copies picked photos into filesDir/avatars/avatar_<ts>.jpg because photo-picker
+        // URIs only carry a temporary grant; that exact shape is allowed, nothing else file://.
+        assertTrue(UrlSafety.isSafeAvatarUri("file:///data/user/0/com.a/files/avatars/avatar_1717000000.jpg"))
+        assertFalse(UrlSafety.isSafeAvatarUri("file:///data/user/0/com.a/files/avatars/../../shared_prefs/x"))
+        assertFalse(UrlSafety.isSafeAvatarUri("file:///data/user/0/com.a/files/offline_audio/avatar_1.jpg"))
         assertFalse(UrlSafety.isSafeAvatarUri("file:///data/user/0/secret"))
         assertFalse(UrlSafety.isSafeAvatarUri("http://cdn.example.com/avatar.jpg"))
         assertFalse(UrlSafety.isSafeAvatarUri("content://media/1\r\nfoo"))
@@ -96,6 +101,32 @@ class SecurityAndParserUnitTest {
     }
 
     @Test
+    fun playlistParser_splitsOnUppercaseSeparators() {
+        // The separator was located with ignoreCase = true but then cut with the case-sensitive
+        // substringBefore/After, so a capitalised separator left the whole line as the title with
+        // an empty artist ("Genesis BY Justice" -> ("Genesis BY Justice", "")).
+        // " - " and " — " follow the "Artist - Title" convention, " by " the "Title by Artist" one.
+        val upper = "Genesis BY Justice\nSilencio - Adele\nOdesa — Ah! Nana"
+        val tracks = PlaylistParser.parseTrackQueries(upper)
+        assertEquals(
+            listOf("Genesis" to "Justice", "Adele" to "Silencio", "Ah! Nana" to "Odesa"),
+            tracks,
+        )
+    }
+
+    @Test
+    fun playlistParser_prefersExactArtistColumnOverAlbumArtist() {
+        val csv = """
+            "Album Artist","Track Name","Artist"
+            "Various","Fastcar","Blood On The Slax"
+        """.trimIndent()
+        val tracks = PlaylistParser.parseTrackQueries(csv, "library.csv")
+        // "Album Artist" matched first before, importing the compilation credit instead of the
+        // performer actually chosen for the track.
+        assertEquals(listOf("Fastcar" to "Blood On The Slax"), tracks)
+    }
+
+    @Test
     fun playlistParser_sanitizesM3uExportAgainstLineAndSchemeInjection() {
         val hostile = Track(
             id = "t1",
@@ -116,6 +147,27 @@ class SecurityAndParserUnitTest {
         assertFalse(lines[3].contains("http://"))
         assertFalse("Unexpected injected header line in $m3u", lines.any { it.startsWith("#EXT-X-KEY") })
         assertEquals(4, lines.size)
+    }
+
+    @Test
+    fun playlistParser_m3uExportRejectsPrivateAndMalformedHttpsUrls() {
+        // The exporter used to accept anything starting with "https://", which put loopback and
+        // credential-bearing URLs - and any host a hostile provider chose - into exported files.
+        val track = Track(
+            id = "t2",
+            title = "Song",
+            artist = "Artist",
+            streamUrl = "https://127.0.0.1:9999/a.mp3",
+            externalUrl = "https://user:pass@cdn.example.com/x",
+            durationMs = 60_000L,
+            source = AudioSource.RADIO,
+        )
+        val m3u = PlaylistParser.exportToM3u("Mix", listOf(track))
+        val location = m3u.lines().filter { it.isNotBlank() }.last()
+
+        assertFalse("loopback URL exported: $m3u", location.contains("127.0.0.1"))
+        assertFalse("credentials exported: $m3u", location.contains("user:pass@"))
+        assertEquals("Artist - Song", location)
     }
 
     @Test

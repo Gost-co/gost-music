@@ -35,8 +35,8 @@ class NowPlayingNotification(private val context: Context) {
     private val session: MediaSession = MediaSession(context, SESSION_TAG).apply {
         setFlags(MediaSession.FLAG_HANDLES_MEDIA_BUTTONS or MediaSession.FLAG_HANDLES_TRANSPORT_CONTROLS)
         setCallback(object : MediaSession.Callback() {
-            override fun onPlay() = PlaybackRemote.onTogglePlayPause()
-            override fun onPause() = PlaybackRemote.onTogglePlayPause()
+            override fun onPlay() = PlaybackRemote.onPlay()
+            override fun onPause() = PlaybackRemote.onPause()
             override fun onSkipToNext() = PlaybackRemote.onNext()
             override fun onSkipToPrevious() = PlaybackRemote.onPrevious()
             override fun onSeekTo(pos: Long) = PlaybackRemote.onSeek(pos)
@@ -205,6 +205,9 @@ class NowPlayingNotification(private val context: Context) {
         lastTrackId = null
         lastIsPlaying = null
         lastFavorite = null
+        // Without this the 1s progress tick republishes a "now playing" state after the
+        // notification has been cancelled (empty queue) and the shade control reappears.
+        lastKnown = null
     }
 
     private fun createChannel() {

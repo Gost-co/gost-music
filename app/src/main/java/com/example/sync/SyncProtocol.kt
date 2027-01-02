@@ -8,9 +8,10 @@ import kotlin.math.max
  * Kept separate from [LanSyncController] (which owns sockets) so the command grammar, clamping and
  * rejection rules can be unit-tested on the JVM without opening a port.
  *
+ * This parses only playback commands; `PAIR <code>` and `STATE` are handled directly by
+ * [LanSyncController] before reaching this parser.
+ *
  * ```
- * PAIR <code>
- * STATE
  * PLAY | PAUSE | TOGGLE | NEXT | PREV | PREVIOUS | SHUFFLE | REPEAT | SEEK <ms>
  * ```
  */
@@ -69,6 +70,20 @@ object SyncProtocol {
     fun clampSeek(positionMs: Long, durationMs: Long): Long {
         val ceiling = if (durationMs > 0L) durationMs else MAX_SEEK_MS
         return positionMs.coerceIn(0L, max(0L, ceiling))
+    }
+
+    /**
+     * Extracts the code from a `PAIR <code>` frame. Returns null unless the line is exactly the
+     * `PAIR` verb followed by whitespace and a code — so look-alikes such as `PAIRING` or a
+     * tab-separated `PAIR\t1234` are rejected rather than silently treated as a wrong guess, and
+     * `PAIRING <code>` cannot reach the comparator at all.
+     */
+    fun pairingCodeFrom(line: String): String? {
+        val trimmed = line.trim()
+        if (trimmed.length < 5 || !trimmed.regionMatches(0, "PAIR", 0, 4, ignoreCase = true)) return null
+        if (!trimmed[4].isWhitespace()) return null
+        val code = trimmed.substring(5).trim()
+        return code.takeIf { it.isNotEmpty() }
     }
 
     /**

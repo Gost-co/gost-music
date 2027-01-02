@@ -50,6 +50,10 @@ class MusicRepository(
         File(context.filesDir, "offline_audio").apply { mkdirs() }
     }
 
+    private val avatarDir: File by lazy {
+        File(context.filesDir, "avatars").apply { mkdirs() }
+    }
+
     val settingsFlow: Flow<AudioSettings> = prefs.settingsFlow
     val profileFlow: Flow<UserProfile> = prefs.profileFlow
 
@@ -241,40 +245,47 @@ class MusicRepository(
         return updated
     }
 
+    /**
+     * Runs on [Dispatchers.IO]: besides the Room writes it can issue up to 51 blocking HTTP POSTs
+     * (one scrobble plus a pending-queue flush), and callers such as `GostViewModel.onTrackStarted`
+     * invoke it straight from `viewModelScope`, which is the main dispatcher.
+     */
     suspend fun recordPlay(track: Track, settings: AudioSettings) {
-        val existing = dao.getTrackById(track.id)
-        val merged = track.copy(
-            isLiked = existing?.isLiked ?: track.isLiked,
-            localPath = existing?.localPath ?: track.localPath,
-        )
-        dao.upsertTrack(TrackEntity.fromDomain(merged))
-        val hist = dao.getHistoryEntry(track.id)
-        val now = System.currentTimeMillis()
-        dao.upsertHistory(
-            HistoryEntity(
-                trackId = track.id,
-                playedAt = now,
-                playCount = (hist?.playCount ?: 0) + 1,
+        withContext(Dispatchers.IO) {
+            val existing = dao.getTrackById(track.id)
+            val merged = track.copy(
+                isLiked = existing?.isLiked ?: track.isLiked,
+                localPath = existing?.localPath ?: track.localPath,
             )
-        )
-        dao.insertPlayEvent(
-            PlayEventEntity(
-                trackId = track.id,
-                playedAt = now,
-            )
-        )
-        if (settings.listenBrainzEnabled && settings.listenBrainzToken.isNotBlank()) {
-            val ok = client.submitListenBrainzScrobble(settings.listenBrainzToken, merged)
-            if (!ok) {
-                prefs.enqueuePendingScrobble(
-                    PendingScrobble(
-                        title = merged.title,
-                        artist = merged.artist,
-                        album = merged.album,
-                    )
+            dao.upsertTrack(TrackEntity.fromDomain(merged))
+            val hist = dao.getHistoryEntry(track.id)
+            val now = System.currentTimeMillis()
+            dao.upsertHistory(
+                HistoryEntity(
+                    trackId = track.id,
+                    playedAt = now,
+                    playCount = (hist?.playCount ?: 0) + 1,
                 )
-            } else if (settings.pendingScrobbles.isNotEmpty()) {
-                flushPendingScrobbles(settings)
+            )
+            dao.insertPlayEvent(
+                PlayEventEntity(
+                    trackId = track.id,
+                    playedAt = now,
+                )
+            )
+            if (settings.listenBrainzEnabled && settings.listenBrainzToken.isNotBlank()) {
+                val ok = client.submitListenBrainzScrobble(settings.listenBrainzToken, merged)
+                if (!ok) {
+                    prefs.enqueuePendingScrobble(
+                        PendingScrobble(
+                            title = merged.title,
+                            artist = merged.artist,
+                            album = merged.album,
+                        )
+                    )
+                } else if (settings.pendingScrobbles.isNotEmpty()) {
+                    flushPendingScrobbles(settings)
+                }
             }
         }
     }
@@ -283,20 +294,23 @@ class MusicRepository(
         if (!settings.listenBrainzEnabled || settings.listenBrainzToken.isBlank()) return 0
         val pending = settings.pendingScrobbles
         if (pending.isEmpty()) return 0
-        val remaining = mutableListOf<PendingScrobble>()
-        var sent = 0
-        for (item in pending) {
-            val ok = client.submitListenBrainzRaw(
-                token = settings.listenBrainzToken,
-                artist = item.artist,
-                title = item.title,
-                album = item.album,
-                listenedAtSec = item.listenedAtSec,
-            )
-            if (ok) sent++ else remaining.add(item)
+        // Each retry is a blocking HTTP POST, and the queue holds up to 50 entries.
+        return withContext(Dispatchers.IO) {
+            val remaining = mutableListOf<PendingScrobble>()
+            var sent = 0
+            for (item in pending) {
+                val ok = client.submitListenBrainzRaw(
+                    token = settings.listenBrainzToken,
+                    artist = item.artist,
+                    title = item.title,
+                    album = item.album,
+                    listenedAtSec = item.listenedAtSec,
+                )
+                if (ok) sent++ else remaining.add(item)
+            }
+            prefs.replacePendingScrobbles(remaining)
+            sent
         }
-        prefs.replacePendingScrobbles(remaining)
-        return sent
     }
 
     private fun isInsideDownloadDir(path: String): Boolean {
@@ -447,8 +461,7 @@ class MusicRepository(
     suspend fun clearHistory() = dao.clearHistory()
 
     suspend fun deletePlaylist(playlistId: String) {
-        dao.clearPlaylistTracks(playlistId)
-        dao.deletePlaylist(playlistId)
+        dao.deletePlaylistWithTracks(playlistId)
     }
 
     suspend fun addTrackToPlaylist(playlistId: String, track: Track) {
@@ -471,6 +484,17 @@ class MusicRepository(
         val mergedNew = mergeLocalFlags(listOf(newTrack)).first()
         val updated = current.map { if (it.id == oldTrackId) mergedNew else it }
         dao.replacePlaylistTracks(playlistId, updated.map { TrackEntity.fromDomain(it) })
+    }
+
+    /**
+     * Swaps a track for another source's variant in *every* playlist that references it. Switching
+     * source only for the open playlist used to leave the broken/unavailable track behind in the
+     * user's other playlists.
+     */
+    suspend fun replaceTrackInAllPlaylists(oldTrackId: String, newTrack: Track): Int {
+        val playlistIds = dao.getPlaylistIdsContaining(oldTrackId)
+        playlistIds.forEach { replaceTrackInPlaylist(it, oldTrackId, newTrack) }
+        return playlistIds.size
     }
 
     suspend fun exportPlaylistJson(playlist: Playlist): String {
@@ -727,7 +751,20 @@ class MusicRepository(
         settings: AudioSettings,
         onProgress: (ImportStatus) -> Unit,
     ) {
-        val capped = pairs.take(40)
+        // Imported playlists are capped so a 2,000-track list can't issue thousands of lookups;
+        // the cap is reported to the user below instead of silently dropping tracks.
+        val capped = pairs.take(MAX_IMPORT_TRACKS)
+        val skippedCount = pairs.size - capped.size
+        if (skippedCount > 0) {
+            onProgress(
+                ImportStatus(
+                    isImporting = true,
+                    message = "Matched first ${capped.size} tracks — $skippedCount skipped (limit $MAX_IMPORT_TRACKS per import)",
+                    matchedCount = 0,
+                    totalCount = capped.size,
+                )
+            )
+        }
         val matched = mutableListOf<Track>()
 
         // Match in fast concurrent batches of 4 to stay super snappy while respecting API limits
@@ -775,28 +812,39 @@ class MusicRepository(
         val merged = mergeLocalFlags(matched)
         val art = merged.firstOrNull { it.artworkUrl.isNotBlank() }?.artworkUrl.orEmpty()
         val plId = existingPlaylistId ?: "pl_${UUID.randomUUID().toString().take(8)}"
+        // On resync, preserve the user's renamed title/description and original createdAt
+        // instead of clobbering them with the import-generated metadata.
+        val existing = existingPlaylistId?.let { dao.getPlaylistById(it) }
         dao.insertPlaylist(
             PlaylistEntity(
                 id = plId,
-                name = name,
-                description = "Imported ${merged.size} tracks via $origin • Matched to open audio",
+                name = existing?.name ?: name,
+                description = existing?.description
+                    ?: "Imported ${merged.size} tracks via $origin • Matched to open audio",
                 origin = origin,
                 artworkUrl = art,
+                createdAt = existing?.createdAt ?: System.currentTimeMillis(),
                 sourceUrl = sourceUrl,
             )
         )
         dao.replacePlaylistTracks(plId, merged.map { TrackEntity.fromDomain(it) })
 
         val playableCount = merged.count { it.streamUrl.isNotBlank() }
+        val skippedSuffix = if (skippedCount > 0) " · $skippedCount over the $MAX_IMPORT_TRACKS-track limit" else ""
         onProgress(
             ImportStatus(
                 isImporting = false,
-                message = "Synced \"$name\" ($playableCount/${merged.size} playable audio tracks)",
+                message = "Synced \"$name\" ($playableCount/${merged.size} playable audio tracks$skippedSuffix)",
                 matchedCount = playableCount,
                 totalCount = merged.size,
                 createdPlaylistName = name,
             )
         )
+    }
+
+    private companion object {
+        /** Per-import track cap: keeps a huge playlist from issuing thousands of provider lookups. */
+        const val MAX_IMPORT_TRACKS = 40
     }
 
     // Single batch SQL query instead of N+1 per-track lookups
@@ -853,7 +901,38 @@ class MusicRepository(
 
     suspend fun updateProfileMeta(name: String, handle: String, bio: String) =
         prefs.updateProfileMeta(name, handle, bio)
+    /**
+     * Photo-picker (`PickVisualMedia`) grants only a *temporary* read permission on the returned
+     * `content://` URI, so persisting that URI directly leaves the profile photo broken after the
+     * process restarts. Copy the bytes into app-private storage and persist a `file://` URI instead.
+     * Returns the URI to store, or "" when the pick could not be imported.
+     */
+    suspend fun importProfileAvatar(pickedUri: String): String = withContext(Dispatchers.IO) {
+        if (pickedUri.isBlank()) return@withContext ""
+        if (pickedUri.startsWith("file://")) return@withContext pickedUri
+        val uri = Uri.parse(pickedUri)
+        val target = File(avatarDir, "avatar_${System.currentTimeMillis()}.jpg")
+        val copied = runCatching {
+            context.contentResolver.openInputStream(uri)?.use { input ->
+                target.outputStream().use { output -> input.copyTo(output, 8192) }
+            } ?: return@runCatching false
+            target.length() > 0L
+        }.getOrDefault(false)
+        if (!copied) {
+            runCatching { target.delete() }
+            return@withContext ""
+        }
+        avatarDir.listFiles()?.filter { it != target }?.forEach { runCatching { it.delete() } }
+        Uri.fromFile(target).toString()
+    }
+
     suspend fun updateProfileAvatar(uri: String) = prefs.updateProfileAvatar(uri)
+
+    /** Removes the copied profile photo so clearing/resetting the profile does not leak the file. */
+    suspend fun clearProfileAvatarFiles() = withContext(Dispatchers.IO) {
+        runCatching { avatarDir.listFiles()?.forEach { it.delete() } }
+        Unit
+    }
     suspend fun updateProfileBadge(index: Int) = prefs.updateProfileBadge(index)
     suspend fun updateProfileCategories(items: List<String>) = prefs.updateProfileCategories(items)
     suspend fun updateProfileSingers(items: List<String>) = prefs.updateProfileSingers(items)

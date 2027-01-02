@@ -48,6 +48,7 @@ import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -56,6 +57,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -112,6 +114,9 @@ class GostViewModel(application: Application) : AndroidViewModel(application) {
 
     private companion object {
         private const val TAG = "GostViewModel"
+
+        /** Rolling insights window: the last 7 days. */
+        const val WEEK_MS = 7L * 24L * 60L * 60L * 1000L
     }
 
     /**
@@ -231,19 +236,26 @@ class GostViewModel(application: Application) : AndroidViewModel(application) {
         0,
     )
 
-    private val weekAgoMs: Long = System.currentTimeMillis() - (7L * 24L * 60L * 60L * 1000L)
+    /** Rolling 7-day cutoff, refreshed hourly so long-lived sessions don't drift. */
+    private val weeklyWindowStart = MutableStateFlow(System.currentTimeMillis() - WEEK_MS)
 
-    val weeklyPlayCounts: StateFlow<Map<String, Int>> = repo.observeWeeklyPlayCounts(weekAgoMs).stateIn(
-        viewModelScope,
-        SharingStarted.WhileSubscribed(5000),
-        emptyMap(),
-    )
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val weeklyPlayCounts: StateFlow<Map<String, Int>> = weeklyWindowStart
+        .flatMapLatest { since -> repo.observeWeeklyPlayCounts(since) }
+        .stateIn(
+            viewModelScope,
+            SharingStarted.WhileSubscribed(5000),
+            emptyMap(),
+        )
 
-    val weeklyPlayTotal: StateFlow<Int> = repo.observeWeeklyPlayTotal(weekAgoMs).stateIn(
-        viewModelScope,
-        SharingStarted.WhileSubscribed(5000),
-        0,
-    )
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val weeklyPlayTotal: StateFlow<Int> = weeklyWindowStart
+        .flatMapLatest { since -> repo.observeWeeklyPlayTotal(since) }
+        .stateIn(
+            viewModelScope,
+            SharingStarted.WhileSubscribed(5000),
+            0,
+        )
 
     val listeningStats: StateFlow<ListeningStats> = combine(
         totalScrobbles,
@@ -285,7 +297,9 @@ class GostViewModel(application: Application) : AndroidViewModel(application) {
         val rankedAll = allTracksMap.values.map { track ->
             val plays = historyById[track.id]?.playCount ?: 0
             val eventWeekly = weeklyMap[track.id] ?: 0
-            val fallbackWeekly = if (eventWeekly == 0 && (historyById[track.id]?.playedAt ?: 0L) >= weekAgoMs) 1 else 0
+            val fallbackWeekly = if (eventWeekly == 0 &&
+                (historyById[track.id]?.playedAt ?: 0L) >= System.currentTimeMillis() - WEEK_MS
+            ) 1 else 0
             val weeklyPlays = if (eventWeekly > 0) eventWeekly else fallbackWeekly
             val isLiked = track.id in likedIdSet
             val score = plays + if (isLiked) likeBonus else 0
@@ -472,7 +486,10 @@ class GostViewModel(application: Application) : AndroidViewModel(application) {
     private val _inspectorTrack = MutableStateFlow<Track?>(null)
     val inspectorTrack: StateFlow<Track?> = _inspectorTrack.asStateFlow()
 
-    private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 8)
+    // Bursts (bulk import + resync + cache size) used to exceed the old 8-slot buffer, where
+    // tryEmit silently dropped the newest toast. tryEmit never suspends, so widening the buffer is
+    // the fix; changing overflow policy to DROP_* would need replay > 0 to take effect.
+    private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 32)
     val messages = _messages.asSharedFlow()
 
     private var searchJob: Job? = null
@@ -498,7 +515,7 @@ class GostViewModel(application: Application) : AndroidViewModel(application) {
             liked = liked,
             offline = offline,
             profile = profile,
-            pool = home.audiusTracks + home.itunesTracks + home.deezerTracks,
+            pool = home.audiusTracks + home.itunesTracks + home.deezerTracks + home.radioTracks,
         )
     }.combine(_selectedMoodId) { input, moodId ->
         LocalRecommender.feed(
@@ -545,6 +562,8 @@ class GostViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun bindPlaybackNotification() {
         PlaybackRemote.onTogglePlayPause = { player.togglePlayPause() }
+        PlaybackRemote.onPlay = { player.play() }
+        PlaybackRemote.onPause = { player.pause() }
         PlaybackRemote.onNext = { player.skipNext() }
         PlaybackRemote.onPrevious = { player.skipPrevious() }
         PlaybackRemote.onSeek = { position -> player.seekTo(position) }
@@ -614,10 +633,11 @@ class GostViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun handleSyncCommand(command: SyncCommand) {
-        val playing = player.state.value.isPlaying
         when (command) {
-            SyncCommand.Play -> if (!playing) player.togglePlayPause()
-            SyncCommand.Pause -> if (playing) player.togglePlayPause()
+            // Explicit play/pause go through dedicated methods so concurrent frames can't
+            // invert the intended state via a stale isPlaying snapshot.
+            SyncCommand.Play -> player.play()
+            SyncCommand.Pause -> player.pause()
             SyncCommand.Toggle -> player.togglePlayPause()
             SyncCommand.Next -> player.skipNext()
             SyncCommand.Previous -> player.skipPrevious()
@@ -647,7 +667,6 @@ class GostViewModel(application: Application) : AndroidViewModel(application) {
             append(",\"shuffle\":").append(state.shuffleEnabled)
             append(",\"repeat\":").append(jsonEscape(state.repeatMode.name))
             append(",\"queueSize\":").append(state.queue.size)
-            append(",\"pairCode\":").append(jsonEscape(lanSync.state.value.pairCode))
             append("}")
         }
     }
@@ -659,7 +678,7 @@ class GostViewModel(application: Application) : AndroidViewModel(application) {
                 '"' -> append("\\\"")
                 '\\' -> append("\\\\")
                 '\n', '\r', '\t' -> append(' ')
-                else -> append(ch)
+                else -> if (ch.code < 0x20) append("\\u").append(ch.code.toString(16).padStart(4, '0')) else append(ch)
             }
         }
         append('"')
@@ -735,6 +754,13 @@ class GostViewModel(application: Application) : AndroidViewModel(application) {
             delay(120L)
             if (userProfile.value.autoTuneHome) {
                 refreshForYou()
+            }
+        }
+        viewModelScope.launch(crashGuard) {
+            // Keep the rolling 7-day window fresh for long-lived sessions.
+            while (true) {
+                delay(60L * 60L * 1000L)
+                weeklyWindowStart.value = System.currentTimeMillis() - WEEK_MS
             }
         }
     }
@@ -929,11 +955,15 @@ class GostViewModel(application: Application) : AndroidViewModel(application) {
         if (playlist.sourceUrl.isBlank() || _isSyncingPlaylist.value) return
         viewModelScope.launch(crashGuard) {
             _isSyncingPlaylist.value = true
-            repo.resyncSpotifyPlaylist(playlist, settings.value) { status ->
-                if (!status.isImporting) {
-                    _isSyncingPlaylist.value = false
-                    emitMessage(status.error ?: status.message)
+            try {
+                repo.resyncSpotifyPlaylist(playlist, settings.value) { status ->
+                    if (!status.isImporting) {
+                        emitMessage(status.error ?: status.message)
+                    }
                 }
+            } finally {
+                // Always clear the spinner, even if resync throws before a final status arrives.
+                _isSyncingPlaylist.value = false
             }
         }
     }
@@ -954,14 +984,15 @@ class GostViewModel(application: Application) : AndroidViewModel(application) {
 
     fun applyAlternateSource(oldTrack: Track, newTrack: Track) {
         viewModelScope.launch(crashGuard) {
-            _selectedPlaylist.value?.let { pl ->
-                repo.replaceTrackInPlaylist(pl.id, oldTrack.id, newTrack)
-            }
+            // Swap in every playlist that references the track, not just the one on screen.
+            val touched = repo.replaceTrackInAllPlaylists(oldTrack.id, newTrack)
             if (playback.value.currentTrack?.id == oldTrack.id) {
                 player.playSingle(newTrack)
             }
+            player.updateTrackInQueue(newTrack)
             closeSourceSwitcher()
-            emitMessage("Switched source to ${newTrack.source.label} (${newTrack.codec})")
+            val suffix = if (touched > 1) " ($touched playlists updated)" else ""
+            emitMessage("Switched source to ${newTrack.source.label} (${newTrack.codec})$suffix")
         }
     }
 
@@ -1409,9 +1440,24 @@ class GostViewModel(application: Application) : AndroidViewModel(application) {
         emitMessage("Profile updated")
     }
 
+    /**
+     * Persists a picked profile photo. The picker's `content://` URI only carries a temporary read
+     * grant, so it is copied into app storage first; an empty [uri] clears the avatar.
+     */
     fun updateProfileAvatar(uri: String) = viewModelScope.launch(crashGuard) {
-        repo.updateProfileAvatar(uri)
-        emitMessage(if (uri.isNotBlank()) "Profile photo updated" else "Profile photo cleared")
+        if (uri.isBlank()) {
+            repo.updateProfileAvatar("")
+            repo.clearProfileAvatarFiles()
+            emitMessage("Profile photo cleared")
+            return@launch
+        }
+        val durable = repo.importProfileAvatar(uri)
+        if (durable.isBlank()) {
+            emitMessage("Could not read that image — pick another photo")
+            return@launch
+        }
+        repo.updateProfileAvatar(durable)
+        emitMessage("Profile photo updated")
     }
 
     fun updateProfileBadge(index: Int) = viewModelScope.launch(crashGuard) {
@@ -1534,12 +1580,20 @@ class GostViewModel(application: Application) : AndroidViewModel(application) {
 
     fun resetProfile() = viewModelScope.launch(crashGuard) {
         repo.resetProfile()
+        repo.clearProfileAvatarFiles()
         emitMessage("Profile reset to defaults")
         delay(80L)
         if (userProfile.value.autoTuneHome) refreshForYou()
     }
 
-    fun emitMessage(msg: String) { _messages.tryEmit(msg) }
+    /**
+     * Queues a toast. The shared flow is buffered, so `tryEmit` never suspends; a failure only
+     * happens when >32 messages are queued with no collector attached (screen off / backgrounded),
+     * which used to be a silent drop.
+     */
+    fun emitMessage(msg: String) {
+        if (!_messages.tryEmit(msg)) Log.w(TAG, "Dropped UI message: $msg")
+    }
 
     override fun onCleared() {
         PlaybackRemote.clear()

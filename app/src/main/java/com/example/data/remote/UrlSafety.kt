@@ -126,10 +126,22 @@ object UrlSafety {
     fun isSafeHttpsUrl(raw: String): Boolean =
         raw.trim().let { it.startsWith("https://", ignoreCase = true) && !controlCharRegex.containsMatchIn(it) }
 
+    /**
+     * Accepted profile-picture locations: a remote image, a picked media document, or an
+     * `avatars/avatar_<timestamp>.jpg` copy inside the app's private files directory (see
+     * `MusicRepository.importProfileAvatar`, which exists because photo-picker URIs only carry a
+     * temporary read grant). The `file://` form is restricted to the avatar copy we wrote ourselves
+     * so an arbitrary path can never be smuggled into the preferences.
+     */
     fun isSafeAvatarUri(raw: String): Boolean {
         val t = raw.trim()
         if (t.isBlank() || controlCharRegex.containsMatchIn(t)) return false
-        return t.startsWith("content://", ignoreCase = true) || t.startsWith("https://", ignoreCase = true)
+        if (t.startsWith("content://", ignoreCase = true) || t.startsWith("https://", ignoreCase = true)) {
+            return true
+        }
+        if (!t.startsWith("file://", ignoreCase = true)) return false
+        // Only our own deterministic avatar filenames, and only from the avatars directory.
+        return Regex("""^file:///.*/avatars/avatar_\d+\.jpg$""", RegexOption.IGNORE_CASE).matches(t)
     }
 
     fun stripLineBreaks(value: String): String =

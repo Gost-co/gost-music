@@ -92,6 +92,7 @@ import com.example.R
 import com.example.data.model.ListeningStats
 import com.example.data.model.ProfilePresets
 import com.example.data.model.UserProfile
+import com.example.data.remote.UrlSafety
 import com.example.ui.components.GostBrandTopBar
 import com.example.ui.theme.AshRose
 import com.example.ui.theme.BloodContainer
@@ -217,10 +218,9 @@ fun ProfileScreen(
                                         .background(EmberContainerHigh),
                                     contentAlignment = Alignment.Center,
                                 ) {
-                                    val safeAvatar = profile.avatarUri.takeIf {
-                                        it.startsWith("content://", ignoreCase = true) ||
-                                            it.startsWith("https://", ignoreCase = true)
-                                    }
+                                    // Same rule as PreferencesRepository's write-side check, so a
+                                    // stored avatar is never rendered without being validated.
+                                    val safeAvatar = profile.avatarUri.takeIf { UrlSafety.isSafeAvatarUri(it) }
                                     if (safeAvatar != null) {
                                         AsyncImage(
                                             model = Uri.parse(safeAvatar),

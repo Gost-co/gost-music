@@ -4,6 +4,7 @@ import com.example.sync.SyncCommand
 import com.example.sync.SyncProtocol
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -70,6 +71,20 @@ class SyncProtocolTest {
         assertFalse(SyncProtocol.pairingMatches("123", "1234"))
         assertFalse(SyncProtocol.pairingMatches("1234", ""))
         assertFalse(SyncProtocol.pairingMatches("12345", "1234"))
+    }
+
+    @Test
+    fun pairingCodeIsExtractedOnlyFromAnExactVerb() {
+        assertEquals("1234", SyncProtocol.pairingCodeFrom("PAIR 1234"))
+        assertEquals("1234", SyncProtocol.pairingCodeFrom("pair 1234"))
+        assertEquals("1234", SyncProtocol.pairingCodeFrom("pair\t1234"))
+        assertEquals("1234", SyncProtocol.pairingCodeFrom("  PAIR  1234  "))
+        // A prefix match sent "PAIRING" (and anything else starting with PAIR) to the comparator
+        // as a failed guess instead of rejecting the frame as malformed.
+        assertNull(SyncProtocol.pairingCodeFrom("PAIRING"))
+        assertNull(SyncProtocol.pairingCodeFrom("PAIRS 1234"))
+        assertNull(SyncProtocol.pairingCodeFrom("PAIR"))
+        assertNull(SyncProtocol.pairingCodeFrom("PAIR    "))
     }
 
     @Test
