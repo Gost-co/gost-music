@@ -8,6 +8,62 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 Nothing yet.
 
+## [1.1.1] - 2027-01-02
+
+Stability release. Everything below is a bug fix or a size/CPU win — no new screens, no
+behaviour removals.
+
+### Fixed: background failures could kill the process
+- Every `viewModelScope` coroutine (75 launches) ran without a `CoroutineExceptionHandler`, so a
+  throw from a provider, a DataStore write or the Room database reached the thread's default
+  uncaught-exception handler and crashed the app. All of them now go through `crashGuard`, which
+  logs and shows a single-line message instead of taking the process down.
+- `AudioEngineController`'s fade / progress / sleep-timer scope had the same gap while driving
+  `MediaPlayer`; a failure there now reports a playback error rather than dying mid-track.
+
+### Fixed: player and queue
+- `removeFromQueue()` stopped updating the audio engine, so the removed track kept streaming while
+  `queueIndex` pointed at a different song. Removing the playing track now advances to the next
+  one, keeps the play/pause state, and stops cleanly when the queue empties.
+
+### Fixed: LAN sync (Connect to PC / Listen together)
+- `broadcast()` did blocking socket writes from a main-dispatcher coroutine every 1.5 s, so a
+  stalled desktop client could freeze the UI. It runs on `Dispatchers.IO` and returns immediately
+  when nothing is connected.
+- Remote commands drove the player straight from an IO reader thread; they are dispatched onto the
+  ViewModel's main scope.
+- A state broadcast and a request/response reply could interleave bytes on the same socket and
+  corrupt the JSON frame — both now serialize under a per-socket lock.
+- Client sockets had no read timeout, leaking a thread and a socket for every silent client; they
+  now time out after 120 s with `TCP_NODELAY`.
+- The 4-digit pairing code accepted unlimited guesses. Five wrong codes drop the connection, twenty
+  wrong codes rotate the code, and comparison is constant-time.
+
+### Fixed: spinners that never stopped
+- Home feed, search, source switcher and lyrics lookups set their loading flag before an unguarded
+  suspend call, so any provider exception left a spinner turning forever. All four are guarded.
+- Snackbar messages were collected sequentially, so a burst appeared seconds apart and blocked each
+  other; each message now shows from its own coroutine.
+
+### Fixed: data correctness
+- Android's `org.json` turns a JSON `null` into the string `"null"`, so iTunes singles, artwork and
+  artist fields could show the literal text "null". Null tokens are normalized before parsing.
+- Lyrics were prefetched on *every* track change (`loadedForTrackId != track.id` is true for each new
+  song, which made the guard useless). They are fetched only while the lyrics panel is open, and
+  opening the panel still triggers the fetch.
+- `automixEnabled` was persisted, copied into `PlaybackState` and never read. Automix now guarantees
+  a 2 s blend even with the crossfade slider at zero.
+
+### Changed
+- Dropped `retrofit`, `converter-moshi`, `moshi-kotlin` and `logging-interceptor` (plus their KSP
+  step and catalog entries): nothing imported them, and the Dependabot bumps had left retrofit 3.0.0
+  paired with a 2.x converter while forcing okhttp 5 onto code written for 4.10. OkHttp and Room's
+  KSP stay. Smaller APK, no mismatched library pair.
+
+### Known, deliberately unchanged
+- `skipSilenceEnabled` and `gaplessEnabled` are still decorative: `MediaPlayer` cannot trim silence
+  or do true gapless playback, and the native DSP path is deferred.
+
 ## [1.1.0] - 2027-01-01
 
 BitChord-style shell: on-device Radio and mood mixes, LAN listen-together sync, a rich

@@ -4,7 +4,9 @@
   const FALLBACK_RELEASES_URL = `https://github.com/${REPO}/releases`;
   // Mirrors the asset the markup points at; keeps every Download button working when the
   // GitHub API is rate-limited, offline, or blocked.
-  const FALLBACK_APK_URL = `https://github.com/${REPO}/releases/download/v1.1.0/gost-music-debug.apk`;
+  // releases/latest/download/... always resolves to the newest asset, so this never needs a bump
+  // (rename it here if a release ever publishes a differently named APK).
+  const FALLBACK_APK_URL = `https://github.com/${REPO}/releases/latest/download/gost-music-debug.apk`;
 
   const $ = (id) => document.getElementById(id);
 
