@@ -85,6 +85,8 @@ import com.example.data.model.AudioSource
 import com.example.data.model.Track
 import com.example.player.PlaybackState
 import com.example.ui.adaptive.LocalPerformanceProfile
+import com.example.ui.haptics.Haptic
+import com.example.ui.haptics.rememberHaptics
 import com.example.ui.theme.GhostAccentContainer
 import com.example.ui.theme.GhostAccent
 import com.example.ui.theme.GhostAccentGlow
@@ -500,6 +502,20 @@ fun TrackRow(
     }
 }
 
+/**
+ * The floating mini player: the current track, its transport, and how far
+ * through it is.
+ *
+ * Ported from BitChord's mini player, which floats as a pill directly above
+ * the tab bar and carries the same shape as it — the two are one family, so
+ * the pill's radius is half its height rather than a fixed corner.
+ *
+ * The progress is a liquid level rising inside the pill rather than a line
+ * along its bottom edge. A pill has no flat bottom for a line to sit on: the
+ * edge curves away to nothing, so a line there would be clipped to a sliver
+ * that grew from the middle. Filling the pill from the bottom reads as
+ * progress and as liquid at the same time, which is the app's own language.
+ */
 @Composable
 fun FloatingMiniPlayer(
     playback: PlaybackState,
@@ -515,11 +531,12 @@ fun FloatingMiniPlayer(
     val track = playback.currentTrack ?: return
     // BitChord / Apple Music-style Liquid Glass floating mini-player with swipe skip
     var dragOffsetX by remember { mutableFloatStateOf(0f) }
-    val miniShape = remember { RoundedCornerShape(24.dp) }
+    val miniShape = remember { RoundedCornerShape(percent = 50) }
     val playChipShape = remember { androidx.compose.foundation.shape.CircleShape }
     val playChipBg = remember {
         Brush.linearGradient(listOf(GhostAccentGlow.copy(alpha = 0.90f), GhostAccent.copy(alpha = 0.92f)))
     }
+    val haptics = rememberHaptics()
 
     LiquidGlassSurface(
         modifier = modifier
@@ -529,8 +546,13 @@ fun FloatingMiniPlayer(
             .pointerInput(track.id) {
                 detectHorizontalDragGestures(
                     onDragEnd = {
-                        if (dragOffsetX < -90f) onNext()
-                        else if (dragOffsetX > 90f) onPrevious()
+                        if (dragOffsetX < -90f) {
+                            haptics.play(Haptic.SkipNext)
+                            onNext()
+                        } else if (dragOffsetX > 90f) {
+                            haptics.play(Haptic.SkipPrevious)
+                            onPrevious()
+                        }
                         dragOffsetX = 0f
                     },
                     onDragCancel = { dragOffsetX = 0f },
@@ -547,88 +569,108 @@ fun FloatingMiniPlayer(
         secondaryGlow = GhostAccentAlt,
         elevation = 16.dp,
     ) {
-        Column {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 10.dp, end = 6.dp, top = 8.dp, bottom = 7.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                TrackArtwork(artworkUrl = track.artworkUrl, title = track.title, size = 44.dp, cornerRadius = 12.dp)
-                Spacer(Modifier.width(11.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = track.title,
-                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                        color = GhostText,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        text = "${track.artist} • ${track.source.badge}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                IconButton(onClick = onToggleLike, modifier = Modifier.testTag("mini_like_button")) {
-                    Icon(
-                        imageVector = if (isLiked) Icons.Rounded.Favorite else Icons.Outlined.FavoriteBorder,
-                        contentDescription = stringResource(R.string.cd_favorite),
-                        tint = if (isLiked) GhostAccentGlow else MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(20.dp),
-                    )
-                }
-                IconButton(onClick = onTogglePlayPause, modifier = Modifier.testTag("mini_play_pause_button")) {
-                    Box(
-                        modifier = Modifier
-                            .size(36.dp)
-                            .clip(playChipShape)
-                            .background(playChipBg)
-                            .border(0.75.dp, Color.White.copy(alpha = 0.28f), playChipShape),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        if (playback.isBuffering) {
-                            CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = GhostText)
-                        } else {
-                            Icon(
-                                imageVector = if (playback.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                                contentDescription = stringResource(if (playback.isPlaying) R.string.cd_pause else R.string.cd_play),
-                                tint = GhostText,
-                                modifier = Modifier.size(22.dp),
-                            )
-                        }
+        // The liquid level, drawn behind the row so the glass above it still
+        // shows through.
+        MiniPlayerLiquidLevel(
+            positionMsFlow = positionMsFlow,
+            durationMs = playback.durationMs,
+            modifier = Modifier.matchParentSize(),
+        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                // A pill's ends are semicircles, so the edge nearest the
+                // artwork is not the one beside it but the one curving away
+                // above and below it. 12dp keeps the artwork clear of that
+                // curve rather than jammed into it.
+                .padding(start = 12.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            TrackArtwork(artworkUrl = track.artworkUrl, title = track.title, size = 44.dp, cornerRadius = 12.dp)
+            Spacer(Modifier.width(11.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = track.title,
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                    color = GhostText,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = "${track.artist} • ${track.source.badge}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            IconButton(onClick = onToggleLike, modifier = Modifier.testTag("mini_like_button")) {
+                Icon(
+                    imageVector = if (isLiked) Icons.Rounded.Favorite else Icons.Outlined.FavoriteBorder,
+                    contentDescription = stringResource(R.string.cd_favorite),
+                    tint = if (isLiked) GhostAccentGlow else MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+            IconButton(onClick = onTogglePlayPause, modifier = Modifier.testTag("mini_play_pause_button")) {
+                Box(
+                    modifier = Modifier
+                        .size(36.dp)
+                        .clip(playChipShape)
+                        .background(playChipBg)
+                        .border(0.75.dp, Color.White.copy(alpha = 0.28f), playChipShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (playback.isBuffering) {
+                        CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = GhostText)
+                    } else {
+                        Icon(
+                            imageVector = if (playback.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                            contentDescription = stringResource(if (playback.isPlaying) R.string.cd_pause else R.string.cd_play),
+                            tint = GhostText,
+                            modifier = Modifier.size(22.dp),
+                        )
                     }
                 }
-                IconButton(onClick = onNext, modifier = Modifier.testTag("mini_next_button")) {
-                    Icon(Icons.Rounded.SkipNext, stringResource(R.string.cd_next), tint = GhostText, modifier = Modifier.size(23.dp))
-                }
             }
-            // Isolated draw-phase liquid progress beam: 120fps smooth, zero parent recomposition!
-            MiniPlayerProgressBar(positionMsFlow = positionMsFlow, durationMs = playback.durationMs)
+            IconButton(onClick = onNext, modifier = Modifier.testTag("mini_next_button")) {
+                Icon(Icons.Rounded.SkipNext, stringResource(R.string.cd_next), tint = GhostText, modifier = Modifier.size(23.dp))
+            }
         }
     }
 }
 
+/**
+ * The level the track has reached, drawn as liquid filling the pill.
+ *
+ * Read in the draw phase, never in composition: the position changes many
+ * times a second, and reading it during composition would recompose the
+ * whole mini player on every tick. Held as a plain State so the read happens
+ * only when the canvas is asked to draw.
+ */
 @Composable
-private fun MiniPlayerProgressBar(
+private fun MiniPlayerLiquidLevel(
     positionMsFlow: StateFlow<Long>,
     durationMs: Long,
+    modifier: Modifier = Modifier,
 ) {
-    // Hold State<Long> without delegation so reading .value strictly inside Canvas skips recomposition completely!
+    // Held without delegation so reading .value strictly inside the draw
+    // lambda skips recomposition completely.
     val positionState = positionMsFlow.collectAsStateWithLifecycle()
-    val brush = remember { Brush.horizontalGradient(listOf(GhostAccent, GhostAccentAlt)) }
-    val trackColor = remember { GhostHairline.copy(alpha = 0.6f) }
-    Canvas(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(2.5.dp),
-    ) {
-        drawRect(color = trackColor, size = size)
-        if (durationMs > 0L) {
-            val fraction = (positionState.value.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f)
-            drawRect(brush = brush, size = Size(size.width * fraction, size.height))
-        }
+    val brush = remember {
+        Brush.verticalGradient(
+            colors = listOf(GhostAccentAlt.copy(alpha = 0.30f), GhostAccent.copy(alpha = 0.16f)),
+        )
+    }
+    Canvas(modifier = modifier) {
+        if (durationMs <= 0L) return@Canvas
+        val fraction = (positionState.value.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f)
+        if (fraction <= 0f) return@Canvas
+        val level = size.height * fraction
+        drawRect(
+            brush = brush,
+            topLeft = Offset(0f, size.height - level),
+            size = Size(size.width, level),
+        )
     }
 }
