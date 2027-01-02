@@ -114,7 +114,7 @@
             "name": "Is Gost Music free, open source, and ad-free?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Yes. Gost Music is MIT-licensed freeware with zero ads, zero subscriptions, and zero analytics trackers. Source code and APK releases are published publicly on GitHub."
+              "text": "Yes. Gost Music the app is MIT-licensed freeware with zero ads, zero subscriptions and zero analytics \u2014 it phones home to nobody. This landing page reads public numbers from the GitHub API, and only records a visit if you tap \"count this visit\". Source code and APK releases are published publicly on GitHub."
             }
           },
           {
@@ -249,9 +249,27 @@
               <div class="live-downloads-text">
                 <strong id="live-visit-count">—</strong>
                 <span id="live-visit-label">Visitors counted on this site</span>
+                <button type="button" class="live-consent-btn" id="visit-count-btn" hidden>count this visit</button>
               </div>
-              <span class="live-downloads-meta" id="live-visit-meta">live</span>
+              <span class="live-downloads-meta" id="live-visit-meta">loading…</span>
             </div>
+            <div class="live-downloads glass" id="live-stars">
+              <span class="live-dot live-dot-steel" aria-hidden="true"></span>
+              <div class="live-downloads-text">
+                <strong id="live-star-count">—</strong>
+                <span id="live-star-note">stars on GitHub</span>
+              </div>
+              <span class="live-downloads-meta">repo</span>
+            </div>
+            <div class="live-downloads glass" id="live-forks">
+              <span class="live-dot live-dot-steel" aria-hidden="true"></span>
+              <div class="live-downloads-text">
+                <strong id="live-fork-count">—</strong>
+                <span id="live-fork-note">forks, MIT-licensed</span>
+              </div>
+              <span class="live-downloads-meta">repo</span>
+            </div>
+            <p class="live-status-line" id="live-status-line" data-state="loading">Reading GitHub…</p>
           </div>
           <div class="hero-meta">
             <span><strong class="meta-version" id="hero-version">v1.1.1</strong></span>
@@ -733,8 +751,41 @@
               </article>
               <article class="stat-card glass">
                 <span class="stat-label">Automated tests</span>
-                <strong class="stat-value">33</strong>
+                <!-- Keep in sync with the source: android-ci.yml counts @Test annotations and fails
+                     if this number drifts, because a hand-maintained count here was quietly wrong
+                     (it said 33 while the suite had 45). -->
+                <strong class="stat-value" id="stat-tests">45</strong>
                 <span class="stat-note">unit + Robolectric, run in CI</span>
+              </article>
+              <article class="stat-card glass">
+                <span class="stat-label">Newest release pulls</span>
+                <strong class="stat-value" id="stat-latest-downloads">&mdash;</strong>
+                <span class="stat-note">this version's own APK asset</span>
+              </article>
+              <article class="stat-card glass">
+                <span class="stat-label">Published</span>
+                <strong class="stat-value" id="stat-published">&mdash;</strong>
+                <span class="stat-note">release date from GitHub</span>
+              </article>
+              <article class="stat-card glass">
+                <span class="stat-label">APKs available</span>
+                <strong class="stat-value" id="stat-total-size">&mdash;</strong>
+                <span class="stat-note">combined size of every asset</span>
+              </article>
+              <article class="stat-card glass">
+                <span class="stat-label">GitHub stars</span>
+                <strong class="stat-value" id="stat-stars">&mdash;</strong>
+                <span class="stat-note">live from the repository API</span>
+              </article>
+              <article class="stat-card glass">
+                <span class="stat-label">Forks</span>
+                <strong class="stat-value" id="stat-forks">&mdash;</strong>
+                <span class="stat-note">build it yourself with Gradle</span>
+              </article>
+              <article class="stat-card glass">
+                <span class="stat-label">Open work</span>
+                <strong class="stat-value" id="stat-issues">&mdash;</strong>
+                <span class="stat-note" id="stat-issues-note">issues and pull requests open</span>
               </article>
             </div>
 
@@ -1176,7 +1227,7 @@
               <span class="faq-plus" aria-hidden="true">+</span>
             </summary>
             <div class="faq-body">
-              Yes. Gost Music is MIT-licensed freeware with zero ads, zero subscriptions, and zero analytics trackers. You can inspect every line of Kotlin code on GitHub or build it yourself with Gradle.
+              Yes. The app itself is MIT-licensed freeware with zero ads, zero subscriptions and zero analytics — it phones home to nobody, and every line of Kotlin is on GitHub or buildable with Gradle. This landing page does make two network calls so the live counters can be real: one to <code>api.github.com</code> for the public release/repository numbers, and one to the visitor-counter host only after you tap “count this visit”. Nothing identifies you, and no cookie is set.
             </div>
           </details>
 
@@ -1295,6 +1346,6 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="app.js" defer></script>
+  <script src="app.js?v=2027-01-02a" defer></script>
 </body>
 </html>

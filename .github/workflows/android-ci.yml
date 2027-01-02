@@ -50,6 +50,26 @@ jobs:
           ./gradlew :app:testDebugUnitTest --stacktrace 2>&1 | tee /tmp/gradle-test.log
         continue-on-error: false
 
+      - name: Check landing-page counters against the source
+        run: |
+          # The landing page hand-copied its "Automated tests" figure and drifted (it said 33 while
+          # the suite had 45). A stale number next to the live counters makes all of them look broken,
+          # so the count is derived from the source here and the step fails when they disagree.
+          TESTS=$(grep -rh "@Test" app/src/test/java --include=*.kt | wc -l | tr -d ' ')
+          SHOWN=$(sed -n 's/.*id="stat-tests">\([0-9][0-9]*\)<.*/\1/p' docs/index.html)
+          echo "source @Test=$TESTS landing page=$SHOWN"
+          if [ -z "$SHOWN" ]; then
+            echo "::error::docs/index.html no longer has a numeric id=\"stat-tests\" value"
+            exit 1
+          fi
+          if [ "$TESTS" != "$SHOWN" ]; then
+            echo "::error::Landing page advertises $SHOWN automated tests but the source has $TESTS. Update docs/index.html."
+            exit 1
+          fi
+
+      - name: Check landing page element ids
+        run: node tools/site-live-check.mjs
+
       - name: Report compile errors as annotations
         if: failure()
         run: |
