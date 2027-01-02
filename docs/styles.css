@@ -1983,7 +1983,7 @@ button {
 }
 
 .live-dot-rust {
-  background: var(--rust, #c85a32);
+  background: var(--rust);
   box-shadow: 0 0 0 0 rgba(200, 90, 50, 0.55);
   animation-name: live-pulse-rust;
 }
@@ -2010,7 +2010,7 @@ button {
   width: 9px;
   height: 9px;
   border-radius: 50%;
-  background: var(--crimson, #e5193b);
+  background: var(--blood);
   box-shadow: 0 0 0 0 rgba(229, 25, 59, 0.55);
   animation: live-pulse 2.2s ease-out infinite;
   flex: 0 0 auto;
@@ -2107,7 +2107,7 @@ button {
   width: 7px;
   height: 7px;
   border-radius: 2px;
-  background: linear-gradient(135deg, #e5193b, #c85a32);
+  background: var(--accent-grad);
 }
 
 .contact-email {
@@ -3040,4 +3040,59 @@ button.btn:focus-visible {
   stroke: var(--blood);
   stroke-width: 2.5;
   transition: stroke 0.3s ease, fill 0.3s ease;
+}
+
+/* ==========================================================================
+   Theme-completeness pass
+   Rules written before UI v2 baked a few crimson values in, so they ignored the
+   theme switch. Everything below re-points them at the palette tokens.
+   ========================================================================== */
+
+:root[data-theme="violet"] {
+  --glass-bg-hover: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.1) 0%,
+    rgba(255, 255, 255, 0.04) 55%,
+    rgba(124, 92, 255, 0.09) 100%
+  );
+}
+
+/* The live pills used a var that does not exist (--crimson), so they stayed crimson
+   in every theme, and their border/background were hard-coded. */
+.live-downloads {
+  border-color: rgba(var(--accent-rgb), 0.3);
+  background: linear-gradient(135deg, rgba(var(--accent-rgb), 0.14), rgba(33, 184, 174, 0.1));
+}
+
+.live-dot {
+  background: var(--blood);
+}
+
+.live-dot-rust {
+  background: var(--rust);
+}
+
+@keyframes live-pulse {
+  0% { box-shadow: 0 0 0 0 rgba(var(--accent-rgb), 0.55); }
+  70% { box-shadow: 0 0 0 9px rgba(var(--accent-rgb), 0); }
+  100% { box-shadow: 0 0 0 0 rgba(var(--accent-rgb), 0); }
+}
+
+@keyframes live-pulse-rust {
+  0% { box-shadow: 0 0 0 0 rgba(33, 184, 174, 0.5); }
+  70% { box-shadow: 0 0 0 9px rgba(33, 184, 174, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(33, 184, 174, 0); }
+}
+
+/* About list bullets were a fixed crimson-to-rust chip. */
+.about-list li::before {
+  background: var(--accent-grad);
+}
+
+/* The hero preview's play button carried its own crimson gradient. */
+.transport-play {
+  background: var(--accent-grad);
+  box-shadow:
+    0 12px 26px -6px rgba(var(--accent-rgb), 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35);
 }
