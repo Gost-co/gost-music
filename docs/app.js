@@ -1263,19 +1263,19 @@
   // Two complete palettes live in CSS behind <html data-theme>. The choice is stored so the
   // next visit opens in the same look, and it never blocks first paint (the attribute is
   // already in the HTML markup).
-  const THEME_KEY = "gost-theme";
+  const THEME_KEY = "ghost-theme";
   const THEMES = {
-    violet: { label: "Aurora", metaColor: "#05050b" },
+    ghost: { label: "Ghost", metaColor: "#000000" },
     rust: { label: "Ember", metaColor: "#080607" },
   };
 
   function currentTheme() {
     const attr = document.documentElement.getAttribute("data-theme");
-    return attr === "rust" ? "rust" : "violet";
+    return attr === "rust" ? "rust" : "ghost";
   }
 
   function applyTheme(theme, announce) {
-    const next = THEMES[theme] ? theme : "violet";
+    const next = THEMES[theme] ? theme : "ghost";
     document.documentElement.setAttribute("data-theme", next);
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute("content", THEMES[next].metaColor);
@@ -1298,14 +1298,14 @@
     } catch {
       stored = null;
     }
-    if (stored === "rust" || stored === "violet") {
+    if (stored === "rust" || stored === "ghost") {
       document.documentElement.setAttribute("data-theme", stored);
     }
     applyTheme(currentTheme(), false);
 
     document.querySelectorAll(".theme-toggle").forEach((button) => {
       button.addEventListener("click", () => {
-        applyTheme(currentTheme() === "rust" ? "violet" : "rust", true);
+        applyTheme(currentTheme() === "rust" ? "ghost" : "rust", true);
       });
     });
   }

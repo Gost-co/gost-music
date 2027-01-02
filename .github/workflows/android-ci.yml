@@ -55,9 +55,21 @@ jobs:
         run: |
           # Kotlin/Javac errors only exist in the (unreadable) job log, so surface the first
           # few as workflow annotations — they are readable through the checks API.
-          LC_ALL=C grep -a -m 12 -E "^(e: |w: .*\.kt:.*error)|error: |FAILURE:|What went wrong" /tmp/gradle-test.log | sed -e 's/\/home\/runner\/work\/gost-music\/gost-music\///' -e 's|file://||' | while IFS= read -r line; do
+          # Gradle prints the detail of a failure as indented "* ..." and "> ..." lines
+          # under "* What went wrong:", so those are matched too; without them the
+          # annotation only ever says that something went wrong.
+          LC_ALL=C grep -a -m 30 -E "^(e: |w: .*\.kt:.*error|error: |FAILURE:|What went wrong|\* |> )" /tmp/gradle-test.log | sed -e 's/\/home\/runner\/work\/gost-music\/gost-music\///' -e 's|file://||' | while IFS= read -r line; do
             echo "::error::$line"
           done
+
+      - name: Upload the build log on failure
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: gradle-log
+          path: /tmp/gradle-test.log
+          if-no-files-found: ignore
+          retention-days: 7
 
       - name: Build Debug APK
         run: ./gradlew :app:assembleDebug --stacktrace
