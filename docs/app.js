@@ -2,6 +2,9 @@
   const REPO = "Gost-co/gost-music";
   const RELEASES_API = `https://api.github.com/repos/${REPO}/releases?per_page=10`;
   const FALLBACK_RELEASES_URL = `https://github.com/${REPO}/releases`;
+  // Mirrors the asset the markup points at; keeps every Download button working when the
+  // GitHub API is rate-limited, offline, or blocked.
+  const FALLBACK_APK_URL = `https://github.com/${REPO}/releases/download/v1.1.0/gost-music-debug.apk`;
 
   const $ = (id) => document.getElementById(id);
 
@@ -25,6 +28,46 @@
     const d = new Date(iso);
     if (Number.isNaN(d.getTime())) return "—";
     return d.toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" });
+  }
+
+  // Every Download CTA is a plain <a download> aimed straight at the APK asset. GitHub serves
+  // release assets with Content-Disposition: attachment, so the browser saves the file instead of
+  // opening the release page; `download` + a removed target keep it from opening a tab first.
+  function applyApkTargets(apk, fallbackUrl) {
+    const url = apk ? apk.browser_download_url : fallbackUrl || FALLBACK_APK_URL;
+    document.querySelectorAll("[data-apk-download]").forEach((link) => {
+      link.setAttribute("href", url);
+      link.removeAttribute("target");
+      if (apk) {
+        link.setAttribute("download", apk.name || "");
+        link.setAttribute("title", `${apk.name} · ${formatBytes(apk.size)}`);
+      } else {
+        // No APK asset on the latest release: send people to the release page instead of a 404.
+        link.removeAttribute("download");
+        link.setAttribute("title", "Open the GitHub releases page");
+      }
+    });
+  }
+
+  function setupDirectDownload() {
+    document.querySelectorAll("[data-apk-download]").forEach((link) => {
+      link.addEventListener("click", (event) => {
+        // Modified clicks and middle-clicks stay native.
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        const href = link.getAttribute("href") || "";
+        if (!/\.apk(\?|$)/i.test(href)) return; // release-page fallback: let it navigate
+        showToast(`Downloading ${link.getAttribute("download") || "Gost Music APK"}…`);
+        const label = link.querySelector("span");
+        if (!label || label.dataset.busy === "1") return;
+        const original = label.textContent;
+        label.dataset.busy = "1";
+        label.textContent = "Starting download…";
+        setTimeout(() => {
+          label.textContent = original;
+          delete label.dataset.busy;
+        }, 3200);
+      });
+    });
   }
 
   function stripMarkdownSummary(body) {
@@ -318,21 +361,15 @@
 
       if (apk) {
         $("spec-size").textContent = formatBytes(apk.size);
-        $("dl-apk-btn").href = apk.browser_download_url;
         $("dl-apk-label").textContent = "Direct download APK";
-        // The file name lives in the tooltip / specs row instead of shouting "debug" in the CTA.
-        $("dl-apk-btn").setAttribute("title", `${apk.name} · ${formatBytes(apk.size)}`);
         const signingEl = $("spec-signing");
         if (signingEl) {
           signingEl.textContent = /debug/i.test(apk.name) ? "Test-signed · sideload" : "Release-signed";
         }
-        $("hero-download-btn").href = apk.browser_download_url;
-        $("hero-download-btn").setAttribute("target", "_blank");
-        $("hero-download-btn").setAttribute("rel", "noopener noreferrer");
-        $("cta-download-btn").href = apk.browser_download_url;
         $("cta-download-btn").textContent = `Download ${tag} APK`;
+        applyApkTargets(apk);
       } else {
-        $("dl-apk-btn").href = latest.html_url || FALLBACK_RELEASES_URL;
+        applyApkTargets(null, latest.html_url || FALLBACK_RELEASES_URL);
       }
 
       if (latest.html_url) {
@@ -353,9 +390,12 @@
       }
       const versionDl = $("version-dl-latest");
       if (versionDl) {
-        versionDl.href = apk ? apk.browser_download_url : latest.html_url || FALLBACK_RELEASES_URL;
         versionDl.textContent = "Download APK";
-        if (apk) versionDl.setAttribute("title", `${apk.name} · ${formatBytes(apk.size)}`);
+        if (apk) {
+          versionDl.setAttribute("href", apk.browser_download_url);
+          versionDl.setAttribute("download", apk.name || "");
+          versionDl.setAttribute("title", `${apk.name} · ${formatBytes(apk.size)}`);
+        }
       }
 
       const summary = stripMarkdownSummary(latest.body);
@@ -1199,6 +1239,7 @@
   }
 
   setupThemeSwitch();
+  setupDirectDownload();
   setupScrollChrome();
   setupSectionHighlighting();
   setupInstallButton();
