@@ -48,7 +48,7 @@ class LanSyncControllerTest {
         scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         commands.clear()
         commandLatch = CountDownLatch(1)
-        controller = LanSyncController(scope, bindAddresses = { LOOPBACK }).apply {
+        controller = LanSyncController(scope, bindAddresses = { listOf(LOOPBACK) }).apply {
             stateSnapshotProvider = { snapshot }
             commandHandler = { command ->
                 commands.add(command)
@@ -77,7 +77,9 @@ class LanSyncControllerTest {
             out.flush()
         }
 
-        override fun close() = runCatching { socket.close() }
+        override fun close() {
+            runCatching { socket.close() }
+        }
     }
 
     private fun connect(): Line {
