@@ -145,6 +145,8 @@
     }
     const metaEl = $("live-visit-meta");
     if (metaEl) metaEl.textContent = "live";
+    METRICS.visits = total;
+    if (METRICS.ready) renderMetrics();
   }
 
   async function loadVisits() {
@@ -285,6 +287,7 @@
         if (statusEl) statusEl.textContent = "Build Ready on GitHub Actions";
         const historyCountEl = $("history-count");
         if (historyCountEl) historyCountEl.textContent = "No tagged releases yet";
+        setMetricsState("empty");
         return;
       }
 
@@ -298,6 +301,12 @@
       }, 0);
       const publishedReleases = releases.filter((r) => !r.draft);
       renderDownloadCounter(totalDownloads, publishedReleases.length);
+
+      METRICS.byRelease = buildReleaseBreakdown(publishedReleases);
+      METRICS.totalDownloads = totalDownloads;
+      METRICS.latestSize = apk ? apk.size || 0 : 0;
+      METRICS.ready = true;
+      renderMetrics();
 
       $("hero-version").textContent = tag;
       $("hero-download-label").textContent = `Download APK · ${tag}`;
@@ -367,8 +376,327 @@
         copyBtn.dataset.url = shaAsset.browser_download_url;
       }
     } catch {
-      // Keep graceful static fallback silently if offline or rate-limited
+      // Keep graceful static fallback silently if offline or rate-limited, but never draw
+      // chart series that were not actually read from a source.
+      if (!METRICS.ready) setMetricsState("offline");
     }
+  }
+
+
+  // ---------------------------------------------------------------- Live metrics (charts)
+  // Untitled-UI-style chart geometry (concentric rings + meters + bars + sparkline) rebuilt as
+  // hand-written SVG so the page stays a static GitHub Pages deploy with no React/Tailwind step.
+  // Every series is derived from the GitHub release API and the visit counter above: no seeded
+  // baselines, no smoothing, no invented numbers. If a source fails the card reports that instead.
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  const METRICS = {
+    byRelease: [],
+    totalDownloads: 0,
+    latestSize: 0,
+    visits: 0,
+    ready: false,
+  };
+  const RING_COLORS = ["#e5193b", "#c85a32", "#d99559", "#b8a3a6"];
+  const RING_RADIUS = { outer: 100, middle: 76, inner: 54 };
+  const RING_STROKE = { outer: 11, middle: 9, inner: 8 };
+
+  function setMetricsState(state) {
+    const section = $("metrics");
+    if (section) section.dataset.metricsState = state;
+    const pill = $("metrics-sync");
+    if (!pill) return;
+    if (state === "ready") pill.textContent = "live";
+    else if (state === "offline") pill.textContent = "offline";
+    else pill.textContent = "loading";
+  }
+
+  function apkDownloads(release) {
+    const assets = Array.isArray(release && release.assets) ? release.assets : [];
+    const apks = assets.filter((a) => /\.apk$/i.test(a.name));
+    return {
+      count: apks.reduce((sum, a) => sum + (a.download_count || 0), 0),
+      size: apks.reduce((sum, a) => sum + (a.size || 0), 0),
+    };
+  }
+
+  function buildReleaseBreakdown(releases) {
+    return (releases || [])
+      .filter((r) => r && !r.draft)
+      .map((r) => {
+        const { count, size } = apkDownloads(r);
+        return {
+          tag: r.tag_name || "untagged",
+          count,
+          size,
+          date: r.published_at || "",
+          url: r.html_url || "",
+        };
+      })
+      .sort((a, b) => (Date.parse(a.date) || 0) - (Date.parse(b.date) || 0));
+  }
+
+  function ringCircle(radius, stroke, className) {
+    const circle = document.createElementNS(SVG_NS, "circle");
+    circle.setAttribute("cx", "120");
+    circle.setAttribute("cy", "120");
+    circle.setAttribute("r", String(radius));
+    circle.setAttribute("stroke-width", String(stroke));
+    if (className) circle.setAttribute("class", className);
+    return circle;
+  }
+
+  function paintArc(circle, circumference, length, offset) {
+    // Draw-in: start collapsed, grow to the real value on the next frame.
+    circle.setAttribute("stroke-dasharray", `0 ${circumference}`);
+    circle.setAttribute("stroke-dashoffset", String(offset));
+    requestAnimationFrame(() => {
+      circle.setAttribute("stroke-dasharray", `${Math.max(0, length)} ${circumference}`);
+    });
+  }
+
+  function renderRingChart() {
+    const series = $("ring-series");
+    if (!series) return;
+    series.innerHTML = "";
+
+    const list = METRICS.byRelease;
+    const total = METRICS.totalDownloads;
+    const newest = list[list.length - 1] || null;
+    const newestShare = total > 0 && newest ? (newest.count / total) * 100 : 0;
+    const conversion = METRICS.visits > 0 ? (total / METRICS.visits) * 100 : null;
+
+    // Outer ring: one segment per release, proportional to its real download count.
+    const outerC = 2 * Math.PI * RING_RADIUS.outer;
+    let cursor = 0;
+    if (list.length && total > 0) {
+      list.forEach((item, i) => {
+        const frac = total > 0 ? item.count / total : 0;
+        const gap = list.length > 1 ? 3 : 0;
+        const len = Math.max(0, frac * outerC - gap);
+        const circle = ringCircle(RING_RADIUS.outer, RING_STROKE.outer);
+        circle.setAttribute("stroke", RING_COLORS[i % RING_COLORS.length]);
+        paintArc(circle, outerC, len, -cursor);
+        series.appendChild(circle);
+        cursor += frac * outerC;
+      });
+    }
+
+    // Middle ring: downloads per visitor (0-100% of the ring, capped so it stays readable).
+    const middleC = 2 * Math.PI * RING_RADIUS.middle;
+    if (conversion !== null) {
+      const ratio = Math.min(1, Math.max(0, conversion / 100));
+      const circle = ringCircle(RING_RADIUS.middle, RING_STROKE.middle, "ring-arc");
+      circle.setAttribute("stroke", "#c85a32");
+      paintArc(circle, middleC, ratio * middleC, 0);
+      series.appendChild(circle);
+    }
+
+    // Inner ring: share of all downloads that the newest release accounts for.
+    const innerC = 2 * Math.PI * RING_RADIUS.inner;
+    if (newestShare > 0) {
+      const circle = ringCircle(RING_RADIUS.inner, RING_STROKE.inner, "ring-arc");
+      circle.setAttribute("stroke", "#d99559");
+      paintArc(circle, innerC, (newestShare / 100) * innerC, 0);
+      series.appendChild(circle);
+    }
+
+    const centerValue = $("ring-center-value");
+    if (centerValue) centerValue.textContent = total > 0 ? formatCount(total) : "\u2014";
+    const centerLabel = $("ring-center-label");
+    if (centerLabel) centerLabel.textContent = total > 0 ? "APK downloads" : "no downloads yet";
+    const sub = $("ring-sub");
+    if (sub) {
+      sub.textContent = list.length
+        ? `${list.length} release${list.length === 1 ? "" : "s"} \u00b7 newest ${newest ? newest.tag : "\u2014"}`
+        : "No tagged releases yet";
+    }
+
+    const legend = $("ring-legend");
+    if (!legend) return;
+    legend.innerHTML = "";
+    const addItem = (color, label, value, share, split) => {
+      const li = document.createElement("li");
+      li.className = "ring-legend-item" + (split ? " is-split" : "");
+      const dot = document.createElement("span");
+      dot.className = "legend-dot";
+      dot.style.background = color;
+      const text = document.createElement("span");
+      text.textContent = label;
+      li.appendChild(dot);
+      li.appendChild(text);
+      if (value !== null && value !== undefined) {
+        const val = document.createElement("span");
+        val.className = "legend-value";
+        val.textContent = value;
+        li.appendChild(val);
+      }
+      if (share) {
+        const sh = document.createElement("span");
+        sh.className = "legend-share";
+        sh.textContent = share;
+        li.appendChild(sh);
+      }
+      legend.appendChild(li);
+    };
+
+    if (!list.length) {
+      const li = document.createElement("li");
+      li.className = "ring-legend-item is-placeholder";
+      li.textContent = "Waiting for live data\u2026";
+      legend.appendChild(li);
+      return;
+    }
+
+    list.forEach((item, i) => {
+      const share = total > 0 ? `${Math.round((item.count / total) * 100)}%` : "";
+      addItem(RING_COLORS[i % RING_COLORS.length], item.tag, formatCount(item.count), share, false);
+    });
+    addItem(
+      "#c85a32",
+      conversion === null ? "Visitors (counter offline)" : "Downloads per visitor",
+      conversion === null ? "\u2014" : `${conversion.toFixed(0)}%`,
+      "",
+      true
+    );
+    addItem(
+      "#d99559",
+      `Newest release share (${newest ? newest.tag : "\u2014"})`,
+      newestShare > 0 ? `${Math.round(newestShare)}%` : "\u2014",
+      "",
+      true
+    );
+  }
+
+  function renderStatCards() {
+    const downloads = METRICS.totalDownloads;
+    const visits = METRICS.visits;
+    const count = METRICS.byRelease.length;
+
+    const downloadsEl = $("stat-downloads");
+    if (downloadsEl) {
+      if (downloads > 0) animateCount(downloadsEl, 0, downloads, 900);
+      else if (METRICS.ready) downloadsEl.textContent = "0";
+    }
+    const visitsEl = $("stat-visits");
+    if (visitsEl) visitsEl.textContent = visits > 0 ? formatCount(visits) : "\u2014";
+    const convEl = $("stat-conversion");
+    if (convEl) {
+      convEl.textContent = visits > 0 && downloads > 0 ? `${(downloads / visits).toFixed(2)}\u00d7` : "\u2014";
+    }
+    const relEl = $("stat-releases");
+    if (relEl) relEl.textContent = METRICS.ready ? String(count) : "\u2014";
+    const sizeEl = $("stat-size");
+    if (sizeEl) sizeEl.textContent = METRICS.latestSize > 0 ? formatBytes(METRICS.latestSize) : "\u2014";
+  }
+
+  function renderDownloadBars() {
+    const wrap = $("download-bars");
+    if (!wrap) return;
+    const list = METRICS.byRelease;
+    wrap.innerHTML = "";
+    if (!list.length) {
+      const p = document.createElement("p");
+      p.className = "chart-empty";
+      p.textContent = METRICS.ready ? "No tagged releases yet." : "Waiting for live data\u2026";
+      wrap.appendChild(p);
+      return;
+    }
+    const max = Math.max(1, ...list.map((r) => r.count));
+    list
+      .slice()
+      .reverse()
+      .forEach((item) => {
+        const row = document.createElement("div");
+        row.className = "bar-row";
+
+        const label = document.createElement("span");
+        label.className = "bar-label";
+        label.textContent = item.tag;
+
+        const track = document.createElement("div");
+        track.className = "bar-track";
+        const fill = document.createElement("div");
+        fill.className = "bar-fill";
+        track.appendChild(fill);
+
+        const value = document.createElement("span");
+        value.className = "bar-value";
+        value.textContent = formatCount(item.count);
+        if (item.size > 0) {
+          const sz = document.createElement("span");
+          sz.className = "bar-size";
+          sz.textContent = ` \u00b7 ${formatBytes(item.size)}`;
+          value.appendChild(sz);
+        }
+
+        row.appendChild(label);
+        row.appendChild(track);
+        row.appendChild(value);
+        wrap.appendChild(row);
+        requestAnimationFrame(() => {
+          fill.style.width = `${Math.max(2, (item.count / max) * 100)}%`;
+        });
+      });
+  }
+
+  function renderSparkline() {
+    const line = $("spark-line");
+    const area = $("spark-area");
+    const dots = $("spark-dots");
+    const note = $("spark-note");
+    if (!line || !area || !dots) return;
+    const list = METRICS.byRelease;
+    dots.innerHTML = "";
+    if (!list.length) {
+      line.setAttribute("d", "");
+      area.setAttribute("d", "");
+      if (note) note.textContent = "Waiting for live data\u2026";
+      return;
+    }
+
+    let running = 0;
+    const points = list.map((item) => {
+      running += item.count;
+      return running;
+    });
+    const max = Math.max(1, running);
+    const left = 10;
+    const right = 310;
+    const baseY = 92;
+    const topY = 18;
+    const step = points.length > 1 ? (right - left) / (points.length - 1) : 0;
+    const coords = points.map((value, i) => {
+      const x = points.length > 1 ? left + step * i : (left + right) / 2;
+      const y = baseY - (value / max) * (baseY - topY);
+      return [x, y];
+    });
+
+    const path = coords.map(([x, y], i) => `${i === 0 ? "M" : "L"}${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
+    line.setAttribute("d", path);
+    area.setAttribute("d", `${path} L${coords[coords.length - 1][0].toFixed(1)},${baseY} L${coords[0][0].toFixed(1)},${baseY} Z`);
+
+    coords.forEach(([x, y]) => {
+      const dot = document.createElementNS(SVG_NS, "circle");
+      dot.setAttribute("cx", x.toFixed(1));
+      dot.setAttribute("cy", y.toFixed(1));
+      dot.setAttribute("r", "3.5");
+      dots.appendChild(dot);
+    });
+
+    if (note) {
+      const first = list[0];
+      const last = list[list.length - 1];
+      note.textContent = `${first.tag} \u2192 ${last.tag} \u00b7 ${formatCount(running)} downloads across ${list.length} release${list.length === 1 ? "" : "s"}`;
+    }
+  }
+
+  function renderMetrics() {
+    if (!METRICS.ready) return;
+    setMetricsState("ready");
+    renderRingChart();
+    renderStatCards();
+    renderDownloadBars();
+    renderSparkline();
   }
 
   // Checksum button (copy hash or open SHA256SUMS.txt)

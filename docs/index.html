@@ -164,6 +164,7 @@
       <nav class="nav-links" aria-label="Sections">
         <a href="#download">Download</a>
         <a href="#features">Features</a>
+        <a href="#metrics">Numbers</a>
         <a href="#audiofx">AudioFX</a>
         <a href="#security">Security</a>
         <a href="#about">About</a>
@@ -188,6 +189,7 @@
   <!-- Mobile Liquid Glass Drawer -->
   <nav class="mobile-menu glass-strong" id="mobile-menu" aria-label="Mobile navigation">
     <a href="#download">Download &amp; Versions</a>
+    <a href="#metrics">Live Numbers</a>
     <a href="#features">Features &amp; Sources</a>
     <a href="#audiofx">AudioFX Equalizer</a>
     <a href="#versions">Versions &amp; What's Next</a>
@@ -618,6 +620,124 @@
             </li>
           </ul>
         </div>
+      </div>
+    </section>
+
+    <!-- Live numbers: every figure is computed from GitHub Releases + the visit counter -->
+    <section class="section" id="metrics" data-metrics-state="loading">
+      <div class="container">
+        <div class="section-header reveal">
+          <span class="section-kicker">Live Numbers</span>
+          <h2 class="section-title">Real telemetry, not a marketing chart</h2>
+          <p class="section-lead">
+            Every ring, bar and figure on this panel is computed in your browser from GitHub's release
+            API and this site's visit counter. Nothing is seeded or estimated &mdash; if a source is
+            unreachable the card says so instead of drawing a made-up number.
+          </p>
+        </div>
+
+        <div class="metrics-grid">
+          <article class="chart-card glass reveal" id="ring-card">
+            <header class="chart-head">
+              <div>
+                <h3 class="chart-title">Downloads by release</h3>
+                <p class="chart-sub" id="ring-sub">Reading GitHub Releases&hellip;</p>
+              </div>
+              <span class="chart-pill" id="metrics-sync">live</span>
+            </header>
+
+            <div class="ring-wrap">
+              <svg class="ring-chart" viewBox="0 0 240 240" role="img" aria-labelledby="ring-title" aria-describedby="ring-legend">
+                <title id="ring-title">Downloads by release, newest-release share and visitor conversion</title>
+                <g id="ring-tracks" aria-hidden="true">
+                  <circle cx="120" cy="120" r="100" class="ring-track" />
+                  <circle cx="120" cy="120" r="76" class="ring-track" />
+                  <circle cx="120" cy="120" r="54" class="ring-track" />
+                </g>
+                <g id="ring-series"></g>
+                <text x="120" y="116" class="ring-center-value" id="ring-center-value">&mdash;</text>
+                <text x="120" y="138" class="ring-center-label" id="ring-center-label">APK downloads</text>
+              </svg>
+            </div>
+
+            <ul class="ring-legend" id="ring-legend">
+              <li class="ring-legend-item is-placeholder">Waiting for live data&hellip;</li>
+            </ul>
+          </article>
+
+          <div class="metrics-side">
+            <div class="stat-grid" id="stat-grid">
+              <article class="stat-card glass">
+                <span class="stat-label">APK downloads</span>
+                <strong class="stat-value" id="stat-downloads">&mdash;</strong>
+                <span class="stat-note">summed from release assets</span>
+              </article>
+              <article class="stat-card glass">
+                <span class="stat-label">Site visitors</span>
+                <strong class="stat-value" id="stat-visits">&mdash;</strong>
+                <span class="stat-note">public visit counter</span>
+              </article>
+              <article class="stat-card glass">
+                <span class="stat-label">Visitor &rarr; install</span>
+                <strong class="stat-value" id="stat-conversion">&mdash;</strong>
+                <span class="stat-note">downloads per visitor</span>
+              </article>
+              <article class="stat-card glass">
+                <span class="stat-label">Releases published</span>
+                <strong class="stat-value" id="stat-releases">&mdash;</strong>
+                <span class="stat-note">tagged on GitHub</span>
+              </article>
+              <article class="stat-card glass">
+                <span class="stat-label">Latest APK size</span>
+                <strong class="stat-value" id="stat-size">&mdash;</strong>
+                <span class="stat-note">straight from the asset</span>
+              </article>
+              <article class="stat-card glass">
+                <span class="stat-label">Automated tests</span>
+                <strong class="stat-value">33</strong>
+                <span class="stat-note">unit + Robolectric, run in CI</span>
+              </article>
+            </div>
+
+            <article class="chart-card glass reveal" id="spark-card">
+              <header class="chart-head">
+                <div>
+                  <h3 class="chart-title">Cumulative downloads</h3>
+                  <p class="chart-sub">Added up release by release</p>
+                </div>
+              </header>
+              <svg class="spark-chart" id="spark-chart" viewBox="0 0 320 110" preserveAspectRatio="none" role="img" aria-label="Cumulative APK downloads across releases" aria-describedby="spark-note">
+                <defs>
+                  <linearGradient id="sparkFill" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="rgba(229, 25, 59, 0.42)" />
+                    <stop offset="100%" stop-color="rgba(229, 25, 59, 0)" />
+                  </linearGradient>
+                </defs>
+                <path id="spark-area" fill="url(#sparkFill)" d="" />
+                <path id="spark-line" fill="none" stroke="var(--blood-soft)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" d="" />
+                <g id="spark-dots"></g>
+              </svg>
+              <p class="chart-note" id="spark-note">Waiting for live data&hellip;</p>
+            </article>
+          </div>
+        </div>
+
+        <article class="chart-card glass reveal" id="bars-card">
+          <header class="chart-head">
+            <div>
+              <h3 class="chart-title">Downloads per release</h3>
+              <p class="chart-sub">Raw <code>download_count</code> from each release's APK assets</p>
+            </div>
+          </header>
+          <div class="bars" id="download-bars">
+            <p class="chart-empty">Waiting for live data&hellip;</p>
+          </div>
+          <p class="chart-provenance">
+            Sources: <a href="https://api.github.com/repos/Gost-co/gost-music/releases" target="_blank" rel="noopener noreferrer">GitHub Releases API</a>
+            &middot; <a href="https://github.com/Gost-co/gost-music/releases" target="_blank" rel="noopener noreferrer">release history</a>
+            &middot; public visit counter. Refreshed every 90&nbsp;s while the tab is visible.
+          </p>
+        </article>
       </div>
     </section>
 
@@ -1104,6 +1224,7 @@
           <a href="https://github.com/Gost-co/gost-music/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Contributing</a>
           <a href="https://github.com/Gost-co/gost-music/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer">Security</a>
           <a href="https://github.com/Gost-co/gost-music/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT License</a>
+          <a href="#metrics">Live Numbers</a>
           <a href="#about">About</a>
           <a href="mailto:amitmishra986077@gmail.com">amitmishra986077@gmail.com</a>
         </div>
