@@ -58,6 +58,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Immutable
 data class HomeUiState(
@@ -577,7 +578,8 @@ class GostViewModel(application: Application) : AndroidViewModel(application) {
         lanSyncTicker?.cancel()
         lanSyncTicker = viewModelScope.launch {
             while (true) {
-                lanSync.broadcast()
+                // broadcast() writes to sockets; never block the main thread on client I/O.
+                withContext(Dispatchers.IO) { lanSync.broadcast() }
                 delay(1500L)
             }
         }
@@ -731,7 +733,9 @@ class GostViewModel(application: Application) : AndroidViewModel(application) {
     fun refreshHome() {
         viewModelScope.launch {
             _homeState.update { it.copy(isLoading = true, error = null) }
-            val (audius, itunes) = repo.loadHomeFeeds(settings.value)
+            // A provider failure must never leave the home tab stuck on its spinner.
+            val feed = runCatching { repo.loadHomeFeeds(settings.value) }.getOrDefault(emptyList<Track>() to emptyList())
+            val (audius, itunes) = feed
             val err = if (audius.isEmpty() && itunes.isEmpty()) {
                 "Could not reach streaming providers. Check your connection or import local audio files."
             } else null
@@ -822,15 +826,18 @@ class GostViewModel(application: Application) : AndroidViewModel(application) {
         searchJob?.cancel()
         searchJob = viewModelScope.launch {
             _searchState.update { it.copy(isSearching = true, hasSearched = true) }
-            val results = repo.searchTracks(
-                query = q,
-                settings = settings.value,
-                includeAudius = state.filter == SearchFilter.ALL || state.filter == SearchFilter.AUDIUS,
-                includeItunes = state.filter == SearchFilter.ALL || state.filter == SearchFilter.ITUNES,
-                includeDeezer = state.filter == SearchFilter.ALL || state.filter == SearchFilter.DEEZER,
-                includeRadio = state.filter == SearchFilter.ALL || state.filter == SearchFilter.RADIO,
-                includeArchive = state.filter == SearchFilter.ALL || state.filter == SearchFilter.ARCHIVE,
-            )
+            // Guarded so a provider exception can never leave the search tab spinning forever.
+            val results = runCatching {
+                repo.searchTracks(
+                    query = q,
+                    settings = settings.value,
+                    includeAudius = state.filter == SearchFilter.ALL || state.filter == SearchFilter.AUDIUS,
+                    includeItunes = state.filter == SearchFilter.ALL || state.filter == SearchFilter.ITUNES,
+                    includeDeezer = state.filter == SearchFilter.ALL || state.filter == SearchFilter.DEEZER,
+                    includeRadio = state.filter == SearchFilter.ALL || state.filter == SearchFilter.RADIO,
+                    includeArchive = state.filter == SearchFilter.ALL || state.filter == SearchFilter.ARCHIVE,
+                )
+            }.getOrDefault(emptyList())
             _searchState.update { it.copy(results = results, isSearching = false) }
         }
     }
@@ -913,8 +920,10 @@ class GostViewModel(application: Application) : AndroidViewModel(application) {
     fun openSourceSwitcher(track: Track) {
         _sourceSwitcher.value = SourceSwitcherState(targetTrack = track, isLoading = true)
         viewModelScope.launch {
-            val alternates = repo.findAlternateSources(track)
-            _sourceSwitcher.value = SourceSwitcherState(targetTrack = track, isLoading = false, alternates = alternates)
+            // Always clear the spinner, even if a provider throws while probing alternates.
+            val alternates = runCatching { repo.findAlternateSources(track) }.getOrDefault(emptyList())
+            _sourceSwitcher.value =
+                SourceSwitcherState(targetTrack = track, isLoading = false, alternates = alternates)
         }
     }
 
@@ -986,7 +995,10 @@ class GostViewModel(application: Application) : AndroidViewModel(application) {
     fun loadLyricsFor(track: Track, forceRefresh: Boolean = false) {
         viewModelScope.launch {
             _lyricsState.value = LyricsUiState(isLoading = true, loadedForTrackId = track.id)
-            val result = repo.fetchLyrics(track, settings.value, forceRefresh = forceRefresh)
+            // A lyrics lookup failure ends the spinner instead of spinning until a new track loads.
+            val result = runCatching {
+                repo.fetchLyrics(track, settings.value, forceRefresh = forceRefresh)
+            }.getOrNull()
             _lyricsState.value = LyricsUiState(isLoading = false, result = result, loadedForTrackId = track.id)
         }
     }

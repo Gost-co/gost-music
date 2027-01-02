@@ -225,7 +225,12 @@ fun GostMusicRoot(
     }
 
     LaunchedEffect(Unit) {
-        viewModel.messages.collect { msg -> snackbarHostState.showSnackbar(msg) }
+        // Each message gets its own coroutine: showSnackbar suspends until dismissed, so a single
+        // sequential collector made a burst of messages appear seconds apart.
+        val snackbarScope = this
+        viewModel.messages.collect { msg ->
+            snackbarScope.launch { snackbarHostState.showSnackbar(msg) }
+        }
     }
 
     BackHandler(enabled = activeTab != NavTab.HOME && !isPlayerExpanded && selectedPlaylist == null && selectedAlbum == null && selectedArtist == null) {

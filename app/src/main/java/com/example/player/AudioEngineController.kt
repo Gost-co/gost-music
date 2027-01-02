@@ -139,17 +139,38 @@ class AudioEngineController(
     }
 
     fun removeFromQueue(index: Int) {
-        _state.update { s ->
-            if (index !in s.queue.indices) return@update s
-            val mutable = s.queue.toMutableList()
-            mutable.removeAt(index)
-            val newIndex = when {
-                mutable.isEmpty() -> -1
-                index < s.queueIndex -> s.queueIndex - 1
-                index == s.queueIndex -> s.queueIndex.coerceAtMost(mutable.lastIndex)
-                else -> s.queueIndex
-            }
-            s.copy(queue = mutable, queueIndex = newIndex)
+        val before = _state.value
+        if (index !in before.queue.indices) return
+        // Removing the track that is audibly playing has to move playback too, otherwise the
+        // engine keeps streaming a track that is no longer in the queue.
+        val removedCurrent = index == before.queueIndex
+        val mutable = before.queue.toMutableList().apply { removeAt(index) }
+        val newIndex = when {
+            mutable.isEmpty() -> -1
+            index < before.queueIndex -> before.queueIndex - 1
+            index == before.queueIndex -> index.coerceAtMost(mutable.lastIndex)
+            else -> before.queueIndex
+        }
+        _state.update { it.copy(queue = mutable, queueIndex = newIndex) }
+        if (removedCurrent) {
+            val next = mutable.getOrNull(newIndex)
+            // Advance to whatever is now at that slot, keeping a paused player paused.
+            if (next != null) startTrack(next, autoPlay = before.isPlaying) else stopPlayback()
+        }
+    }
+
+    /** Tears the player down and clears the "now playing" slot (queue emptied). */
+    private fun stopPlayback() {
+        releasePlayer()
+        _positionMs.value = 0L
+        _state.update {
+            it.copy(
+                currentTrack = null,
+                isPlaying = false,
+                isBuffering = false,
+                durationMs = 0L,
+                errorMessage = null,
+            )
         }
     }
 
@@ -181,7 +202,7 @@ class AudioEngineController(
         }.getOrDefault(false)
     }
 
-    private fun startTrack(track: Track) {
+    private fun startTrack(track: Track, autoPlay: Boolean = true) {
         val localPath = track.localPath.orEmpty().trim()
         val remoteUrl = track.streamUrl.trim()
         val playableTarget = when {
@@ -240,15 +261,28 @@ class AudioEngineController(
                     applySpeed(player, _state.value.speed)
                     val realDuration = runCatching { player.duration.toLong() }.getOrDefault(0L)
                         .takeIf { it > 0 } ?: track.durationMs
-                    _state.update {
-                        it.copy(
-                            isBuffering = false,
-                            isPlaying = true,
-                            durationMs = realDuration,
-                        )
+                    if (autoPlay) {
+                        _state.update {
+                            it.copy(
+                                isBuffering = false,
+                                isPlaying = true,
+                                durationMs = realDuration,
+                            )
+                        }
+                        fadeInAndStart(player)
+                        startProgressLoop()
+                    } else {
+                        // Prepared but deliberately left paused: used when the queue edit removed
+                        // the playing track while playback was paused.
+                        _state.update {
+                            it.copy(
+                                isBuffering = false,
+                                isPlaying = false,
+                                durationMs = realDuration,
+                            )
+                        }
+                        _positionMs.value = 0L
                     }
-                    fadeInAndStart(player)
-                    startProgressLoop()
                     onTrackStarted(track)
                 }
 
