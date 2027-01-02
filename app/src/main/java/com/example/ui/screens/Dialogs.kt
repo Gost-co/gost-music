@@ -641,7 +641,8 @@ fun SettingsPluginsSheet(
             }
 
             // Nuclear-style Custom Accent Theme Presets
-            Text("Accent Theme", style = MaterialTheme.typography.titleMedium, color = GhostText)            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text("Accent Theme", style = MaterialTheme.typography.titleMedium, color = GhostText)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 ThemePreset.entries.forEach { preset ->
                     val selected = settings.themePreset == preset
                     FilterChip(

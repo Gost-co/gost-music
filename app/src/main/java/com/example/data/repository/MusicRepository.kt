@@ -843,6 +843,11 @@ class MusicRepository(
     suspend fun updateNormalization(enabled: Boolean) = prefs.updateNormalization(enabled)
     suspend fun updatePrefetchNext(enabled: Boolean) = prefs.updatePrefetchNext(enabled)
     suspend fun updateSourcePriority(priority: SourcePriority) = prefs.updateSourcePriority(priority)
+    suspend fun updateThemePreset(preset: com.example.data.model.ThemePreset) = prefs.updateThemePreset(preset)
+    suspend fun updateLiquidGlassEnabled(enabled: Boolean) = prefs.updateLiquidGlassEnabled(enabled)
+    suspend fun updateGlassPerformance(enabled: Boolean) = prefs.updateGlassPerformance(enabled)
+    suspend fun updateReduceDynamicBlur(enabled: Boolean) = prefs.updateReduceDynamicBlur(enabled)
+    suspend fun updateReduceAnimation(enabled: Boolean) = prefs.updateReduceAnimation(enabled)
     suspend fun updateThemePreset(preset: ThemePreset) = prefs.updateThemePreset(preset)
     suspend fun updateLastFm(apiKey: String, username: String, enabled: Boolean) =
         prefs.updateLastFm(apiKey, username, enabled)

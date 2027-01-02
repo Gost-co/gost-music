@@ -65,8 +65,13 @@ internal val LocalGlassExport = compositionLocalOf<LayerBackdrop?> { null }
 
 /**
  * The backdrop content (the app UI) that a liquid glass surface samples from.
+ *
+ * Typed as a [LayerBackdrop] rather than the [Backdrop] interface: the app's
+ * backdrop is always a layer — the page is recorded into a graphics layer so
+ * the glass can read it back — and the modifier that records into it needs
+ * the concrete type to do so.
  */
-val LocalAppBackdrop = staticCompositionLocalOf<Backdrop> { error("No AppBackdrop provided") }
+val LocalAppBackdrop = staticCompositionLocalOf<LayerBackdrop> { error("No AppBackdrop provided") }
 
 /**
  * The backdrop blur pipeline requires [android.graphics.RenderEffect] on a
