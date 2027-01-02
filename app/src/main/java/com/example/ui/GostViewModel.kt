@@ -2,6 +2,7 @@ package com.example.ui
 
 import android.app.Application
 import android.net.Uri
+import android.util.Log
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -42,6 +43,8 @@ import com.example.sync.LanSyncController
 import com.example.sync.LanSyncState
 import com.example.sync.SyncCommand
 import com.example.ui.adaptive.PerformanceProfile
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -106,6 +109,22 @@ data class PlaybackSnapshot(
 
 class GostViewModel(application: Application) : AndroidViewModel(application) {
     private val repo = (application as GostMusicApp).container.musicRepository
+
+    private companion object {
+        private const val TAG = "GostViewModel"
+    }
+
+    /**
+     * Turns an exception escaping a ViewModel coroutine into a logged warning instead of a
+     * process crash. Without a handler attached to the job, any throw from a provider, the
+     * database or a DataStore write reached the thread's default uncaught-exception handler and
+     * killed the app - a single malformed JSON field was enough.
+     */
+    private val crashGuard = CoroutineExceptionHandler { _, throwable ->
+        if (throwable is CancellationException) return@CoroutineExceptionHandler
+        Log.w(TAG, "Background task failed", throwable)
+        runCatching { emitMessage("Something went wrong: ${throwable.message ?: "unexpected error"}") }
+    }
 
     val settings: StateFlow<AudioSettings> = repo.settingsFlow.stateIn(
         viewModelScope,
@@ -324,14 +343,16 @@ class GostViewModel(application: Application) : AndroidViewModel(application) {
     val player: AudioEngineController = AudioEngineController(
         context = application,
         onTrackStarted = { track ->
-            viewModelScope.launch { repo.recordPlay(track, settings.value) }
-            if (_playerPanel.value == PlayerPanel.LYRICS || _lyricsState.value.loadedForTrackId != track.id) {
+            viewModelScope.launch(crashGuard) { repo.recordPlay(track, settings.value) }
+            // Only prefetch lyrics while the lyrics panel is actually on screen; the previous
+            // condition also matched every track change, so each new song fired a lyrics request.
+            if (_playerPanel.value == PlayerPanel.LYRICS) {
                 loadLyricsFor(track)
             }
         },
         onNeedMoreTracks = { seed ->
             if (settings.value.endlessRadioEnabled) {
-                viewModelScope.launch {
+                viewModelScope.launch(crashGuard) {
                     val recs = repo.findRadioRecommendations(seed, settings.value)
                     if (recs.isNotEmpty()) {
                         player.appendQueue(recs)
@@ -342,7 +363,7 @@ class GostViewModel(application: Application) : AndroidViewModel(application) {
         },
         onPrefetchNext = { nextTrack ->
             if (settings.value.prefetchNextEnabled) {
-                viewModelScope.launch { repo.prefetchTrackStream(nextTrack) }
+                viewModelScope.launch(crashGuard) { repo.prefetchTrackStream(nextTrack) }
             }
         },
     )
@@ -530,7 +551,7 @@ class GostViewModel(application: Application) : AndroidViewModel(application) {
         PlaybackRemote.onToggleShuffle = { player.toggleShuffle() }
         PlaybackRemote.onToggleFavorite = { player.state.value.currentTrack?.let(::toggleLike) }
 
-        viewModelScope.launch {
+        viewModelScope.launch(crashGuard) {
             combine(player.state, likedIds) { playback, likes ->
                 val track = playback.currentTrack
                 playback to (track != null && (track.id in likes || track.isLiked))
@@ -540,7 +561,7 @@ class GostViewModel(application: Application) : AndroidViewModel(application) {
         }
         // One cheap session-only tick per second keeps the shade's seek bar moving without
         // re-posting the notification.
-        viewModelScope.launch {
+        viewModelScope.launch(crashGuard) {
             while (true) {
                 val playback = player.state.value
                 if (playback.isPlaying && playback.currentTrack != null) {
@@ -576,7 +597,7 @@ class GostViewModel(application: Application) : AndroidViewModel(application) {
             return
         }
         lanSyncTicker?.cancel()
-        lanSyncTicker = viewModelScope.launch {
+        lanSyncTicker = viewModelScope.launch(crashGuard) {
             while (true) {
                 // broadcast() writes to sockets; never block the main thread on client I/O.
                 withContext(Dispatchers.IO) { lanSync.broadcast() }
@@ -691,7 +712,7 @@ class GostViewModel(application: Application) : AndroidViewModel(application) {
     )
 
     init {
-        viewModelScope.launch {
+        viewModelScope.launch(crashGuard) {
             settings.collect { s ->
                 player.applySettings(
                     speed = s.playbackSpeed,
@@ -709,7 +730,7 @@ class GostViewModel(application: Application) : AndroidViewModel(application) {
         bindPlaybackNotification()
         refreshHome()
         refreshCacheSize()
-        viewModelScope.launch {
+        viewModelScope.launch(crashGuard) {
             // Wait briefly for initial DataStore emission so defaults vs persisted profile are synced
             delay(120L)
             if (userProfile.value.autoTuneHome) {
@@ -731,7 +752,7 @@ class GostViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun refreshHome() {
-        viewModelScope.launch {
+        viewModelScope.launch(crashGuard) {
             _homeState.update { it.copy(isLoading = true, error = null) }
             // A provider failure must never leave the home tab stuck on its spinner.
             val feed = runCatching { repo.loadHomeFeeds(settings.value) }.getOrDefault(emptyList<Track>() to emptyList())
@@ -768,7 +789,7 @@ class GostViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun refreshForYou() {
-        viewModelScope.launch {
+        viewModelScope.launch(crashGuard) {
             _isLoadingForYou.value = true
             val picks = runCatching {
                 repo.fetchPersonalizedFeed(userProfile.value, settings.value)
@@ -785,7 +806,7 @@ class GostViewModel(application: Application) : AndroidViewModel(application) {
             _searchState.update { it.copy(results = emptyList(), isSearching = false, hasSearched = false) }
             return
         }
-        searchJob = viewModelScope.launch {
+        searchJob = viewModelScope.launch(crashGuard) {
             delay(320L)
             executeSearch()
         }
@@ -824,7 +845,7 @@ class GostViewModel(application: Application) : AndroidViewModel(application) {
             return
         }
         searchJob?.cancel()
-        searchJob = viewModelScope.launch {
+        searchJob = viewModelScope.launch(crashGuard) {
             _searchState.update { it.copy(isSearching = true, hasSearched = true) }
             // Guarded so a provider exception can never leave the search tab spinning forever.
             val results = runCatching {
@@ -849,7 +870,7 @@ class GostViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun toggleLike(track: Track) {
-        viewModelScope.launch {
+        viewModelScope.launch(crashGuard) {
             val updated = repo.toggleLike(track)
             player.updateTrackInQueue(updated)
             emitMessage(if (updated.isLiked) "Saved to Liked Songs" else "Removed from Liked Songs")
@@ -858,7 +879,7 @@ class GostViewModel(application: Application) : AndroidViewModel(application) {
 
     fun toggleDownload(track: Track) {
         if (track.isOfflineAvailable && track.localPath?.startsWith("content://") != true && track.localPath != null) {
-            viewModelScope.launch {
+            viewModelScope.launch(crashGuard) {
                 val updated = repo.removeOfflineCopy(track)
                 player.updateTrackInQueue(updated)
                 refreshCacheSize()
@@ -867,7 +888,7 @@ class GostViewModel(application: Application) : AndroidViewModel(application) {
             return
         }
         if (track.id in _downloadingIds.value) return
-        viewModelScope.launch {
+        viewModelScope.launch(crashGuard) {
             _downloadingIds.update { it + track.id }
             val res = repo.downloadTrackOffline(track)
             _downloadingIds.update { it - track.id }
@@ -887,7 +908,7 @@ class GostViewModel(application: Application) : AndroidViewModel(application) {
             emitMessage("All playable tracks are already saved offline")
             return
         }
-        viewModelScope.launch {
+        viewModelScope.launch(crashGuard) {
             var done = 0
             _batchDownloadLabel.value = "Caching 0/${candidates.size}..."
             candidates.forEach { track ->
@@ -906,7 +927,7 @@ class GostViewModel(application: Application) : AndroidViewModel(application) {
 
     fun resyncSpotifyPlaylist(playlist: Playlist) {
         if (playlist.sourceUrl.isBlank() || _isSyncingPlaylist.value) return
-        viewModelScope.launch {
+        viewModelScope.launch(crashGuard) {
             _isSyncingPlaylist.value = true
             repo.resyncSpotifyPlaylist(playlist, settings.value) { status ->
                 if (!status.isImporting) {
@@ -919,7 +940,7 @@ class GostViewModel(application: Application) : AndroidViewModel(application) {
 
     fun openSourceSwitcher(track: Track) {
         _sourceSwitcher.value = SourceSwitcherState(targetTrack = track, isLoading = true)
-        viewModelScope.launch {
+        viewModelScope.launch(crashGuard) {
             // Always clear the spinner, even if a provider throws while probing alternates.
             val alternates = runCatching { repo.findAlternateSources(track) }.getOrDefault(emptyList())
             _sourceSwitcher.value =
@@ -932,7 +953,7 @@ class GostViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun applyAlternateSource(oldTrack: Track, newTrack: Track) {
-        viewModelScope.launch {
+        viewModelScope.launch(crashGuard) {
             _selectedPlaylist.value?.let { pl ->
                 repo.replaceTrackInPlaylist(pl.id, oldTrack.id, newTrack)
             }
@@ -948,7 +969,7 @@ class GostViewModel(application: Application) : AndroidViewModel(application) {
     fun closeInspector() { _inspectorTrack.value = null }
 
     fun pingAllSources() {
-        viewModelScope.launch {
+        viewModelScope.launch(crashGuard) {
             val ids = listOf("audius", "deezer", "radio_browser", "archive", "itunes", "youtube_music", "lrclib", "local")
             _sourceHealthMap.value = ids.associateWith { SourceHealth(id = it, isChecking = true) }
             _sourceHealthMap.value = repo.pingAllSources()
@@ -956,7 +977,7 @@ class GostViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun pingResonanceServer(url: String) {
-        viewModelScope.launch {
+        viewModelScope.launch(crashGuard) {
             _resonanceHealth.value = SourceHealth(id = "custom", isChecking = true)
             val result = repo.pingResonanceServer(url)
             _resonanceHealth.value = result
@@ -965,7 +986,7 @@ class GostViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun testLastFmConnection(apiKey: String, username: String) {
-        viewModelScope.launch {
+        viewModelScope.launch(crashGuard) {
             _lastFmTestStatus.value = "Checking..."
             val ok = repo.testLastFm(apiKey, username)
             _lastFmTestStatus.value = if (ok) "Connected ✓" else "Invalid key or user"
@@ -993,7 +1014,7 @@ class GostViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun loadLyricsFor(track: Track, forceRefresh: Boolean = false) {
-        viewModelScope.launch {
+        viewModelScope.launch(crashGuard) {
             _lyricsState.value = LyricsUiState(isLoading = true, loadedForTrackId = track.id)
             // A lyrics lookup failure ends the spinner instead of spinning until a new track loads.
             val result = runCatching {
@@ -1049,7 +1070,7 @@ class GostViewModel(application: Application) : AndroidViewModel(application) {
         _selectedArtist.value = null
         _selectedPlaylist.value = playlist
         playlistObserveJob?.cancel()
-        playlistObserveJob = viewModelScope.launch {
+        playlistObserveJob = viewModelScope.launch(crashGuard) {
             repo.observePlaylistTracks(playlist.id).collect { tracks ->
                 _selectedPlaylistTracks.value = tracks
             }
@@ -1101,7 +1122,7 @@ class GostViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun loadArtistTopTracks(artistName: String) {
-        viewModelScope.launch {
+        viewModelScope.launch(crashGuard) {
             _isLoadingArtistOnline.value = true
             val online = runCatching { repo.fetchArtistTopTracks(artistName, settings.value) }.getOrDefault(emptyList())
             if (_selectedArtist.value?.name.equals(artistName, ignoreCase = true)) {
@@ -1112,7 +1133,7 @@ class GostViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun startRadioFromSeed(seed: Track) {
-        viewModelScope.launch {
+        viewModelScope.launch(crashGuard) {
             emitMessage("Starting radio for \"${seed.title}\"...")
             val recs = runCatching { repo.findRadioRecommendations(seed, settings.value) }.getOrDefault(emptyList())
             val queue = (listOf(seed) + recs).distinctBy { it.id }
@@ -1122,14 +1143,14 @@ class GostViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun createPlaylist(name: String, description: String = "") {
-        viewModelScope.launch {
+        viewModelScope.launch(crashGuard) {
             val pl = repo.createPlaylist(name, description)
             emitMessage("Created playlist \"${pl.name}\"")
         }
     }
 
     fun renamePlaylist(playlist: Playlist, newName: String, newDesc: String) {
-        viewModelScope.launch {
+        viewModelScope.launch(crashGuard) {
             repo.renamePlaylist(playlist.id, newName, newDesc)
             if (_selectedPlaylist.value?.id == playlist.id) {
                 _selectedPlaylist.value = playlist.copy(name = newName.trim().ifBlank { playlist.name }, description = newDesc.trim())
@@ -1139,21 +1160,21 @@ class GostViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun duplicatePlaylist(playlist: Playlist) {
-        viewModelScope.launch {
+        viewModelScope.launch(crashGuard) {
             val copy = repo.duplicatePlaylist(playlist)
             emitMessage("Duplicated as \"${copy.name}\"")
         }
     }
 
     fun clearHistory() {
-        viewModelScope.launch {
+        viewModelScope.launch(crashGuard) {
             repo.clearHistory()
             emitMessage("Listening history cleared")
         }
     }
 
     fun deletePlaylist(playlist: Playlist) {
-        viewModelScope.launch {
+        viewModelScope.launch(crashGuard) {
             repo.deletePlaylist(playlist.id)
             if (_selectedPlaylist.value?.id == playlist.id) closePlaylistDetail()
             emitMessage("Deleted \"${playlist.name}\"")
@@ -1161,14 +1182,14 @@ class GostViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun addTrackToPlaylist(playlist: Playlist, track: Track) {
-        viewModelScope.launch {
+        viewModelScope.launch(crashGuard) {
             repo.addTrackToPlaylist(playlist.id, track)
             emitMessage("Added to \"${playlist.name}\"")
         }
     }
 
     fun removeTrackFromPlaylist(playlistId: String, trackId: String) {
-        viewModelScope.launch { repo.removeTrackFromPlaylist(playlistId, trackId) }
+        viewModelScope.launch(crashGuard) { repo.removeTrackFromPlaylist(playlistId, trackId) }
     }
 
     suspend fun exportPlaylist(playlist: Playlist, asM3u: Boolean): String =
@@ -1179,7 +1200,7 @@ class GostViewModel(application: Application) : AndroidViewModel(application) {
 
     fun importLocalFiles(uris: List<Uri>) {
         if (uris.isEmpty()) return
-        viewModelScope.launch {
+        viewModelScope.launch(crashGuard) {
             val imported = repo.importLocalAudioUris(uris)
             if (imported.isNotEmpty()) {
                 emitMessage("Imported ${imported.size} local audio file(s)")
@@ -1191,7 +1212,7 @@ class GostViewModel(application: Application) : AndroidViewModel(application) {
 
     fun importFromSpotifyUrl(url: String, customName: String) {
         if (url.isBlank()) return
-        viewModelScope.launch {
+        viewModelScope.launch(crashGuard) {
             repo.updateConnectedSpotifyUrl(url)
             repo.importFromSpotifyUrl(url, customName, settings.value) { status ->
                 _importStatus.value = status
@@ -1201,7 +1222,7 @@ class GostViewModel(application: Application) : AndroidViewModel(application) {
 
     fun importFromYouTubeUrl(url: String, customName: String) {
         if (url.isBlank()) return
-        viewModelScope.launch {
+        viewModelScope.launch(crashGuard) {
             repo.importFromYouTubeUrl(url, customName, settings.value) { status ->
                 _importStatus.value = status
             }
@@ -1210,7 +1231,7 @@ class GostViewModel(application: Application) : AndroidViewModel(application) {
 
     fun importFromDeezerUrl(url: String, customName: String) {
         if (url.isBlank()) return
-        viewModelScope.launch {
+        viewModelScope.launch(crashGuard) {
             repo.importFromDeezerUrl(url, customName, settings.value) { status ->
                 _importStatus.value = status
             }
@@ -1218,7 +1239,7 @@ class GostViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun importFromRawText(rawText: String, fileNameHint: String, customName: String) {
-        viewModelScope.launch {
+        viewModelScope.launch(crashGuard) {
             repo.importFromRawContent(rawText, fileNameHint, customName, settings.value) { status ->
                 _importStatus.value = status
             }
@@ -1318,62 +1339,62 @@ class GostViewModel(application: Application) : AndroidViewModel(application) {
         return "Listening to ${t.title} by ${t.artist} [${t.displayQuality} • $route] via Gost Music"
     }
 
-    fun updateCrossfade(sec: Int) = viewModelScope.launch { repo.updateCrossfade(sec) }
-    fun updateGapless(enabled: Boolean) = viewModelScope.launch { repo.updateGapless(enabled) }
-    fun updateAutomix(enabled: Boolean) = viewModelScope.launch { repo.updateAutomix(enabled) }
-    fun updateSkipSilence(enabled: Boolean) = viewModelScope.launch { repo.updateSkipSilence(enabled) }
-    fun updateEndlessRadio(enabled: Boolean) = viewModelScope.launch { repo.updateEndlessRadio(enabled) }
-    fun updateSpeed(speed: Float) = viewModelScope.launch { repo.updateSpeed(speed) }
-    fun selectEqPreset(preset: EqPreset) = viewModelScope.launch { repo.updateEqPreset(preset) }
-    fun updateEqBand(index: Int, factor: Float) = viewModelScope.launch {
+    fun updateCrossfade(sec: Int) = viewModelScope.launch(crashGuard) { repo.updateCrossfade(sec) }
+    fun updateGapless(enabled: Boolean) = viewModelScope.launch(crashGuard) { repo.updateGapless(enabled) }
+    fun updateAutomix(enabled: Boolean) = viewModelScope.launch(crashGuard) { repo.updateAutomix(enabled) }
+    fun updateSkipSilence(enabled: Boolean) = viewModelScope.launch(crashGuard) { repo.updateSkipSilence(enabled) }
+    fun updateEndlessRadio(enabled: Boolean) = viewModelScope.launch(crashGuard) { repo.updateEndlessRadio(enabled) }
+    fun updateSpeed(speed: Float) = viewModelScope.launch(crashGuard) { repo.updateSpeed(speed) }
+    fun selectEqPreset(preset: EqPreset) = viewModelScope.launch(crashGuard) { repo.updateEqPreset(preset) }
+    fun updateEqBand(index: Int, factor: Float) = viewModelScope.launch(crashGuard) {
         repo.updateEqBand(index, factor, settings.value.eqBands)
     }
-    fun updateBassBoost(strength: Int) = viewModelScope.launch { repo.updateBassBoost(strength) }
-    fun nudgeLyricsOffset(deltaMs: Long) = viewModelScope.launch {
+    fun updateBassBoost(strength: Int) = viewModelScope.launch(crashGuard) { repo.updateBassBoost(strength) }
+    fun nudgeLyricsOffset(deltaMs: Long) = viewModelScope.launch(crashGuard) {
         repo.updateLyricsOffset(settings.value.lyricsOffsetMs + deltaMs)
     }
-    fun resetLyricsOffset() = viewModelScope.launch { repo.updateLyricsOffset(0L) }
-    fun updateLyricsFontScale(scale: Float) = viewModelScope.launch { repo.updateLyricsFontScale(scale) }
+    fun resetLyricsOffset() = viewModelScope.launch(crashGuard) { repo.updateLyricsOffset(0L) }
+    fun updateLyricsFontScale(scale: Float) = viewModelScope.launch(crashGuard) { repo.updateLyricsFontScale(scale) }
     fun setSleepTimer(option: SleepTimerOption) = player.setSleepTimer(option)
-    fun toggleSourcePlugin(id: String, enabled: Boolean) = viewModelScope.launch {
+    fun toggleSourcePlugin(id: String, enabled: Boolean) = viewModelScope.launch(crashGuard) {
         repo.updateSourceEnabled(id, enabled)
     }
-    fun saveListenBrainz(token: String, enabled: Boolean) = viewModelScope.launch {
+    fun saveListenBrainz(token: String, enabled: Boolean) = viewModelScope.launch(crashGuard) {
         repo.updateListenBrainz(token, enabled)
         emitMessage(if (enabled && token.isNotBlank()) "ListenBrainz scrobbling enabled" else "ListenBrainz updated")
     }
-    fun syncPendingScrobbles() = viewModelScope.launch {
+    fun syncPendingScrobbles() = viewModelScope.launch(crashGuard) {
         val sent = repo.flushPendingScrobbles(settings.value)
         emitMessage(if (sent > 0) "Synced $sent pending scrobble(s)" else "No pending scrobbles synced")
     }
-    fun saveLastFm(apiKey: String, username: String, enabled: Boolean) = viewModelScope.launch {
+    fun saveLastFm(apiKey: String, username: String, enabled: Boolean) = viewModelScope.launch(crashGuard) {
         repo.updateLastFm(apiKey, username, enabled)
         emitMessage("Last.fm settings saved")
     }
-    fun saveResonance(url: String, token: String, enabled: Boolean) = viewModelScope.launch {
+    fun saveResonance(url: String, token: String, enabled: Boolean) = viewModelScope.launch(crashGuard) {
         repo.updateResonance(url, token, enabled)
         emitMessage("Resonance server config saved")
     }
-    fun toggleKaraokeMode(enabled: Boolean) = viewModelScope.launch {
+    fun toggleKaraokeMode(enabled: Boolean) = viewModelScope.launch(crashGuard) {
         repo.updateKaraoke(enabled)
         emitMessage(if (enabled) "Karaoke vocal reduction ON (Automix paused)" else "Karaoke mode OFF")
     }
-    fun toggleNormalization(enabled: Boolean) = viewModelScope.launch {
+    fun toggleNormalization(enabled: Boolean) = viewModelScope.launch(crashGuard) {
         repo.updateNormalization(enabled)
     }
-    fun togglePrefetchNext(enabled: Boolean) = viewModelScope.launch {
+    fun togglePrefetchNext(enabled: Boolean) = viewModelScope.launch(crashGuard) {
         repo.updatePrefetchNext(enabled)
     }
-    fun selectSourcePriority(priority: SourcePriority) = viewModelScope.launch {
+    fun selectSourcePriority(priority: SourcePriority) = viewModelScope.launch(crashGuard) {
         repo.updateSourcePriority(priority)
         emitMessage("Source priority: ${priority.label}")
     }
-    fun selectThemePreset(preset: ThemePreset) = viewModelScope.launch {
+    fun selectThemePreset(preset: ThemePreset) = viewModelScope.launch(crashGuard) {
         repo.updateThemePreset(preset)
         emitMessage("Theme: ${preset.label}")
     }
 
-    fun clearOfflineCache() = viewModelScope.launch {
+    fun clearOfflineCache() = viewModelScope.launch(crashGuard) {
         repo.clearOfflineCache()
         refreshCacheSize()
         emitMessage("Offline audio cache cleared")
@@ -1383,21 +1404,21 @@ class GostViewModel(application: Application) : AndroidViewModel(application) {
         _cacheSizeMb.value = repo.getOfflineCacheSizeBytes() / (1024.0 * 1024.0)
     }
 
-    fun saveProfileMeta(name: String, handle: String, bio: String) = viewModelScope.launch {
+    fun saveProfileMeta(name: String, handle: String, bio: String) = viewModelScope.launch(crashGuard) {
         repo.updateProfileMeta(name, handle, bio)
         emitMessage("Profile updated")
     }
 
-    fun updateProfileAvatar(uri: String) = viewModelScope.launch {
+    fun updateProfileAvatar(uri: String) = viewModelScope.launch(crashGuard) {
         repo.updateProfileAvatar(uri)
         emitMessage(if (uri.isNotBlank()) "Profile photo updated" else "Profile photo cleared")
     }
 
-    fun updateProfileBadge(index: Int) = viewModelScope.launch {
+    fun updateProfileBadge(index: Int) = viewModelScope.launch(crashGuard) {
         repo.updateProfileBadge(index)
     }
 
-    fun toggleProfileCategory(category: String) = viewModelScope.launch {
+    fun toggleProfileCategory(category: String) = viewModelScope.launch(crashGuard) {
         val current = userProfile.value.categories
         val next = if (current.any { it.equals(category, ignoreCase = true) }) {
             current.filterNot { it.equals(category, ignoreCase = true) }
@@ -1407,7 +1428,7 @@ class GostViewModel(application: Application) : AndroidViewModel(application) {
         repo.updateProfileCategories(next)
     }
 
-    fun addCustomCategory(raw: String) = viewModelScope.launch {
+    fun addCustomCategory(raw: String) = viewModelScope.launch(crashGuard) {
         val clean = raw.trim()
         if (clean.isBlank()) return@launch
         val current = userProfile.value.categories
@@ -1417,7 +1438,7 @@ class GostViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun toggleProfileSinger(singer: String) = viewModelScope.launch {
+    fun toggleProfileSinger(singer: String) = viewModelScope.launch(crashGuard) {
         val current = userProfile.value.favoriteSingers
         val next = if (current.any { it.equals(singer, ignoreCase = true) }) {
             current.filterNot { it.equals(singer, ignoreCase = true) }
@@ -1427,7 +1448,7 @@ class GostViewModel(application: Application) : AndroidViewModel(application) {
         repo.updateProfileSingers(next)
     }
 
-    fun addCustomSinger(raw: String) = viewModelScope.launch {
+    fun addCustomSinger(raw: String) = viewModelScope.launch(crashGuard) {
         val clean = raw.trim()
         if (clean.isBlank()) return@launch
         val current = userProfile.value.favoriteSingers
@@ -1437,7 +1458,7 @@ class GostViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun toggleProfileLanguage(language: String) = viewModelScope.launch {
+    fun toggleProfileLanguage(language: String) = viewModelScope.launch(crashGuard) {
         val current = userProfile.value.languages
         val next = if (current.any { it.equals(language, ignoreCase = true) }) {
             current.filterNot { it.equals(language, ignoreCase = true) }
@@ -1447,7 +1468,7 @@ class GostViewModel(application: Application) : AndroidViewModel(application) {
         repo.updateProfileLanguages(next)
     }
 
-    fun addCustomLanguage(raw: String) = viewModelScope.launch {
+    fun addCustomLanguage(raw: String) = viewModelScope.launch(crashGuard) {
         val clean = raw.trim()
         if (clean.isBlank()) return@launch
         val current = userProfile.value.languages
@@ -1457,17 +1478,17 @@ class GostViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun updateProfileAutoTune(enabled: Boolean) = viewModelScope.launch {
+    fun updateProfileAutoTune(enabled: Boolean) = viewModelScope.launch(crashGuard) {
         repo.updateProfileAutoTune(enabled)
         if (enabled) refreshForYou()
     }
 
-    fun updateProfileExplicit(enabled: Boolean) = viewModelScope.launch {
+    fun updateProfileExplicit(enabled: Boolean) = viewModelScope.launch(crashGuard) {
         repo.updateProfileExplicit(enabled)
         if (userProfile.value.autoTuneHome) refreshForYou()
     }
 
-    fun updateProfilePreferFullLength(enabled: Boolean) = viewModelScope.launch {
+    fun updateProfilePreferFullLength(enabled: Boolean) = viewModelScope.launch(crashGuard) {
         repo.updateProfilePreferFullLength(enabled)
         if (userProfile.value.autoTuneHome) refreshForYou()
     }
@@ -1479,7 +1500,7 @@ class GostViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun playMyTasteMix() {
-        viewModelScope.launch {
+        viewModelScope.launch(crashGuard) {
             _isLoadingForYou.value = true
             val picks = runCatching {
                 repo.fetchPersonalizedFeed(userProfile.value, settings.value)
@@ -1511,7 +1532,7 @@ class GostViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun resetProfile() = viewModelScope.launch {
+    fun resetProfile() = viewModelScope.launch(crashGuard) {
         repo.resetProfile()
         emitMessage("Profile reset to defaults")
         delay(80L)
