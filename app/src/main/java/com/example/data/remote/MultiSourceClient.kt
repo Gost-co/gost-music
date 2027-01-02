@@ -67,14 +67,21 @@ class MultiSourceClient(cacheDir: File? = null) {
         }
     }
 
-    private fun getString(url: String, accept: String = "application/json", maxStaleSec: Int = 300): String? {
+    private fun getString(url: String, accept: String = "application/json", maxStaleSec: Int = 300): String? =
+        getStringInternal(url, accept, "max-age=$maxStaleSec")
+
+    /** Never-cached GET: for URLs that embed a secret (API key / token) in the query string. */
+    private fun getUncachedString(url: String, accept: String = "application/json"): String? =
+        getStringInternal(url, accept, "no-store")
+
+    private fun getStringInternal(url: String, accept: String, cacheControl: String): String? {
         if (!UrlSafety.isSafeHttpsUrl(url)) return null
         return runCatching {
             val request = Request.Builder()
                 .url(url)
                 .header("User-Agent", appHeader)
                 .header("Accept", accept)
-                .header("Cache-Control", "max-age=$maxStaleSec")
+                .header("Cache-Control", cacheControl)
                 .build()
             httpClient.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) return null
@@ -282,9 +289,11 @@ class MultiSourceClient(cacheDir: File? = null) {
             val obj = arr.optJSONObject(i) ?: continue
             val uuid = obj.optString("stationuuid").takeIf { it.isNotBlank() } ?: continue
             val rawName = obj.textOrNull("name")?.trim() ?: continue
+            // Same validator the player uses: a bare startsWith("https://") would accept
+            // https://127.0.0.1:8080/admin or https://localhost/ as a "radio stream".
             val resolved = obj.optString("url_resolved").trim()
-                .takeIf { it.startsWith("https://") }
-                ?: obj.optString("url").trim().takeIf { it.startsWith("https://") }
+                .takeIf { UrlSafety.isValidPublicHttpsSyntax(it) }
+                ?: obj.optString("url").trim().takeIf { UrlSafety.isValidPublicHttpsSyntax(it) }
                 ?: continue
             val lowerUrl = resolved.lowercase()
             // Avoid playlist wrappers (.m3u/.pls) that Android MediaPlayer cannot stream directly
@@ -329,7 +338,11 @@ class MultiSourceClient(cacheDir: File? = null) {
      */
     suspend fun searchArchiveAudio(query: String, limit: Int = 8): List<Track> = withContext(Dispatchers.IO) {
         val clean = query.trim().takeIf { it.isNotBlank() } ?: return@withContext emptyList()
-        val encodedQuery = URLEncoder.encode("mediatype:audio AND ($clean)", "UTF-8")
+        // Archive.org's `q` is a Lucene query, not a search string: an unescaped quote/paren in a
+        // track title breaks the query, and a crafted value could widen the search beyond audio.
+        val luceneSafe = clean.replace(Regex("""[+\-!(){}\[\]^"~*?:\\/]|&&|\|\|"""), " ").trim()
+        if (luceneSafe.isBlank()) return@withContext emptyList()
+        val encodedQuery = URLEncoder.encode("mediatype:audio AND ($luceneSafe)", "UTF-8")
         val searchUrl = "https://archive.org/advancedsearch.php?q=$encodedQuery" +
             "&fl[]=identifier&fl[]=title&fl[]=creator&sort[]=downloads+desc&rows=${limit.coerceIn(1, 10)}&output=json"
         val body = getString(searchUrl, maxStaleSec = 900) ?: return@withContext emptyList()
@@ -401,14 +414,14 @@ class MultiSourceClient(cacheDir: File? = null) {
                 title = itemTitle,
                 artist = itemArtist,
                 album = "Internet Archive",
-                artworkUrl = "https://archive.org/services/img/$identifier",
+                artworkUrl = "https://archive.org/services/img/$safeArchiveId",
                 streamUrl = streamUrl,
                 durationMs = bestDurationMs,
                 source = AudioSource.ARCHIVE,
                 codec = bestCodec,
                 bitrateKbps = 192,
                 genre = "Open Archive",
-                externalUrl = "https://archive.org/details/$identifier",
+                externalUrl = "https://archive.org/details/$safeArchiveId",
             )
         }.getOrNull()
     }
@@ -753,9 +766,14 @@ class MultiSourceClient(cacheDir: File? = null) {
     suspend fun testLastFmApiKey(apiKey: String, username: String): Boolean = withContext(Dispatchers.IO) {
         if (apiKey.isBlank()) return@withContext false
         val encodedUser = URLEncoder.encode(username.ifBlank { "rj" }, "UTF-8")
+        // The key travels in the query string, so this request must never hit the HTTP cache.
         val url = "https://ws.audioscrobbler.com/2.0/?method=user.getinfo&user=$encodedUser&api_key=${URLEncoder.encode(apiKey.trim(), "UTF-8")}&format=json"
-        val body = getString(url, maxStaleSec = 0) ?: return@withContext false
-        !body.contains("\"error\"")
+        val body = getUncachedString(url) ?: return@withContext false
+        // Last.fm answers "method=user.getinfo&error=..." with HTTP 200 + {"error":N,"message":...}.
+        // Matching any "error" substring rejects a valid key as soon as a track/artist field happens
+        // to contain the word; check the numeric API error code instead.
+        val apiError = runCatching { JSONObject(body).optInt("error", 0) }.getOrDefault(0)
+        apiError == 0
     }
 
     suspend fun submitListenBrainzScrobble(

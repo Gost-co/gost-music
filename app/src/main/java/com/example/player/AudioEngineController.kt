@@ -75,6 +75,7 @@ class AudioEngineController(
         _state.update {
             it.copy(
                 isBuffering = false,
+                isPlaying = false,
                 errorMessage = "Playback error: ${throwable.message ?: "unexpected error"}",
             )
         }
@@ -103,12 +104,33 @@ class AudioEngineController(
     private var requestedAutoplayForTrackId: String? = null
     private var prefetchedForTrackId: String? = null
 
+    /** True when playback was paused by a transient focus loss and should resume on GAIN. */
+    private var resumeOnFocusGain = false
+
+    /** Queue indices already played in the current shuffle pass (RepeatMode.OFF ends at the tail). */
+    private val shufflePlayedIndices = mutableSetOf<Int>()
+
+    /** Track ids the shuffle pass was counted over; a queue edit invalidates the pass. */
+    private var shuffleQueueKey: List<String> = emptyList()
+
     private val focusListener = AudioManager.OnAudioFocusChangeListener { change ->
         when (change) {
-            AudioManager.AUDIOFOCUS_LOSS,
-            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> pauseInternal()
+            AudioManager.AUDIOFOCUS_LOSS -> {
+                resumeOnFocusGain = false
+                pauseInternal()
+            }
+            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> {
+                resumeOnFocusGain = _state.value.isPlaying
+                pauseInternal()
+            }
             AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> mediaPlayer?.setVolume(0.3f, 0.3f)
-            AudioManager.AUDIOFOCUS_GAIN -> mediaPlayer?.setVolume(1.0f, 1.0f)
+            AudioManager.AUDIOFOCUS_GAIN -> {
+                mediaPlayer?.setVolume(1.0f, 1.0f)
+                if (resumeOnFocusGain) {
+                    resumeOnFocusGain = false
+                    play()
+                }
+            }
         }
     }
 
@@ -180,6 +202,7 @@ class AudioEngineController(
     /** Tears the player down and clears the "now playing" slot (queue emptied). */
     private fun stopPlayback() {
         releasePlayer()
+        abandonAudioFocus()
         _positionMs.value = 0L
         _state.update {
             it.copy(
@@ -231,6 +254,8 @@ class AudioEngineController(
         }
 
         if (playableTarget.isBlank()) {
+            // Stop the previous track so it doesn't keep audibly playing under the error state.
+            releasePlayer()
             _state.update {
                 it.copy(
                     currentTrack = track,
@@ -243,7 +268,7 @@ class AudioEngineController(
         }
 
         releasePlayer()
-        requestAudioFocus()
+        if (autoPlay) requestAudioFocus()
         requestedAutoplayForTrackId = null
         prefetchedForTrackId = null
 
@@ -289,6 +314,10 @@ class AudioEngineController(
                         }
                         fadeInAndStart(player)
                         startProgressLoop()
+                        // Only a listen that actually began counts: this callback used to fire even on
+                        // the deliberately-paused path below, inflating play counts and scrobbles for
+                        // queue edits that never played the track.
+                        onTrackStarted(track)
                     } else {
                         // Prepared but deliberately left paused: used when the queue edit removed
                         // the playing track while playback was paused.
@@ -301,7 +330,6 @@ class AudioEngineController(
                         }
                         _positionMs.value = 0L
                     }
-                    onTrackStarted(track)
                 }
 
                 setOnCompletionListener { player ->
@@ -339,7 +367,10 @@ class AudioEngineController(
         fadeJob?.cancel()
         if (mediaPlayer !== player) return
         val fadeSec = _state.value.crossfadeSeconds
-        if (fadeSec <= 0) {
+        // Gapless off (or no crossfade) means "start at full volume immediately": fading in on every
+        // track is what makes the hand-off audible, so the switch now changes behaviour instead of
+        // only being stored in state.
+        if (!_state.value.gaplessEnabled || fadeSec <= 0) {
             runCatching {
                 player.setVolume(1f, 1f)
                 player.start()
@@ -376,6 +407,30 @@ class AudioEngineController(
         skipNext(fromCompletion = true)
     }
 
+    /** Explicit play: resumes (or starts) playback without toggling. */
+    fun play() {
+        val mp = mediaPlayer
+        val s = _state.value
+        if (mp == null) {
+            s.currentTrack?.let { startTrack(it) }
+            return
+        }
+        if (s.isBuffering || s.isPlaying) return
+        requestAudioFocus()
+        runCatching {
+            mp.start()
+            _state.update { it.copy(isPlaying = true, errorMessage = null) }
+            startProgressLoop()
+        }
+    }
+
+    /** Explicit pause: pauses without toggling. */
+    fun pause() {
+        val s = _state.value
+        if (mediaPlayer == null || s.isBuffering || !s.isPlaying) return
+        pauseInternal()
+    }
+
     fun togglePlayPause() {
         val mp = mediaPlayer
         val s = _state.value
@@ -387,12 +442,7 @@ class AudioEngineController(
         if (s.isPlaying) {
             pauseInternal()
         } else {
-            requestAudioFocus()
-            runCatching {
-                mp.start()
-                _state.update { it.copy(isPlaying = true, errorMessage = null) }
-                startProgressLoop()
-            }
+            play()
         }
     }
 
@@ -417,6 +467,24 @@ class AudioEngineController(
         if (q.isEmpty()) return
 
         if (s.shuffleEnabled && q.size > 1) {
+            // With RepeatMode.OFF and natural completion, shuffle must eventually stop instead of
+            // jumping around the queue forever. The pass is keyed by queue identity so adding,
+            // removing or reordering tracks starts a fresh pass instead of ending this one early.
+            val queueKey = q.map { it.id }
+            if (queueKey != shuffleQueueKey) {
+                shuffleQueueKey = queueKey
+                shufflePlayedIndices.clear()
+            }
+            if (fromCompletion && s.repeatMode == RepeatMode.OFF) {
+                shufflePlayedIndices.add(s.queueIndex)
+                if (shufflePlayedIndices.size >= q.size) {
+                    shufflePlayedIndices.clear()
+                    pauseInternal()
+                    _positionMs.value = 0L
+                    s.currentTrack?.let { onNeedMoreTracks(it) }
+                    return
+                }
+            }
             val candidates = q.indices.filter { it != s.queueIndex }
             val nextIdx = candidates.random()
             _state.update { it.copy(queueIndex = nextIdx) }
@@ -689,7 +757,8 @@ class AudioEngineController(
 
     private fun requestAudioFocus() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val req = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+            // Reuse a single request; creating a new one per track leaked focus grants.
+            val req = focusRequest ?: AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
                 .setAudioAttributes(
                     AudioAttributes.Builder()
                         .setUsage(AudioAttributes.USAGE_MEDIA)
@@ -698,9 +767,31 @@ class AudioEngineController(
                 )
                 .setOnAudioFocusChangeListener(focusListener)
                 .build()
-            focusRequest = req
+                .also { focusRequest = it }
             audioManager.requestAudioFocus(req)
+        } else {
+            requestLegacyAudioFocus()
         }
+    }
+
+    private fun abandonAudioFocus() {
+        resumeOnFocusGain = false
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            focusRequest?.let { audioManager.abandonAudioFocusRequest(it) }
+        } else {
+            abandonLegacyAudioFocus()
+        }
+    }
+
+    /** Pre-O audio focus API: still required because minSdk is 24. */
+    @Suppress("DEPRECATION")
+    private fun requestLegacyAudioFocus() {
+        audioManager.requestAudioFocus(focusListener, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN)
+    }
+
+    @Suppress("DEPRECATION")
+    private fun abandonLegacyAudioFocus() {
+        audioManager.abandonAudioFocus(focusListener)
     }
 
     private fun releasePlayer() {
@@ -728,9 +819,7 @@ class AudioEngineController(
     fun release() {
         sleepJob?.cancel()
         releasePlayer()
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            focusRequest?.let { audioManager.abandonAudioFocusRequest(it) }
-        }
+        abandonAudioFocus()
     }
 
     private companion object {

@@ -204,6 +204,16 @@ interface GostDao {
     @Query("DELETE FROM playlist_tracks WHERE playlistId = :playlistId")
     suspend fun clearPlaylistTracks(playlistId: String)
 
+    /** Deletes a playlist and its track links atomically. */
+    @Transaction
+    suspend fun deletePlaylistWithTracks(playlistId: String) {
+        clearPlaylistTracks(playlistId)
+        deletePlaylist(playlistId)
+    }
+
+    @Query("SELECT * FROM playlists WHERE id = :playlistId LIMIT 1")
+    suspend fun getPlaylistById(playlistId: String): PlaylistEntity?
+
     @Query(
         """
         SELECT p.id, p.name, p.description, p.origin, p.artworkUrl, p.createdAt, p.sourceUrl,
@@ -255,6 +265,10 @@ interface GostDao {
     )
     suspend fun getPlaylistTracksOnce(playlistId: String): List<TrackEntity>
 
+    /** Playlists that currently reference [trackId] — used when a track is swapped for another source. */
+    @Query("SELECT playlistId FROM playlist_tracks WHERE trackId = :trackId")
+    suspend fun getPlaylistIdsContaining(trackId: String): List<String>
+
     @Query("SELECT * FROM history WHERE trackId = :trackId LIMIT 1")
     suspend fun getHistoryEntry(trackId: String): HistoryEntity?
 
@@ -305,7 +319,10 @@ interface GostDao {
         PlayEventEntity::class,
     ],
     version = 3,
-    exportSchema = false,
+    // Schemas are exported to app/schemas/ (see ksp arg in app/build.gradle.kts) and committed.
+    // They are the input for migration tests: without them a schema change cannot be reviewed or
+    // verified, and the only recovery path would be wiping the user's library.
+    exportSchema = true,
 )
 abstract class GostDatabase : RoomDatabase() {
     abstract fun gostDao(): GostDao
@@ -330,6 +347,19 @@ abstract class GostDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * No `fallbackToDestructiveMigration()` on purpose: Room's default for an unmigrated (or
+         * downgraded) version change is to throw, which is strictly better than the previous
+         * behaviour of silently deleting every playlist, like and history row. Every version bump
+         * therefore needs an explicit Migration, a committed schema JSON in app/schemas/, and a
+         * migration test.
+         *
+         * Only 2 -> 3 is registered because that is the only upgrade path that can occur in the
+         * wild: the last published APK (v1.1.1 / versionCode 4) already shipped schema version 3, so
+         * no installed build has version 1 or 2. If a pre-1.1.1 debug build ever has to be supported,
+         * add MIGRATION_1_2 here — it cannot be written from this repository alone, because the
+         * version-1 schema was never exported.
+         */
         fun getInstance(context: Context): GostDatabase =
             instance ?: synchronized(this) {
                 instance ?: Room.databaseBuilder(
@@ -338,7 +368,6 @@ abstract class GostDatabase : RoomDatabase() {
                     "gost_music.db",
                 )
                     .addMigrations(MIGRATION_2_3)
-                    .fallbackToDestructiveMigration(dropAllTables = true)
                     .build()
                     .also { instance = it }
             }

@@ -26,6 +26,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
@@ -64,6 +66,7 @@ fun LanSyncDialog(
     onStop: () -> Unit,
     onDismiss: () -> Unit,
     onCopy: (String) -> Unit,
+    snackbarHostState: SnackbarHostState = SnackbarHostState(),
 ) {
     val clipboard = LocalClipboardManager.current
 
@@ -164,14 +167,16 @@ fun LanSyncDialog(
 
                 Spacer(Modifier.height(16.dp))
                 Text(
-                    text = "Desktop / web client",
+                    text = "Desktop client",
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     color = BoneWhite,
                 )
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    text = "Point a BitChord-style remote client at the endpoint above and send PAIR <code> first, then STATE, PLAY, PAUSE, NEXT, PREV or SEEK <ms>.\n\nClient project: github.com/Bntagaaa/BitChord-Android-Connect\nWeb player: sayan201.github.io/YouPlay",
+                    // The endpoint is a raw TCP socket with one JSON object per line — a browser
+                    // page cannot open it directly, so don't imply that pasting the address works.
+                    text = "The endpoint is a plain TCP socket (not a web server): one JSON line in, one JSON line out. Point a desktop companion at it and send PAIR <code> first, then STATE, PLAY, PAUSE, NEXT, PREV or SEEK <ms>. A browser page needs a small local bridge to forward those lines.\n\nClient project: github.com/Bntagaaa/BitChord-Android-Connect",
                     style = MaterialTheme.typography.bodySmall,
                     color = AshRose,
                 )
@@ -186,6 +191,8 @@ fun LanSyncDialog(
                         color = RustGlow,
                     )
                 }
+                Spacer(Modifier.height(12.dp))
+                SnackbarHost(hostState = snackbarHostState)
             }
         },
         confirmButton = {

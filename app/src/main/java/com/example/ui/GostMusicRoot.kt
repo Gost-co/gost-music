@@ -207,12 +207,9 @@ fun GostMusicRoot(
         contract = ActivityResultContracts.PickVisualMedia()
     ) { uri ->
         if (uri != null) {
-            runCatching {
-                context.contentResolver.takePersistableUriPermission(
-                    uri,
-                    Intent.FLAG_GRANT_READ_URI_PERMISSION,
-                )
-            }
+            // No takePersistableUriPermission(): the photo picker does not grant persistable
+            // permissions. GostViewModel copies the bytes into app storage instead, which is what
+            // makes the avatar survive a process restart.
             viewModel.updateProfileAvatar(uri.toString())
         }
     }
@@ -730,9 +727,11 @@ private fun LanSyncDialogHost(viewModel: GostViewModel) {
     val lanSyncState by viewModel.lanSyncState.collectAsStateWithLifecycle()
     val toast by viewModel.lanSyncToast.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
+    // Show the toast inside the dialog's own SnackbarHost so the message is actually visible
+    // and the effect completes (previously the host was never rendered, suspending forever).
     LaunchedEffect(toast) {
         if (!toast.isNullOrBlank()) {
-            snackbarHostState.showSnackbar(toast!!)
+            snackbarHostState.showSnackbar(toast ?: "")
             viewModel.clearLanSyncToast()
         }
     }
@@ -742,6 +741,7 @@ private fun LanSyncDialogHost(viewModel: GostViewModel) {
         onStop = viewModel::stopLanSync,
         onDismiss = viewModel::dismissLanSync,
         onCopy = viewModel::notifyLanSync,
+        snackbarHostState = snackbarHostState,
     )
 }
 
@@ -793,6 +793,10 @@ private fun SettingsSheetHost(
         onCopyFeedback = viewModel::emitMessage,
         lanSyncRunning = lanSyncRunning,
         onOpenLanSync = onOpenLanSync,
+        onOpenRecommendations = {
+            viewModel.closeSettings()
+            viewModel.openInsights()
+        },
     )
 }
 

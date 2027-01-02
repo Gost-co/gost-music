@@ -15,6 +15,16 @@ object PlaybackRemote {
     @Volatile
     var onTogglePlayPause: () -> Unit = {}
 
+    /**
+     * Explicit play / pause. The media session distinguishes these from a toggle, and a headset's
+     * "play" key must not pause an already-playing track (the toggle path used to do exactly that).
+     */
+    @Volatile
+    var onPlay: () -> Unit = {}
+
+    @Volatile
+    var onPause: () -> Unit = {}
+
     @Volatile
     var onNext: () -> Unit = {}
 
@@ -32,6 +42,8 @@ object PlaybackRemote {
 
     fun clear() {
         onTogglePlayPause = {}
+        onPlay = {}
+        onPause = {}
         onNext = {}
         onPrevious = {}
         onSeek = { _ -> }

@@ -2,11 +2,13 @@
   const REPO = "Gost-co/gost-music";
   const RELEASES_API = `https://api.github.com/repos/${REPO}/releases?per_page=10`;
   const FALLBACK_RELEASES_URL = `https://github.com/${REPO}/releases`;
-  // Mirrors the asset the markup points at; keeps every Download button working when the
-  // GitHub API is rate-limited, offline, or blocked.
-  // releases/latest/download/... always resolves to the newest asset, so this never needs a bump
-  // (rename it here if a release ever publishes a differently named APK).
-  const FALLBACK_APK_URL = `https://github.com/${REPO}/releases/latest/download/gost-music-debug.apk`;
+  // The static Download links in index.html point here instead of at a hard-coded asset name.
+  // CI publishes `gost-music.apk` when signing secrets exist and `gost-music-debug.apk` when they
+  // do not, so no single asset URL is always valid: pinning one either 404s or silently installs a
+  // test-signed build over a release-signed one. `releases/latest` always resolves and shows both
+  // assets plus their signing status, and the API path below upgrades the links to a direct
+  // download (preferring the release-signed asset) whenever it succeeds.
+  const LATEST_RELEASE_URL = `https://github.com/${REPO}/releases/latest`;
 
   const $ = (id) => document.getElementById(id);
 
@@ -36,13 +38,17 @@
   // release assets with Content-Disposition: attachment, so the browser saves the file instead of
   // opening the release page; `download` + a removed target keep it from opening a tab first.
   function applyApkTargets(apk, fallbackUrl) {
-    const url = apk ? apk.browser_download_url : fallbackUrl || FALLBACK_APK_URL;
+    const url = apk ? apk.browser_download_url : fallbackUrl || LATEST_RELEASE_URL;
     document.querySelectorAll("[data-apk-download]").forEach((link) => {
       link.setAttribute("href", url);
       link.removeAttribute("target");
       if (apk) {
         link.setAttribute("download", apk.name || "");
-        link.setAttribute("title", `${apk.name} · ${formatBytes(apk.size)}`);
+        // The API-blocked fallback path has no size; don't render "0 B" next to the file name.
+        link.setAttribute(
+          "title",
+          apk.size ? `${apk.name} · ${formatBytes(apk.size)}` : apk.name || "Latest APK",
+        );
       } else {
         // No APK asset on the latest release: send people to the release page instead of a 404.
         link.removeAttribute("download");
@@ -259,10 +265,16 @@
 
   function findApkAsset(release) {
     if (!release || !Array.isArray(release.assets)) return null;
+    const apks = release.assets.filter((a) => /\.apk$/i.test(a.name));
+    if (!apks.length) return null;
+    // Prefer the release-signed artifact. The workflow names it exactly "gost-music.apk" and the
+    // debug fallback "gost-music-debug.apk", so without this ordering a debug build that happens
+    // to appear first in the asset list would be served as "the" download.
     return (
-      release.assets.find((a) => /release.*\.apk$/i.test(a.name)) ||
-      release.assets.find((a) => /\.apk$/i.test(a.name)) ||
-      null
+      apks.find((a) => /^gost-music\.apk$/i.test(a.name)) ||
+      apks.find((a) => /release.*\.apk$/i.test(a.name)) ||
+      apks.find((a) => !/debug/i.test(a.name)) ||
+      apks[0]
     );
   }
 
@@ -325,7 +337,7 @@
       const res = await fetch(RELEASES_API, {
         headers: { Accept: "application/vnd.github+json" },
       });
-      if (!res.ok) return;
+      if (!res.ok) return; // static links already point at releases/latest
       const releases = await res.json();
       if (!Array.isArray(releases) || releases.length === 0) {
         const statusEl = $("dl-status-label");

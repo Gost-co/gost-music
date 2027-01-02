@@ -38,10 +38,17 @@ android {
       create("release") {
         storeFile = releaseKeystoreFile
         storePassword = releaseStorePassword
-        keyAlias = System.getenv("KEY_ALIAS") ?: "upload"
+        // Default matches RELEASING.md, which creates the keystore with `-alias gost`. Keeping the
+        // two in sync means a release build fails with a clear store/alias error instead of
+        // silently signing with the wrong key if KEY_ALIAS is not set in CI.
+        keyAlias = System.getenv("KEY_ALIAS") ?: "gost"
         keyPassword = releaseKeyPassword
       }
     }
+    // The passwords below are not secrets: they are the Android platform's well-known defaults for
+    // debug keystores (the same values AGP uses for its own generated debug key), and a debug key is
+    // never published. They are only read for a local `debug.keystore` that a developer opts to drop
+    // in the repo root so that installs replace each other across machines.
     if (customDebugKeystoreFile.exists()) {
       create("debugConfig") {
         storeFile = customDebugKeystoreFile
@@ -55,6 +62,9 @@ android {
   buildTypes {
     release {
       isCrunchPngs = false
+      // Minification stays off until the release pipeline can attach the R8 mapping file to the
+      // GitHub release - without it a crash report from a shipped APK is undecipherable, which is a
+      // worse trade than the size win. app/proguard-rules.pro is written for the day that flips.
       isMinifyEnabled = false
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
       if (hasReleaseSigning) {
@@ -151,4 +161,10 @@ dependencies {
   debugImplementation(libs.androidx.compose.ui.test.manifest)
   debugImplementation(libs.androidx.compose.ui.tooling)
   "ksp"(libs.androidx.room.compiler)
+}
+
+// Room exports each schema version here (GostDatabase.exportSchema = true). Commit these files:
+// they are the diff-able source of truth for migrations and for the migration unit test.
+ksp {
+  arg("room.schemaLocation", "$projectDir/schemas")
 }

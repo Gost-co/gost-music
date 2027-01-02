@@ -1,5 +1,27 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  Auto Backup / "restore onto a new device" contents.
+
+  Excluded on purpose:
+  * DataStore prefs — holds the Last.fm API key, ListenBrainz user token and the Resonance
+    server URL. Those are credentials; they must never land in a Google Drive backup.
+  * offline_audio — tens of MB of cached streams. Google Drive caps an app's backup at 25 MB of
+    app data, so shipping the audio cache can make the entire backup fail.
+  * gost_music.db — the Room database caches stream URLs, play history and offline file paths
+    that point at audio we deliberately do not back up. Restoring it onto a fresh device would
+    advertise "downloaded" tracks whose files are not there. Playlists and likes are recoverable
+    through the in-app JSON export (Settings → Back up library), which is the supported path.
+  * avatars — the private copy of the picked profile photo; the user can re-pick it.
+
+  Domain reference: `file` is the internal files dir (where DataStore, offline_audio and avatars
+  live), `database` is the internal databases dir (where Room puts gost_music.db).
+-->
 <full-backup-content>
     <exclude domain="file" path="datastore/gost_music_prefs.preferences_pb" />
     <exclude domain="file" path="offline_audio" />
+    <exclude domain="file" path="avatars" />
+    <exclude domain="database" path="gost_music.db" />
+    <exclude domain="database" path="gost_music.db-journal" />
+    <exclude domain="database" path="gost_music.db-wal" />
+    <exclude domain="database" path="gost_music.db-shm" />
 </full-backup-content>
