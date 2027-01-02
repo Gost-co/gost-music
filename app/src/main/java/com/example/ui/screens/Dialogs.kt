@@ -931,8 +931,8 @@ fun SettingsPluginsSheet(
                 )
                 Spacer(Modifier.width(12.dp))
                 Column {
-                    Text("Ghost Music vB 1.1.1.1 • MIT Open Source", style = MaterialTheme.typography.titleSmall, color = GhostText)
-                    Text("UI ported from BitChord • Plugins & lyrics from Nuclear • Spotify import & source-matching from Spotube.", style = MaterialTheme.typography.bodySmall, color = GhostTextMuted)
+                    Text("Ghost Music vB 1.1.1.1 • GPL-3.0 Open Source", style = MaterialTheme.typography.titleSmall, color = GhostText)
+                    Text("UI ported from BitChord (GPL-3.0) • Plugins & lyrics from Nuclear • Spotify import & source-matching from Spotube.", style = MaterialTheme.typography.bodySmall, color = GhostTextMuted)
                 }
             }
         }

@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Gost Music — Blood & Rust Liquid Glass Design System
+   Ghost Music — Blood & Rust Liquid Glass Design System
    ========================================================================== */
 
 @font-face {
@@ -27,7 +27,7 @@
 }
 
 :root {
-  /* Palette anchored to Gost Music Color.kt */
+  /* Palette anchored to Ghost Music Color.kt */
   --bg-void: #080607;
   --bg-ember: #110b0d;
   --blood: #e5193b;
@@ -2764,7 +2764,7 @@ button.btn:focus-visible {
 }
 
 /* ==========================================================================
-   Gost Music — UI v2 "Aurora"
+   Ghost Music — UI v2 "Aurora"
    A second design layer. Tokens are re-pointed per theme, so every existing
    component (hero, cards, charts, EQ, footer) recolours without duplicating
    rules:
